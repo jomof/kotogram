@@ -238,6 +238,8 @@ def allowlist_prompt_card(
         "next_due_in_human": format_duration_human(next_due_in_ms),
         "level": envelope.get("level"),
         "level_progress_bps": envelope.get("level_progress_bps"),
+        "xp": envelope.get("xp"),
+        "xp_to_next_level": envelope.get("xp_to_next_level"),
         "score": envelope.get("score"),
     }
     if not is_placement and include_teaching_if_teach and (deal_mode == "teach" or status == "teaching"):
@@ -496,7 +498,7 @@ class KgRpcDaemon:
         return proj.turn_reward
 
     def _enrich_summary_into_card(self, card: dict[str, Any], summary: dict[str, Any]) -> None:
-        for k in ("level", "level_progress_bps", "score"):
+        for k in ("level", "level_progress_bps", "xp", "xp_to_next_level", "score"):
             if card.get(k) is None and summary.get(k) is not None:
                 card[k] = summary[k]
         sched = summary.get("scheduler") or {}
@@ -587,6 +589,8 @@ class KgRpcDaemon:
             "placement": placement_info,
             "level": res.get("level", summary.get("level")),
             "level_progress_bps": res.get("level_progress_bps", summary.get("level_progress_bps")),
+            "xp": res.get("xp", summary.get("xp")),
+            "xp_to_next_level": res.get("xp_to_next_level", summary.get("xp_to_next_level")),
             "leveled_up": res.get("leveled_up"),
             "score": res.get("score", summary.get("score")),
         }
@@ -712,6 +716,8 @@ class KgRpcDaemon:
                 "vocab_due_count": vocab_due_count,
                 "level": summary.get("level"),
                 "level_progress_bps": summary.get("level_progress_bps"),
+                "xp": summary.get("xp"),
+                "xp_to_next_level": summary.get("xp_to_next_level"),
                 "score": summary.get("score"),
             }
 
@@ -754,6 +760,8 @@ class KgRpcDaemon:
                 "vocab_due_count": vocab_due_count,
                 "level": summary.get("level"),
                 "level_progress_bps": summary.get("level_progress_bps"),
+                "xp": summary.get("xp"),
+                "xp_to_next_level": summary.get("xp_to_next_level"),
                 "score": nxt.get("score", summary.get("score")),
             }
 
@@ -789,6 +797,8 @@ class KgRpcDaemon:
             "vocab_due_count": summary.get("vocab_due_count", sched.get("vocab_due_lp_count", 0)),
             "level": summary.get("level"),
             "level_progress_bps": summary.get("level_progress_bps"),
+            "xp": summary.get("xp"),
+            "xp_to_next_level": summary.get("xp_to_next_level"),
             "durable_count": summary.get("durable_count"),
             "total_edition_lps": summary.get("total_edition_lps"),
             "score": summary.get("score"),
@@ -863,6 +873,8 @@ class KgRpcDaemon:
             "hint_cues": prompt_obj.get("hint_cues"),
             "level": res.get("level"),
             "level_progress_bps": res.get("level_progress_bps"),
+            "xp": res.get("xp"),
+            "xp_to_next_level": res.get("xp_to_next_level"),
             "score": res.get("score"),
         }
         return {k: v for k, v in out.items() if v is not None}
@@ -950,6 +962,8 @@ class KgRpcDaemon:
                 "level_progress_bps": res.get(
                     "level_progress_bps", summary.get("level_progress_bps")
                 ),
+                "xp": res.get("xp", summary.get("xp")),
+                "xp_to_next_level": res.get("xp_to_next_level", summary.get("xp_to_next_level")),
                 "leveled_up": res.get("leveled_up"),
                 "settled_turns": int(self.clock_state["settled_turns"]),
                 "turn_reward": reward,
@@ -1088,6 +1102,8 @@ class KgRpcDaemon:
             "level_progress_bps": res.get(
                 "level_progress_bps", summary.get("level_progress_bps")
             ),
+            "xp": res.get("xp", summary.get("xp")),
+            "xp_to_next_level": res.get("xp_to_next_level", summary.get("xp_to_next_level")),
             "leveled_up": res.get("leveled_up"),
             "settled_turns": int(self.clock_state["settled_turns"]),
             "turn_reward": reward,
@@ -1363,6 +1379,8 @@ class KgRpcDaemon:
             "score": summary.get("score"),
             "level": summary.get("level"),
             "level_progress_bps": summary.get("level_progress_bps"),
+            "xp": summary.get("xp"),
+            "xp_to_next_level": summary.get("xp_to_next_level"),
             "durable_count": summary.get("durable_count"),
             "total_edition_lps": summary.get("total_edition_lps"),
             "placement": allowlist_placement(resume.get("placement")),

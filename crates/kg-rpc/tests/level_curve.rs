@@ -24,6 +24,8 @@ const DAY_MS: i64 = 86_400_000;
 const REQUIRED_LEVEL_KEYS: &[&str] = &[
     "level",
     "level_progress_bps",
+    "xp",
+    "xp_to_next_level",
     "durable_count",
     "total_edition_lps",
     "edition_ratified",
@@ -302,6 +304,8 @@ fn non_farmable_repeated_same_lp_and_level_100_on_ratified_edition() {
     assert_has_level_fields(&init_sum, "init summary");
     assert_eq!(init_sum["level"], 1);
     assert_eq!(init_sum["level_progress_bps"], 0);
+    assert_eq!(init_sum["xp"], 0);
+    assert!(init_sum["xp_to_next_level"].as_u64().unwrap() > 0);
     assert_eq!(init_sum["durable_count"], 0);
     assert_eq!(init_sum["total_edition_lps"], 2);
     assert_eq!(init_sum["edition_ratified"], true);
@@ -448,6 +452,8 @@ fn non_farmable_repeated_same_lp_and_level_100_on_ratified_edition() {
         rev += 1;
         if sub["level"] == 100 {
             assert_eq!(sub["level_progress_bps"], 10_000);
+            assert_eq!(sub["xp"], 5_000_000);
+            assert_eq!(sub["xp_to_next_level"], 0);
             assert_eq!(sub["durable_count"], 2);
             assert_eq!(sub["total_edition_lps"], 2);
             assert_eq!(sub["edition_ratified"], true);
@@ -462,6 +468,8 @@ fn non_farmable_repeated_same_lp_and_level_100_on_ratified_edition() {
         .unwrap();
     assert_eq!(final_sum["level"], 100);
     assert_eq!(final_sum["level_progress_bps"], 10_000);
+    assert_eq!(final_sum["xp"], 5_000_000);
+    assert_eq!(final_sum["xp_to_next_level"], 0);
     assert_eq!(final_sum["durable_count"], 2);
 }
 
@@ -852,7 +860,10 @@ fn rusty_demotion_preserves_high_water_mark_and_profile_reset_wipes_all_level_st
     .result
     .unwrap();
     let peak_level = peak_insp["level"]["level"].as_u64().unwrap();
+    let peak_xp = peak_insp["level"]["xp"].as_u64().unwrap();
     assert!(peak_level > 1);
+    assert!(peak_xp > 0 && peak_xp < 5_000_000);
+    assert!(peak_insp["level"]["xp_to_next_level"].as_u64().unwrap() > 0);
     assert_eq!(peak_insp["level"]["high_water_level"], peak_level);
     assert_eq!(peak_insp["level"]["durable_count"], 1);
     assert_eq!(peak_insp["level"]["ever_durable_count"], 1);
@@ -913,6 +924,8 @@ fn rusty_demotion_preserves_high_water_mark_and_profile_reset_wipes_all_level_st
     assert_eq!(after_rusty_insp["level"]["level"], peak_level);
     assert_eq!(after_rusty_insp["level"]["high_water_level"], peak_level);
     assert_eq!(after_rusty_insp["level"]["level_progress_bps"], 0);
+    assert!(after_rusty_insp["level"]["xp"].as_u64().unwrap() < peak_xp);
+    assert!(after_rusty_insp["level"]["xp_to_next_level"].as_u64().unwrap() > 0);
     assert!(
         (after_rusty_insp["level"]["weighted_progress_sum"]
             .as_f64()
@@ -960,6 +973,8 @@ fn rusty_demotion_preserves_high_water_mark_and_profile_reset_wipes_all_level_st
         .unwrap();
     assert_eq!(reset_sum["level"], 1);
     assert_eq!(reset_sum["level_progress_bps"], 0);
+    assert_eq!(reset_sum["xp"], 0);
+    assert!(reset_sum["xp_to_next_level"].as_u64().unwrap() > 0);
     assert_eq!(reset_sum["durable_count"], 0);
 
     let reset_insp = rpc(
@@ -973,6 +988,8 @@ fn rusty_demotion_preserves_high_water_mark_and_profile_reset_wipes_all_level_st
     .unwrap();
     assert_eq!(reset_insp["level"]["level"], 1);
     assert_eq!(reset_insp["level"]["high_water_level"], 1);
+    assert_eq!(reset_insp["level"]["xp"], 0);
+    assert!(reset_insp["level"]["xp_to_next_level"].as_u64().unwrap() > 0);
     assert_eq!(reset_insp["level"]["ever_durable_count"], 0);
     assert_eq!(reset_insp["level"]["durable_count"], 0);
     assert_eq!(reset_insp["level"]["weighted_progress_sum"], 0.0);

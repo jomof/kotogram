@@ -514,7 +514,11 @@ fn d33_last_question_diff_covers_multi_lp_lapse_vocab_exposure_only_and_reset() 
             assert_eq!(lq["srs_update_eligible"], true);
             assert_eq!(lq["settled_at_ms"], clock.now());
             assert!(lq["level_before"]["level"].is_u64());
+            assert!(lq["level_before"]["xp"].is_u64());
+            assert!(lq["level_before"]["xp_to_next_level"].is_u64());
             assert!(lq["level_after"]["level"].is_u64());
+            assert!(lq["level_after"]["xp"].is_u64());
+            assert!(lq["level_after"]["xp_to_next_level"].is_u64());
 
             let lps = lq["affected_lps"].as_array().unwrap();
             assert_eq!(lps.len(), 2, "expected target + support LPs, got {lps:?}");

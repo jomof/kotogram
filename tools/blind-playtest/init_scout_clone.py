@@ -179,6 +179,8 @@ def probe_with_kg_rpc(
                     "vocab_due_count": summary.get("vocab_due_count"),
                     "level": summary.get("level"),
                     "level_progress_bps": summary.get("level_progress_bps"),
+                    "xp": summary.get("xp"),
+                    "xp_to_next_level": summary.get("xp_to_next_level"),
                     "durable_count": summary.get("durable_count"),
                     "score": summary.get("score"),
                 }

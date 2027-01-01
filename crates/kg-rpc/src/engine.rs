@@ -663,6 +663,11 @@ impl SymbolicFixtureEngine {
                 "level_progress_bps".to_owned(),
                 json!(progress.level_progress_bps),
             );
+            map.insert("xp".to_owned(), json!(progress.xp));
+            map.insert(
+                "xp_to_next_level".to_owned(),
+                json!(progress.xp_to_next_level),
+            );
             map.insert("durable_count".to_owned(), json!(progress.durable_count));
             map.insert(
                 "total_edition_lps".to_owned(),

@@ -769,6 +769,8 @@ fn wasm_batch_prefetch_single_tx_flush_and_replay_prefix_cache_parity() {
     assert!(flush["level"].as_u64().unwrap() >= 1);
     assert!(flush["high_water_level"].as_u64().unwrap() >= 1);
     assert!(flush["level_progress_bps"].is_u64());
+    assert!(flush["xp"].is_u64());
+    assert!(flush["xp_to_next_level"].is_u64());
     assert!(flush["durable_count"].is_u64());
     assert!(flush["total_edition_lps"].is_u64());
     assert_eq!(flush["edition_ratified"], false);

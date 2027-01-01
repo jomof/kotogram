@@ -110,8 +110,8 @@ pub use kg_contracts::{
 pub use level::{
     DURABLE_S90_DAYS, LEVEL_CURVE_K, LEVEL_MAX, LEVEL_MIN, LEVEL_PROGRESS_BPS_MAX, LevelBreakdown,
     LevelLpInput, LevelProgress, WEIGHT_DURABLE, WEIGHT_INTRODUCED_NO_PASS, WEIGHT_LEARNING_BASE,
-    WEIGHT_LEARNING_SPAN, WEIGHT_PLACED, WEIGHT_RUSTY, WEIGHT_UNSEEN, compute_level_breakdown,
-    compute_level_progress, lp_progress_weight,
+    WEIGHT_LEARNING_SPAN, WEIGHT_PLACED, WEIGHT_RUSTY, WEIGHT_UNSEEN, XP_MAX,
+    compute_level_breakdown, compute_level_progress, lp_progress_weight,
 };
 pub use mastery::{
     MasteryConfig, MasteryObservation, MasteryState, MasteryStatus, StabilitySnapshot,

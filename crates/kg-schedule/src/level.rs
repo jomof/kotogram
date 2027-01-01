@@ -26,6 +26,9 @@ pub const LEVEL_MAX: u32 = 100;
 /// Maximum sub-level progress in basis points (`100.00%`).
 pub const LEVEL_PROGRESS_BPS_MAX: u32 = 10_000;
 
+/// Maximum learner XP (linear in live mastery fraction, reaching `5_000_000` at `Lv 100`).
+pub const XP_MAX: u32 = 5_000_000;
+
 /// Progress weight for an unseen LP.
 pub const WEIGHT_UNSEEN: f64 = 0.00;
 
@@ -98,6 +101,8 @@ impl LevelLpInput {
 pub struct LevelProgress {
     pub level: u32,
     pub level_progress_bps: u32,
+    pub xp: u32,
+    pub xp_to_next_level: u32,
     pub durable_count: u32,
     pub total_edition_lps: u32,
     pub edition_ratified: bool,
@@ -178,6 +183,8 @@ where
                 } else {
                     0
                 },
+                xp: 0,
+                xp_to_next_level: 0,
                 durable_count: 0,
                 total_edition_lps: 0,
                 edition_ratified,
@@ -222,10 +229,32 @@ where
             .clamp(0.0, 9_999.0) as u32
     };
 
+    let xp = if capped_durable == total_edition_lps {
+        XP_MAX
+    } else {
+        (f * f64::from(XP_MAX))
+            .round()
+            .clamp(0.0, f64::from(XP_MAX - 1)) as u32
+    };
+
+    let xp_to_next_level = if level >= LEVEL_MAX {
+        0
+    } else if level == 99 {
+        XP_MAX.saturating_sub(xp).max(1)
+    } else {
+        let f_next = (31.0_f64.powf(f64::from(level) / 98.0) - 1.0) / LEVEL_CURVE_K;
+        let xp_next = (f_next * f64::from(XP_MAX))
+            .round()
+            .clamp(0.0, f64::from(XP_MAX - 1)) as u32;
+        xp_next.saturating_sub(xp).max(1)
+    };
+
     LevelBreakdown {
         progress: LevelProgress {
             level,
             level_progress_bps,
+            xp,
+            xp_to_next_level,
             durable_count: capped_durable,
             total_edition_lps,
             edition_ratified,
@@ -516,5 +545,118 @@ mod tests {
                 (100, 10_000),
             ]
         );
+    }
+
+    fn expected_xp_threshold_for_next(level: u32) -> u32 {
+        let f_next = (31.0_f64.powf(f64::from(level) / 98.0) - 1.0) / LEVEL_CURVE_K;
+        (f_next * f64::from(XP_MAX))
+            .round()
+            .clamp(0.0, f64::from(XP_MAX - 1)) as u32
+    }
+
+    #[test]
+    fn xp_and_xp_to_next_level_cover_zero_curves_boundaries_lapse_and_max() {
+        // 1. total_edition_lps == 0 -> xp = 0, xp_to_next_level = 0 (even at high-water 100).
+        let empty = compute_level_progress(std::iter::empty(), 0, false, 1);
+        assert_eq!(empty.xp, 0);
+        assert_eq!(empty.xp_to_next_level, 0);
+        let empty_hw100 = compute_level_progress(std::iter::empty(), 0, false, 100);
+        assert_eq!(empty_hw100.xp, 0);
+        assert_eq!(empty_hw100.xp_to_next_level, 0);
+
+        // 2. Lv 1 at 0 progress -> xp = 0, xp_to_next_level = threshold for Lv 2.
+        let lv1_zero = compute_level_progress(std::iter::empty(), 697, true, 1);
+        assert_eq!(lv1_zero.level, 1);
+        assert_eq!(lv1_zero.xp, 0);
+        let lv1_next = expected_xp_threshold_for_next(1);
+        assert_eq!(lv1_zero.xp_to_next_level, lv1_next);
+        assert!(lv1_next > 0);
+
+        // Lv 1 with 1 introduced LP (weight 0.15 / 697).
+        let intro_1 = [LevelLpInput {
+            introduced: true,
+            ..Default::default()
+        }];
+        let lv1_intro = compute_level_progress(intro_1.iter(), 697, true, 1);
+        let expected_intro_xp = ((0.15 / 697.0) * f64::from(XP_MAX)).round() as u32;
+        assert_eq!(lv1_intro.level, 1);
+        assert_eq!(lv1_intro.xp, expected_intro_xp);
+        assert_eq!(lv1_intro.xp_to_next_level, lv1_next - expected_intro_xp);
+
+        // 3. Mid-level (100 durable / 697 -> Lv 48).
+        let durables = vec![durable_lp(); 100];
+        let peak = compute_level_progress(durables.iter(), 697, true, 1);
+        assert_eq!(peak.level, 48);
+        let expected_peak_xp = ((100.0 / 697.0) * f64::from(XP_MAX)).round() as u32;
+        let lv48_next = expected_xp_threshold_for_next(48);
+        assert_eq!(peak.xp, expected_peak_xp);
+        assert_eq!(peak.xp_to_next_level, lv48_next - expected_peak_xp);
+
+        // 4. raw_level < level after lapse: level stays 48, xp ticks down, xp_to_next_level increases.
+        let mut lapsed = vec![durable_lp(); 50];
+        lapsed.extend(vec![rusty_lp(); 50]);
+        let after_lapse =
+            compute_level_breakdown(lapsed.iter(), 697, true, peak.high_water_level);
+        assert!(after_lapse.raw_level < peak.level);
+        assert_eq!(after_lapse.progress.level, 48);
+        let expected_lapsed_xp = (((50.0 + 50.0 * 0.85) / 697.0) * f64::from(XP_MAX)).round() as u32;
+        assert_eq!(after_lapse.progress.xp, expected_lapsed_xp);
+        assert!(after_lapse.progress.xp < peak.xp);
+        assert_eq!(
+            after_lapse.progress.xp_to_next_level,
+            lv48_next - expected_lapsed_xp
+        );
+        assert!(after_lapse.progress.xp_to_next_level > peak.xp_to_next_level);
+
+        // 5. raw_level < level after pack expansion (697 -> 850): xp ticks down proportionally.
+        let expanded = compute_level_breakdown(durables.iter(), 850, false, peak.high_water_level);
+        assert!(expanded.raw_level < 48);
+        assert_eq!(expanded.progress.level, 48);
+        let expected_expanded_xp = ((100.0 / 850.0) * f64::from(XP_MAX)).round() as u32;
+        assert_eq!(expanded.progress.xp, expected_expanded_xp);
+        assert!(expanded.progress.xp < peak.xp);
+        assert_eq!(
+            expanded.progress.xp_to_next_level,
+            lv48_next - expected_expanded_xp
+        );
+
+        // 6. Boundary rounding >= 1: even when f rounds xp up to xp_next while raw_level == level,
+        // xp_to_next_level must stay >= 1.
+        // With N = 10_000_000, f_next(1) * N ≈ 11_887.28; 11_887 durable LPs gives raw < 1.0
+        // and xp = (11_887 / 10_000_000 * 5_000_000).round() = 5_944 == xp_next(1).
+        let d_lp = durable_lp();
+        let big_n = 10_000_000_u32;
+        let boundary = compute_level_progress(std::iter::repeat_n(&d_lp, 11_887), big_n, true, 1);
+        assert_eq!(boundary.level, 1);
+        assert_eq!(boundary.xp, lv1_next);
+        assert_eq!(boundary.xp_to_next_level, 1);
+
+        // 7. Lv 99 with durable < N: strictly < XP_MAX and xp_to_next_level >= 1.
+        let mut almost_697 = vec![durable_lp(); 696];
+        almost_697.push(rusty_lp());
+        let lv99 = compute_level_progress(almost_697.iter(), 697, true, 99);
+        assert_eq!(lv99.level, 99);
+        assert!(lv99.xp < XP_MAX);
+        assert_eq!(lv99.xp_to_next_level, XP_MAX - lv99.xp);
+        assert!(lv99.xp_to_next_level >= 1);
+
+        // Even at huge N where 9_999_999 / 10_000_000 * 5_000_000 would round to 5_000_000,
+        // xp clamps to 4_999_999 and xp_to_next_level stays 1.
+        let huge_lv99 = compute_level_progress(
+            std::iter::repeat_n(&d_lp, (big_n - 1) as usize),
+            big_n,
+            true,
+            99,
+        );
+        assert_eq!(huge_lv99.level, 99);
+        assert_eq!(huge_lv99.xp, XP_MAX - 1);
+        assert_eq!(huge_lv99.xp_to_next_level, 1);
+
+        // 8. Lv 100 (durable == N): xp = 5_000_000, xp_to_next_level = 0.
+        let all_durable = vec![durable_lp(); 697];
+        let lv100 = compute_level_progress(all_durable.iter(), 697, true, 1);
+        assert_eq!(lv100.level, 100);
+        assert_eq!(lv100.xp, XP_MAX);
+        assert_eq!(lv100.xp_to_next_level, 0);
     }
 }

@@ -143,8 +143,10 @@ const CSS = `
   position: relative;
   margin-inline-start: auto;
   display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
   align-items: baseline;
-  gap: .5em;
+  gap: .25em .5em;
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
 }
@@ -172,7 +174,9 @@ const CSS = `
   background: var(--kg-silver-bg);
   box-shadow: 0 0 0 4px var(--kg-silver-bg);
 }
-.level:not([hidden]) + .score::before { content: "·" / ""; margin-inline-end: .5em; }
+.level:not([hidden]) + .xp:not([hidden])::before,
+.xp:not([hidden]) + .score::before,
+.level:not([hidden]) + .xp[hidden] + .score::before { content: "·" / ""; margin-inline-end: .5em; }
 .level-bar {
   appearance: none;
   display: block;
@@ -2274,7 +2278,9 @@ function levelNotes(level) {
   const { level: now, durable_count: held, total_edition_lps: total } = level;
   const notes = [];
   if (now < MAX_LEVEL) {
-    notes.push(`${Math.floor((Number(level.level_progress_bps) || 0) / 100)}% to Lv ${now + 1}`);
+    if (Number.isFinite(level.xp_to_next_level)) {
+      notes.push(`${Number(level.xp_to_next_level).toLocaleString('en-US')} xp to next level`);
+    }
   } else if (held >= total) {
     notes.push(level.edition_ratified === true ? 'Edition complete' : 'Preview complete');
   } else {
@@ -2701,6 +2707,7 @@ export class KgPlay extends HTMLElement {
       n.levelBar,
       n.burst
     );
+    n.xp = el('span', { className: 'xp', hidden: true });
     n.score = el('span', { className: 'score' });
     n.levelUp = el('span', { className: 'level-up', 'aria-live': 'polite' });
     n.syncVis = el('span', { className: 'sync-text', 'aria-hidden': 'true' });
@@ -2711,7 +2718,7 @@ export class KgPlay extends HTMLElement {
       n.syncVis,
       n.syncSr
     );
-    n.tally = el('div', { className: 'tally', part: 'score' }, n.sync, n.delta, n.level, n.score, n.levelUp);
+    n.tally = el('div', { className: 'tally', part: 'score' }, n.sync, n.delta, n.level, n.xp, n.score, n.levelUp);
     n.tip = el('div', { id: 'tip', className: 'tip', role: 'tooltip', hidden: true });
     n.head = el('div', { className: 'head' }, n.meta, n.tally);
     n.foot = el('div', { className: 'foot' }, n.sound);
@@ -3449,7 +3456,10 @@ export class KgPlay extends HTMLElement {
   #renderLevel() {
     const n = this.#n;
     const level = this.#level;
+    const hasXp = level !== null && Number.isFinite(level.xp);
     n.level.hidden = level === null;
+    n.xp.hidden = !hasXp;
+    n.xp.textContent = hasXp ? `${Number(level.xp).toLocaleString('en-US')} Xp` : '';
     // A tab stop only on a finished item, so Tab still goes straight to the input on an open one.
     n.level.tabIndex = this.#phase === 'complete' ? 0 : -1;
     if (level) {
@@ -3638,7 +3648,7 @@ export class KgPlay extends HTMLElement {
   #renderServerProgressHead() {
     const n = this.#n;
     n.tally.hidden = this.#score === null;
-    n.score.textContent = this.#score === null ? '' : `Score ${this.#score}`;
+    n.score.textContent = this.#score === null ? '' : `Score ${Number(this.#score).toLocaleString('en-US')}`;
     n.head.hidden =
       this.#phase === 'disconnected' ||
       this.#phase === 'paused' ||
@@ -4126,8 +4136,24 @@ export class KgPlay extends HTMLElement {
     if (Number.isFinite(result.score)) this.#score = result.score;
     if (isPlainObject(result.pacing)) this.#pacing = result.pacing;
     if (Number.isFinite(result.level)) {
-      const { level, level_progress_bps, durable_count, total_edition_lps, edition_ratified } = result;
-      this.#level = { level, level_progress_bps, durable_count, total_edition_lps, edition_ratified };
+      const {
+        level,
+        level_progress_bps,
+        xp,
+        xp_to_next_level,
+        durable_count,
+        total_edition_lps,
+        edition_ratified,
+      } = result;
+      this.#level = {
+        level,
+        level_progress_bps,
+        xp,
+        xp_to_next_level,
+        durable_count,
+        total_edition_lps,
+        edition_ratified,
+      };
       if (result.leveled_up === true && Number.isFinite(result.previous_level)) {
         this.#celebrateLevel(result.previous_level, result.level);
       }
@@ -7595,7 +7621,7 @@ export class KgPlay extends HTMLElement {
     n.count.textContent = countLabel;
     n.count.hidden = !countLabel;
     n.tally.hidden = this.#score === null;
-    n.score.textContent = this.#score === null ? '' : `Score ${this.#score}`;
+    n.score.textContent = this.#score === null ? '' : `Score ${Number(this.#score).toLocaleString('en-US')}`;
     n.delta.hidden = !(complete && this.#scoreDelta > 0);
     n.delta.textContent = n.delta.hidden ? '' : `+${this.#scoreDelta}`;
     n.head.hidden = disconnected || paused || (n.meta.hidden && n.tally.hidden);
