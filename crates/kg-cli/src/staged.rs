@@ -1551,10 +1551,10 @@ mod uniform_edition_tests {
             "8cbd8ac7f232231cd32077e9676f86769efaf254e5d0cdfd8b0dc2ba901e8ad9"
         );
         let report = audit_staged_dir(&root.join("data/staged"))
-            .expect("live uniform v1.1.0 86-pack data/staged audit");
+            .expect("live uniform v1.1.0 88-pack data/staged audit");
         assert_eq!(report.edition_id, "v1.1.0");
         assert!(report.passed);
         assert!(report.rubric_eligible);
-        assert_eq!(report.pack_count, 86);
+        assert_eq!(report.pack_count, 88);
     }
 }
