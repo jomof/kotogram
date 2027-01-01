@@ -8,6 +8,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 
 TOOLS_DIR = os.path.dirname(os.path.dirname(os.path.realpath(__file__)))
 if TOOLS_DIR not in sys.path:
@@ -173,6 +174,52 @@ class TestCliAndSmoke(unittest.TestCase):
             self.assertEqual(audit_summary["anomalies_count"], 1)
             self.assertEqual(audit_summary["anomalies_by_detector"]["review_before_lesson"], 1)
 
+    def test_reclone_scout_clears_stale_audit_logs(self) -> None:
+        with tempfile.TemporaryDirectory(prefix="kg-reclone-scout-") as tmpdir:
+            rails_root = os.path.join(tmpdir, "rails")
+            db_dir = os.path.join(tmpdir, "dbs")
+            fake_pack = os.path.join(tmpdir, "pack.json")
+            fake_bin = os.path.join(tmpdir, "kg")
+            source_db = os.path.join(tmpdir, "source.redb")
+            for p, content in ((fake_pack, "{}\n"), (fake_bin, "#!/bin/sh\nexit 0\n"), (source_db, "db")):
+                with open(p, "w", encoding="utf-8") as fh:
+                    fh.write(content)
+            os.chmod(fake_bin, 0o755)
+
+            scout_dir = os.path.join(rails_root, "scout")
+            os.makedirs(scout_dir, exist_ok=True)
+            for fname, line in (
+                ("anomalies.jsonl", '{"turn_id":"turn_735","detector":"internal_or_missing_label"}\n'),
+                ("srs-deltas.jsonl", '{"turn_id":"turn_735","fallback_used":false}\n'),
+                ("clock_state.json", '{"now_ms":1800000000000}\n'),
+                ("session_state.json", '{"session_rev":99}\n'),
+            ):
+                with open(os.path.join(scout_dir, fname), "w", encoding="utf-8") as fh:
+                    fh.write(line)
+
+            def fake_clone(**kwargs):
+                with open(os.path.join(kwargs["scout_dir"], "harness_audit_state.json"), "w", encoding="utf-8") as fh:
+                    json.dump({"rail": "scout", "taught_or_placed_lps": [], "baseline_loaded": True, "active_turn": None}, fh)
+                return {"profile_id": "local", "session_id": "local-main", "initial_ms": 1_801_000_000_000}
+
+            with patch("refresh_rails.clone_scout_db", side_effect=fake_clone):
+                out = refresh_rails(
+                    rails=["scout"],
+                    rails_root=rails_root,
+                    db_dir=db_dir,
+                    pack_path=fake_pack,
+                    kg_bin=fake_bin,
+                    reclone_scout=True,
+                    source_db=source_db,
+                )
+
+            self.assertTrue(out["rails"]["scout"]["recloned_scout"])
+            for fname in ("anomalies.jsonl", "srs-deltas.jsonl", "clock_state.json", "session_state.json"):
+                self.assertFalse(os.path.exists(os.path.join(scout_dir, fname)), f"{fname} must be cleared")
+            audit_summary = summarize_rail_audit(scout_dir)
+            self.assertEqual(audit_summary["anomalies_count"], 0)
+            self.assertEqual(audit_summary["settled_deltas_logged"], 0)
+
     @unittest.skipUnless(
         os.path.isfile(DEFAULT_PLUGIN_BIN) and os.path.isfile(DEFAULT_PLUGIN_PACK),
         "prebuilt plugin kg binary and pack.json required for live smoke test",
@@ -275,7 +322,7 @@ class TestCliAndSmoke(unittest.TestCase):
                 with open(deltas_file, "r", encoding="utf-8") as fh:
                     rows = [json.loads(line) for line in fh if line.strip()]
                 self.assertEqual(len(rows), 2)
-                self.assertTrue(all(r["fallback_used"] for r in rows))
+                self.assertTrue(all(not r["fallback_used"] for r in rows))
                 self.assertEqual(rows[0]["turn_reward"], rev["turn_reward"])
                 self.assertEqual(rows[1]["turn_reward"], sub["turn_reward"])
             finally:

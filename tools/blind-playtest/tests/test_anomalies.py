@@ -13,6 +13,7 @@ if TOOLS_DIR not in sys.path:
     sys.path.insert(0, TOOLS_DIR)
 
 from kg_blind_play import compute_time_skip_recommended  # noqa: E402
+from turn_reward import project_turn_reward  # noqa: E402
 from srs_audit import (  # noqa: E402
     STARTER_LPs,
     HiddenSrsAudit,
@@ -476,6 +477,112 @@ class TestMechanicalAnomalyDetectors(unittest.TestCase):
                 daily_new_cap_reached=True,
             )
         )
+
+    def test_7_srs_audit_fallback_used_precision(self) -> None:
+        # Non-mutating exposed_only / unobserved / vocab_standalone_exposed / assisted_or_hint
+        # items legitimately have srs_rating=None and direction="flat" -> fallback_used MUST be False.
+        with tempfile.TemporaryDirectory(prefix="kg-srs-fallback-") as tmpdir:
+            audit = HiddenSrsAudit("day1", tmpdir, os.path.join(tmpdir, "db.redb"), "hydrogen-day1")
+            audit.add_taught_or_placed(["lp:lex.mizu.water", "lp:gram.wo"])
+
+            non_mutating_q = {
+                "prompt_id": "st:lex.mizu.water/delayed_1",
+                "activity_channel": "sentence_production",
+                "outcome": "clean_one_shot",
+                "side_effects": [],
+                "affected_lps": [
+                    {
+                        "lp_id": "lp:lex.mizu.water",
+                        "label": "水",
+                        "role": "target",
+                        "track": "production",
+                        "evidence": "unaided_correct",
+                        "srs_rating": "good",
+                        "stability_days_before": 1.0,
+                        "stability_days_after": 3.0,
+                        "direction": "up",
+                    },
+                    {
+                        "lp_id": "lp:gram.wo",
+                        "label": "を",
+                        "role": "support",
+                        "track": "production",
+                        "evidence": "exposed_only",
+                        "srs_rating": None,
+                        "direction": "flat",
+                    },
+                    {
+                        "lp_id": "lp:lex.other",
+                        "label": "茶",
+                        "role": "support",
+                        "track": "production",
+                        "evidence": "unobserved",
+                        "srs_rating": None,
+                        "direction": "flat",
+                    },
+                ],
+            }
+            proj_ok = project_turn_reward(non_mutating_q, closed_prompt_id="st:lex.mizu.water/delayed_1")
+            self.assertFalse(proj_ok.fallback_used)
+            audit.on_card_settled(
+                inspector={"last_question": non_mutating_q},
+                proj=proj_ok,
+                closed_prompt_id="st:lex.mizu.water/delayed_1",
+                turn_id="turn_1",
+                clean_accept_this_turn=True,
+                last_feedback_code="ATTEMPT_COMPLETED",
+                placement_completed=False,
+                now_ms=1_700_000_000_000,
+                sim_day=1,
+            )
+
+            vocab_exposed_q = {
+                "prompt_id": "vocab:lex.mizu.water",
+                "activity_channel": "vocab_standalone",
+                "outcome": "given_up",
+                "side_effects": ["Exposure only (schedule unchanged)"],
+                "affected_lps": [
+                    {
+                        "lp_id": "lp:lex.mizu.water",
+                        "label": "水",
+                        "role": "target",
+                        "track": "standalone_vocab",
+                        "evidence": "vocab_standalone_exposed",
+                        "srs_rating": None,
+                        "direction": "flat",
+                    }
+                ],
+            }
+            proj_vexp = project_turn_reward(vocab_exposed_q, closed_prompt_id="vocab:lex.mizu.water")
+            self.assertFalse(proj_vexp.fallback_used)
+
+            # Mutating LP missing srs_rating -> fallback_used MUST be True
+            missing_rating_q = {
+                "prompt_id": "st:lex.mizu.water/delayed_1",
+                "activity_channel": "sentence_production",
+                "outcome": "clean_one_shot",
+                "side_effects": [],
+                "affected_lps": [
+                    {
+                        "lp_id": "lp:lex.mizu.water",
+                        "label": "水",
+                        "role": "target",
+                        "track": "production",
+                        "evidence": "unaided_correct",
+                        "srs_rating": None,
+                        "stability_days_before": 1.0,
+                        "stability_days_after": 3.0,
+                        "direction": "up",
+                    }
+                ],
+            }
+            proj_fb = project_turn_reward(missing_rating_q, closed_prompt_id="st:lex.mizu.water/delayed_1")
+            self.assertTrue(proj_fb.fallback_used)
+
+            with open(os.path.join(tmpdir, "srs-deltas.jsonl"), "r", encoding="utf-8") as fh:
+                rows = [json.loads(line) for line in fh if line.strip()]
+            self.assertEqual(len(rows), 1)
+            self.assertFalse(rows[0]["fallback_used"])
 
 
 if __name__ == "__main__":

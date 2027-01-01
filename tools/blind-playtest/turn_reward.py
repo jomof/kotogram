@@ -281,15 +281,15 @@ def project_turn_reward(
             continue
         evidence = str(item.get("evidence") or "")
         direction = str(item.get("direction") or "flat")
+        if direction == "flat":
+            continue
         raw_rating = item.get("srs_rating")
         if raw_rating in VALID_RATINGS:
             rating: str | None = str(raw_rating)
         else:
-            fallback_used = True
+            if evidence not in ("exposed_only", "unobserved", "vocab_standalone_exposed"):
+                fallback_used = True
             rating = _fallback_rating(evidence, outcome)
-
-        if direction == "flat":
-            continue
 
         label = str(item.get("label") or "")
         if _has_internal_label_prefix(label):

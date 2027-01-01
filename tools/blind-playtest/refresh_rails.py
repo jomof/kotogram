@@ -101,6 +101,19 @@ exec python3 {json.dumps(cli_script)} \\
     return kg_play_path
 
 
+def _clear_rail_state_files(state_dir: str) -> None:
+    for fname in (
+        "clock_state.json",
+        "session_state.json",
+        "harness_audit_state.json",
+        "srs-deltas.jsonl",
+        "anomalies.jsonl",
+    ):
+        fpath = os.path.join(state_dir, fname)
+        if os.path.exists(fpath):
+            os.unlink(fpath)
+
+
 def refresh_rails(
     rails: list[str],
     rails_root: str,
@@ -135,6 +148,7 @@ def refresh_rails(
         _stop_daemon(cli_script, rail, state_dir, state_db, resolved_pack, resolved_bin)
 
         if rail == "scout" and reclone_scout:
+            _clear_rail_state_files(state_dir)
             scout_meta = clone_scout_db(
                 source_db=source_db,
                 target_db=state_db,
@@ -148,16 +162,7 @@ def refresh_rails(
             initial_ms = int(scout_meta["initial_ms"])
         else:
             if reset_fresh and rail in ("day1", "placement"):
-                for fname in (
-                    "clock_state.json",
-                    "session_state.json",
-                    "harness_audit_state.json",
-                    "srs-deltas.jsonl",
-                    "anomalies.jsonl",
-                ):
-                    fpath = os.path.join(state_dir, fname)
-                    if os.path.exists(fpath):
-                        os.unlink(fpath)
+                _clear_rail_state_files(state_dir)
                 if os.path.exists(state_db):
                     os.unlink(state_db)
 

@@ -11,7 +11,8 @@ use kg_rpc::{
     METHOD_ADMIN_SRS_INSPECTOR, METHOD_ATTEMPT_APPLY, METHOD_ATTEMPT_SUBMIT,
     METHOD_FEEDBACK_SUBMIT, METHOD_PLACEMENT_START, METHOD_SESSION_FLUSH_BATCH,
     METHOD_SESSION_GIVE_UP, METHOD_SESSION_HINT, METHOD_SESSION_NEXT,
-    METHOD_SESSION_PREFETCH_BATCH, METHOD_SESSION_RESUME, PREVIEW_PACK_SCHEMA, RpcDispatcher,
+    METHOD_SESSION_PREFETCH_BATCH, METHOD_SESSION_RESUME, METHOD_SESSION_SET_MODE,
+    PREVIEW_PACK_SCHEMA, RpcDispatcher,
     parse_preview_pack_bytes, project_turn_reward_from_last_question_json,
 };
 use kg_store::RedbEventStore;
@@ -1317,4 +1318,184 @@ fn flush_batch_and_placement_and_moved_on_and_abstain_emit_exact_turn_reward() {
     assert_eq!(tr_abs["card"], "set_aside");
     assert_eq!(tr_abs["summary"], "Set aside for review.");
     assert_eq!(tr_abs["changes"], json!([]));
+}
+
+#[test]
+fn standalone_vocab_turn_reward_uses_canonical_display_never_conjugated_sentence_surface() {
+    let pack = serde_json::to_vec(&json!({
+        "schema": PREVIEW_PACK_SCHEMA,
+        "author": "d51-vocab-label-test",
+        "rubric_points": 0,
+        "labels": labels_json(),
+        "items": [{
+            "id": "st:lex.mieru.visible/intro",
+            "target_lp": "lp:lex.mieru.visible",
+            "domain": "vocab",
+            "role": "intro",
+            "band": JlptBand::N4,
+            "explanation": "Be visible.",
+            "example": "ここから見えない。 (ここからみえない。) \"Can't see from here.\"",
+            "example_parts": { "target_surface": "見えない" },
+            "prompt": "Say it isn't visible from here.",
+            "support": [],
+            "support_lps": [],
+            "prereq_lps": [],
+            "hint": "Use 見えない",
+            "answer": "ここから見えない。",
+            "answer_ruby": [{ "text": "ここから見えない。" }],
+            "answer_glosses": [{ "surface": "ここから見えない", "gloss": "can't see from here" }],
+            "lattice": {
+                "lattice_id": "preview:st:lex.mieru.visible/intro",
+                "is_symbolic_fixture": false,
+                "register_policy": { "kind": "any" },
+                "terminal_punctuation": "。",
+                "slots": [{
+                    "id": "s0",
+                    "display_order": 0,
+                    "optional": false,
+                    "placeholder": "",
+                    "requires_bound_host": true,
+                    "realizations": [{
+                        "id": "r_mieru",
+                        "accepted_surfaces": ["ここからみえない", "ここから見えない"],
+                        "canonical_display": "ここから見えない",
+                        "probed_lps": ["lp:lex.mieru.visible"]
+                    }]
+                }],
+                "ordering": [],
+                "lp_bindings": []
+            }
+        }],
+        "vocab_items": [{
+            "vocab_item_id": "vocab:lex.mieru.visible",
+            "lp_id": "lp:lex.mieru.visible",
+            "lp_kind": "lexeme_sense",
+            "fixture_kind": "production",
+            "rubric_points_eligible": false,
+            "band": "N4",
+            "quiz_kind": "meaning_to_surface",
+            "prompt_token": "Be visible",
+            "accepted_surfaces": ["見える", "みえる"],
+            "canonical_display": "見える",
+            "canonical_reading": "みえる",
+            "accepted_readings": ["みえる"],
+            "hint_cues": ["starts with み"]
+        }],
+        "lp_utilities": {
+            "lp:lex.mieru.visible": 0.90
+        }
+    }))
+    .unwrap();
+
+    let (_dir, d, clock, auth) = setup_dispatcher(&pack);
+    let sid = "s-vocab-canon";
+    let mode_res = rpc(
+        &d,
+        &auth,
+        1,
+        METHOD_SESSION_SET_MODE,
+        json!({
+            "request_id": Uuid::new_v4(),
+            "session_rev": 0,
+            "session_id": sid,
+            "activity_mode": "vocab_standalone"
+        }),
+    )
+    .result
+    .unwrap();
+    let mut rev = mode_res["session_rev"].as_u64().unwrap();
+
+    // 1. Clean one-shot standalone vocab recall must emit "見える", NEVER sentence "見えない".
+    let nxt = rpc(
+        &d,
+        &auth,
+        2,
+        METHOD_SESSION_NEXT,
+        json!({ "request_id": Uuid::new_v4(), "session_rev": rev, "session_id": sid }),
+    )
+    .result
+    .unwrap();
+    rev = nxt["session_rev"].as_u64().unwrap();
+    assert_eq!(nxt["activity_channel"], "vocab_standalone");
+
+    let done = rpc(
+        &d,
+        &auth,
+        3,
+        METHOD_ATTEMPT_SUBMIT,
+        json!({
+            "request_id": Uuid::new_v4(),
+            "session_rev": rev,
+            "session_id": sid,
+            "input": "見える"
+        }),
+    )
+    .result
+    .unwrap();
+    rev = done["session_rev"].as_u64().unwrap();
+    assert_eq!(done["completed"], true);
+
+    let tr = &done["turn_reward"];
+    assert_turn_reward_zero_leaks(tr);
+    assert_eq!(tr["card"], "one_shot");
+    assert_eq!(tr["summary"], "Complete. 見える is stronger.");
+    assert_eq!(tr["changes"][0]["label"], "見える");
+    assert_eq!(tr["changes"][0]["text"], "見える · stronger");
+
+    let insp = inspect(&d, &auth, 4, sid);
+    assert_eq!(
+        insp["last_question"]["affected_lps"][0]["label"], "見える",
+        "last_question.affected_lps[].label must use vocab canonical_display, not sentence 見えない"
+    );
+
+    // 2. Advance clock past due interval, then miss and give_up -> must also emit "見える", never "見えない".
+    clock.advance_ms(5 * DAY_MS);
+    let nxt2 = rpc(
+        &d,
+        &auth,
+        5,
+        METHOD_SESSION_NEXT,
+        json!({ "request_id": Uuid::new_v4(), "session_rev": rev, "session_id": sid }),
+    )
+    .result
+    .unwrap();
+    rev = nxt2["session_rev"].as_u64().unwrap();
+    assert_ne!(nxt2.get("srs_update_eligible"), Some(&json!(false)));
+
+    let wrong = rpc(
+        &d,
+        &auth,
+        6,
+        METHOD_ATTEMPT_SUBMIT,
+        json!({
+            "request_id": Uuid::new_v4(),
+            "session_rev": rev,
+            "session_id": sid,
+            "input": "きこえる"
+        }),
+    )
+    .result
+    .unwrap();
+    rev = wrong["session_rev"].as_u64().unwrap();
+    assert_eq!(wrong["accepted"], false);
+
+    let gu = rpc(
+        &d,
+        &auth,
+        7,
+        METHOD_SESSION_GIVE_UP,
+        json!({ "request_id": Uuid::new_v4(), "session_rev": rev, "session_id": sid }),
+    )
+    .result
+    .unwrap();
+    assert_eq!(gu["given_up"], true);
+
+    let tr_gu = &gu["turn_reward"];
+    assert_turn_reward_zero_leaks(tr_gu);
+    assert_eq!(tr_gu["card"], "shown");
+    assert_eq!(tr_gu["summary"], "Shown. 見える comes back soon.");
+    assert_eq!(tr_gu["changes"][0]["label"], "見える");
+
+    let insp2 = inspect(&d, &auth, 8, sid);
+    assert_eq!(insp2["last_question"]["affected_lps"][0]["label"], "見える");
 }

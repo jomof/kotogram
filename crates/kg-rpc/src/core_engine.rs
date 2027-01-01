@@ -13709,6 +13709,26 @@ impl CoreSessionEngine {
         None
     }
 
+    fn vocab_human_label(&self, prompt_id: &str, canonical_lp_id: &str) -> Option<String> {
+        let matching_display = |spec: &VocabItemSpec| -> Option<String> {
+            (self.canonical_lp_id(spec.lp_id.as_str()) == canonical_lp_id
+                && !spec.canonical_display.trim().is_empty())
+            .then(|| spec.canonical_display.clone())
+        };
+        if let Ok(id) = VocabItemId::new(prompt_id)
+            && let Some(spec) = self.vocab_catalog.find(&id)
+            && let Some(disp) = matching_display(spec)
+        {
+            return Some(disp);
+        }
+        self.vocab_catalog
+            .items
+            .iter()
+            .filter(|spec| spec.is_eligible())
+            .find_map(matching_display)
+            .or_else(|| self.vocab_catalog.items.iter().find_map(matching_display))
+    }
+
     fn lp_human_label(&self, lp_id: &str, prompt_meta: Option<&PackItemMeta>) -> String {
         let lp_id = self.canonical_lp_id(lp_id);
         self.lp_labels
@@ -14088,7 +14108,8 @@ impl CoreSessionEngine {
                 )
                 .unwrap_or_else(|| self.lp_human_label(&lp_id, prompt_meta))
             } else {
-                self.lp_human_label(&lp_id, prompt_meta)
+                self.vocab_human_label(prompt_id, &lp_id)
+                    .unwrap_or_else(|| self.lp_human_label(&lp_id, prompt_meta))
             };
             let mastery_before = Self::mastery_stage_str(
                 before_snap.mastery_status,
