@@ -1417,6 +1417,8 @@ pub struct CoreSessionEngine {
     tail_lps: BTreeSet<String>,
     lp_utilities: BTreeMap<String, f64>,
     lp_labels: BTreeMap<String, String>,
+    lp_gloss_map: BTreeMap<String, String>,
+    surface_gloss_map: BTreeMap<String, AnswerGlossPart>,
     pack_labels: Option<PreviewPackLabels>,
     pack_sha256: Option<String>,
     input_converter: Option<fn(&str) -> String>,
@@ -1515,6 +1517,8 @@ impl CoreSessionEngine {
             tail_lps: BTreeSet::new(),
             lp_utilities: BTreeMap::new(),
             lp_labels: BTreeMap::new(),
+            lp_gloss_map: BTreeMap::new(),
+            surface_gloss_map: BTreeMap::new(),
             pack_labels: None,
             pack_sha256: None,
             input_converter: None,
@@ -1554,6 +1558,8 @@ impl CoreSessionEngine {
         let mut pack_meta = BTreeMap::new();
         let mut tail_lps = BTreeSet::new();
         let mut lp_labels = BTreeMap::new();
+        let mut lp_gloss_map = BTreeMap::new();
+        let mut surface_gloss_map = BTreeMap::new();
         let mut placement_inputs = Vec::with_capacity(pack.items.len());
 
         for (pack_order_idx, item) in pack.items.into_iter().enumerate() {
@@ -1629,6 +1635,12 @@ impl CoreSessionEngine {
             if !item.sentence_alternatives.is_empty() {
                 sentence_alternatives.insert(item.id.clone(), item.sentence_alternatives);
             }
+            record_pack_gloss_indices(
+                &mut lp_gloss_map,
+                &mut surface_gloss_map,
+                &item.lattice,
+                &item.answer_glosses,
+            );
             let is_tail = item.is_tail.unwrap_or(item.band == Some(JlptBand::N1));
             if is_tail {
                 tail_lps.insert(item.target_lp.clone());
@@ -1669,6 +1681,25 @@ impl CoreSessionEngine {
                 lp_labels
                     .entry(vspec.lp_id.as_str().to_owned())
                     .or_insert_with(|| vspec.canonical_display.clone());
+            }
+            let cue = vspec.prompt_token.trim();
+            if !cue.is_empty() && !cue.contains("lp:") {
+                lp_gloss_map
+                    .entry(vspec.lp_id.as_str().to_owned())
+                    .or_insert_with(|| cue.to_owned());
+                if !vspec.canonical_display.trim().is_empty() {
+                    let reading = canonical_vocab_reading(vspec)
+                        .filter(|r| *r != vspec.canonical_display)
+                        .map(ToOwned::to_owned);
+                    surface_gloss_map
+                        .entry(vspec.canonical_display.clone())
+                        .or_insert_with(|| AnswerGlossPart {
+                            surface: vspec.canonical_display.clone(),
+                            reading,
+                            gloss: Some(cue.to_owned()),
+                            form_glosses: Vec::new(),
+                        });
+                }
             }
         }
 
@@ -1723,6 +1754,8 @@ impl CoreSessionEngine {
             tail_lps,
             lp_utilities,
             lp_labels,
+            lp_gloss_map,
+            surface_gloss_map,
             pack_labels: Some(pack.labels),
             pack_sha256: Some(sha256),
             input_converter: None,
@@ -5247,6 +5280,25 @@ impl CoreSessionEngine {
         let quizzed_meta = self.pack_meta.get(quizzed_prompt_id)?;
         let indices = self.prompts_by_anchor_lp.get(&quizzed_meta.target_lp)?;
         let prompts = &self.catalog().prompts;
+        let quizzed_reg = self.required_register_str(quizzed_prompt_id);
+        let is_lex = quizzed_meta.target_lp.starts_with("lp:lex.");
+        let quizzed_ste_surface = quizzed_meta
+            .self_teach_example
+            .as_ref()
+            .and_then(|s| s.target_surface.as_deref());
+        let base_surface = is_lex
+            .then(|| {
+                self.vocab_catalog
+                    .items
+                    .iter()
+                    .find(|v| v.lp_id.as_str() == quizzed_meta.target_lp)
+                    .map(|v| v.canonical_display.as_str())
+            })
+            .flatten();
+        let q_neg = is_lex && lex_is_negative(quizzed_ste_surface, &quizzed_meta.answer);
+        let q_past = is_lex && lex_is_past(quizzed_ste_surface);
+        let q_te = is_lex && lex_is_te(quizzed_ste_surface);
+
         indices
             .iter()
             .filter_map(|&idx| {
@@ -5255,10 +5307,31 @@ impl CoreSessionEngine {
                     return None;
                 }
                 let cand_meta = self.pack_meta.get(cand_id)?;
-                if cand_meta.answer == quizzed_meta.answer || cand_meta.self_teach_example.is_none()
-                {
+                let cand_ste = cand_meta.self_teach_example.as_ref()?;
+                if cand_meta.answer == quizzed_meta.answer {
                     return None;
                 }
+                let reg_rank =
+                    register_match_rank(quizzed_reg, self.required_register_str(cand_id));
+                let lex_rank = if is_lex {
+                    let cand_surf = cand_ste.target_surface.as_deref();
+                    let exact_surface =
+                        quizzed_ste_surface.is_some_and(|q| cand_surf == Some(q));
+                    let same_polarity =
+                        lex_is_negative(cand_surf, &cand_meta.answer) == q_neg;
+                    let same_tense_aspect = lex_is_past(cand_surf) == q_past
+                        && lex_is_te(cand_surf) == q_te;
+                    let is_base_form =
+                        base_surface.is_some_and(|b| cand_surf == Some(b));
+                    (
+                        exact_surface,
+                        same_polarity && same_tense_aspect,
+                        same_polarity,
+                        is_base_form,
+                    )
+                } else {
+                    (false, false, false, false)
+                };
                 let known_support = cand_meta
                     .support_lps
                     .iter()
@@ -5268,20 +5341,26 @@ impl CoreSessionEngine {
                 Some((
                     idx,
                     cand_id,
+                    reg_rank,
+                    lex_rank,
                     cand_meta.is_intro,
                     known_support,
                     unknown_support,
                 ))
             })
-            .max_by_key(|(idx, _, is_intro, known_support, unknown_support)| {
-                (
-                    *known_support,
-                    Reverse(*unknown_support),
-                    *is_intro,
-                    Reverse(*idx),
-                )
-            })
-            .map(|(_, cand_id, _, _, _)| cand_id.to_owned())
+            .max_by_key(
+                |(idx, _, reg_rank, lex_rank, is_intro, known_support, unknown_support)| {
+                    (
+                        *reg_rank,
+                        *lex_rank,
+                        *known_support,
+                        Reverse(*unknown_support),
+                        *is_intro,
+                        Reverse(*idx),
+                    )
+                },
+            )
+            .map(|(_, cand_id, _, _, _, _, _)| cand_id.to_owned())
     }
 
     fn with_known_mask<R>(&self, snap: &CachedReplaySnapshot, f: impl FnOnce(&[bool]) -> R) -> R {
@@ -7646,11 +7725,25 @@ impl CoreSessionEngine {
                         )),
                     );
                 }
-                if !meta.answer_ruby.is_empty() {
-                    map.insert("answer_ruby".to_owned(), json!(meta.answer_ruby));
-                }
-                if !meta.answer_glosses.is_empty() {
-                    map.insert("answer_glosses".to_owned(), json!(meta.answer_glosses));
+                if accepted_done {
+                    let (ans_ruby, ans_glosses) = self.build_completion_answer_ruby_and_glosses(
+                        meta,
+                        &active.session,
+                        &lv.placed_fragments,
+                    );
+                    if !ans_ruby.is_empty() {
+                        map.insert("answer_ruby".to_owned(), json!(ans_ruby));
+                    }
+                    if !ans_glosses.is_empty() {
+                        map.insert("answer_glosses".to_owned(), json!(ans_glosses));
+                    }
+                } else {
+                    if !meta.answer_ruby.is_empty() {
+                        map.insert("answer_ruby".to_owned(), json!(meta.answer_ruby));
+                    }
+                    if !meta.answer_glosses.is_empty() {
+                        map.insert("answer_glosses".to_owned(), json!(meta.answer_glosses));
+                    }
                 }
             }
             return Ok(EngineOutput {
@@ -9891,11 +9984,17 @@ impl CoreSessionEngine {
                                 )),
                             );
                         }
-                        if !meta.answer_ruby.is_empty() {
-                            map.insert("answer_ruby".to_owned(), json!(meta.answer_ruby));
+                        let (ans_ruby, ans_glosses) = self
+                            .build_completion_answer_ruby_and_glosses(
+                                meta,
+                                &active.session,
+                                &lv.placed_fragments,
+                            );
+                        if !ans_ruby.is_empty() {
+                            map.insert("answer_ruby".to_owned(), json!(ans_ruby));
                         }
-                        if !meta.answer_glosses.is_empty() {
-                            map.insert("answer_glosses".to_owned(), json!(meta.answer_glosses));
+                        if !ans_glosses.is_empty() {
+                            map.insert("answer_glosses".to_owned(), json!(ans_glosses));
                         }
                     }
                     v
@@ -14387,12 +14486,38 @@ fn attach_guidance_fields(
 }
 
 fn build_teaching_card_json(meta: &PackItemMeta, example_meta: Option<&PackItemMeta>) -> Value {
+    let mut example_target_surface: Option<String> = None;
     let dynamic_parts = example_meta.and_then(|ex_meta| {
         let ste = ex_meta.self_teach_example.as_ref()?;
+        example_target_surface = ste.target_surface.clone();
+        let (headline_surface, headline_reading, headline_ruby) =
+            if let Some(q_ste) = meta.self_teach_example.as_ref()
+                && q_ste.target_surface.is_some()
+            {
+                (
+                    q_ste.target_surface.clone(),
+                    q_ste.target_reading.clone(),
+                    q_ste.target_ruby.clone(),
+                )
+            } else if meta.target_lp.starts_with("lp:morph.")
+                && meta.example_parts.target_surface.is_some()
+            {
+                (
+                    meta.example_parts.target_surface.clone(),
+                    meta.example_parts.target_reading.clone(),
+                    meta.example_parts.target_ruby.clone(),
+                )
+            } else {
+                (
+                    ste.target_surface.clone(),
+                    ste.target_reading.clone(),
+                    ste.target_ruby.clone(),
+                )
+            };
         let parts = TeachExampleParts {
-            target_surface: ste.target_surface.clone(),
-            target_reading: ste.target_reading.clone(),
-            target_ruby: ste.target_ruby.clone(),
+            target_surface: headline_surface,
+            target_reading: headline_reading,
+            target_ruby: headline_ruby,
             example_ja: (!ex_meta.answer.trim().is_empty()).then(|| ex_meta.answer.clone()),
             example_reading: ste.example_reading.clone(),
             example_ruby: ex_meta.answer_ruby.clone(),
@@ -14400,9 +14525,24 @@ fn build_teaching_card_json(meta: &PackItemMeta, example_meta: Option<&PackItemM
         };
         Some((ste.example.as_str(), parts))
     });
-    let (example_str, example_parts) = match dynamic_parts {
-        Some((ex, ref parts)) => (ex, parts),
-        None => (meta.example.as_str(), &meta.example_parts),
+    let mut fallback_parts_owned: Option<TeachExampleParts> = None;
+    if dynamic_parts.is_none()
+        && meta.target_lp.starts_with("lp:morph.")
+        && let Some(q_ste) = meta.self_teach_example.as_ref()
+        && q_ste.target_surface.is_some()
+        && q_ste.target_surface != meta.example_parts.target_surface
+    {
+        example_target_surface = meta.example_parts.target_surface.clone();
+        let mut parts = meta.example_parts.clone();
+        parts.target_surface = q_ste.target_surface.clone();
+        parts.target_reading = q_ste.target_reading.clone();
+        parts.target_ruby = q_ste.target_ruby.clone();
+        fallback_parts_owned = Some(parts);
+    }
+    let (example_str, example_parts) = match (&dynamic_parts, &fallback_parts_owned) {
+        (Some((ex, parts)), _) => (*ex, parts),
+        (None, Some(parts)) => (meta.example.as_str(), parts),
+        (None, None) => (meta.example.as_str(), &meta.example_parts),
     };
     let mut teaching = json!({
         "explanation": meta.explanation,
@@ -14412,6 +14552,9 @@ fn build_teaching_card_json(meta: &PackItemMeta, example_meta: Option<&PackItemM
     if let Some(card) = teaching.as_object_mut() {
         if let Ok(Value::Object(parts)) = serde_json::to_value(example_parts) {
             card.extend(parts);
+        }
+        if let Some(ex_ts) = example_target_surface.filter(|s| !s.trim().is_empty()) {
+            card.insert("example_target_surface".to_owned(), json!(ex_ts));
         }
         if let Some(ruby) = &meta.explanation_ruby
             && !ruby.is_empty()
@@ -15231,6 +15374,403 @@ impl CoreSessionEngine {
             })
             .collect()
     }
+
+    fn build_completion_answer_ruby_and_glosses(
+        &self,
+        meta: &PackItemMeta,
+        session: &GradeSession,
+        placed_fragments: &[String],
+    ) -> (Vec<RubySegment>, Vec<AnswerGlossPart>) {
+        if meta.answer_ruby.is_empty() {
+            return (Vec::new(), meta.answer_glosses.clone());
+        }
+        let lattice = session.lattice();
+        let fragment_segs: Vec<(String, Vec<RubySegment>)> =
+            if let Some(alt) = session.completed_alt()
+                && let Some(whole_segs) = meta.slot_ruby.get(&alt.canonical_display)
+                && placed_fragments
+                    .iter()
+                    .any(|f| !meta.slot_ruby.contains_key(f))
+            {
+                vec![(alt.canonical_display.clone(), whole_segs.clone())]
+            } else {
+                placed_fragments
+                    .iter()
+                    .map(|frag| {
+                        let segs = meta.slot_ruby.get(frag).cloned().unwrap_or_else(|| {
+                            vec![RubySegment {
+                                text: frag.clone(),
+                                reading: None,
+                            }]
+                        });
+                        (frag.clone(), segs)
+                    })
+                    .collect()
+            };
+
+        let mut raw_ruby: Vec<RubySegment> = fragment_segs
+            .iter()
+            .flat_map(|(_, segs)| segs.iter().cloned())
+            .collect();
+        let punct = lattice.terminal_punctuation.as_str();
+        if !punct.is_empty() && !ruby_segments_text(&raw_ruby).ends_with(punct) {
+            raw_ruby.push(RubySegment {
+                text: punct.to_owned(),
+                reading: None,
+            });
+        }
+        let alt_ruby = merge_ruby_segments_local(raw_ruby);
+        let alt_text = ruby_segments_text(&alt_ruby);
+        let meta_text = ruby_segments_text(&meta.answer_ruby);
+        if (session.completed_alt().is_none()
+            && strip_jp_punctuation(&alt_text) == strip_jp_punctuation(&meta_text))
+            || (meta.slot_ruby.is_empty() && is_canonical_slot_completion(lattice, session))
+        {
+            return (meta.answer_ruby.clone(), meta.answer_glosses.clone());
+        }
+
+        let slot_lps_list = collect_completion_slot_lps(lattice, session, fragment_segs.len());
+        let mut alt_glosses = Vec::new();
+        for (idx, (frag, segs)) in fragment_segs.iter().enumerate() {
+            let slot_lps = slot_lps_list.get(idx).map(Vec::as_slice).unwrap_or(&[]);
+            alt_glosses.extend(self.gloss_parts_for_fragment(meta, frag, segs, slot_lps));
+        }
+        if !punct.is_empty() {
+            let joined: String = alt_glosses.iter().map(|g| g.surface.as_str()).collect();
+            if !joined.ends_with(punct) {
+                alt_glosses.push(AnswerGlossPart {
+                    surface: punct.to_owned(),
+                    reading: None,
+                    gloss: None,
+                    form_glosses: Vec::new(),
+                });
+            }
+        }
+        let gloss_surface: String = alt_glosses.iter().map(|g| g.surface.as_str()).collect();
+        if gloss_surface != alt_text {
+            alt_glosses = fragment_segs
+                .iter()
+                .map(|(_, segs)| {
+                    let surf = ruby_segments_text(segs);
+                    let read = ruby_segments_reading(segs);
+                    AnswerGlossPart {
+                        reading: (read != surf).then_some(read),
+                        surface: surf,
+                        gloss: None,
+                        form_glosses: Vec::new(),
+                    }
+                })
+                .collect();
+            if !punct.is_empty() {
+                let joined: String = alt_glosses.iter().map(|g| g.surface.as_str()).collect();
+                if !joined.ends_with(punct) {
+                    alt_glosses.push(AnswerGlossPart {
+                        surface: punct.to_owned(),
+                        reading: None,
+                        gloss: None,
+                        form_glosses: Vec::new(),
+                    });
+                }
+            }
+        }
+        (alt_ruby, alt_glosses)
+    }
+
+    fn gloss_parts_for_fragment(
+        &self,
+        meta: &PackItemMeta,
+        frag: &str,
+        segs: &[RubySegment],
+        slot_lps: &[String],
+    ) -> Vec<AnswerGlossPart> {
+        let frag_surf = ruby_segments_text(segs);
+        let frag_read = ruby_segments_reading(segs);
+        let opt_read = (frag_read != frag_surf).then(|| frag_read.clone());
+
+        if let Some(exact) = meta
+            .answer_glosses
+            .iter()
+            .find(|p| p.surface == frag_surf)
+        {
+            return vec![exact.clone()];
+        }
+
+        if let Some(canon_part) = meta.answer_glosses.iter().find(|p| {
+            !p.surface.is_empty()
+                && p.surface.len() < frag_surf.len()
+                && frag_surf.starts_with(&p.surface)
+                && !is_jp_punct_only(&p.surface)
+        }) {
+            let tail = &frag_surf[canon_part.surface.len()..];
+            let tail_part = self.lookup_tail_gloss_part(meta, tail, slot_lps);
+            return vec![canon_part.clone(), tail_part];
+        }
+
+        if let Some(canon_part) = meta.answer_glosses.iter().find(|p| {
+            ["よ", "ね", "か", "な"]
+                .iter()
+                .any(|sfp| p.surface.strip_suffix(sfp) == Some(frag_surf.as_str()))
+        }) {
+            return vec![AnswerGlossPart {
+                surface: frag_surf,
+                reading: opt_read,
+                gloss: canon_part.gloss.clone(),
+                form_glosses: canon_part.form_glosses.clone(),
+            }];
+        }
+
+        if let Some(known) = self.surface_gloss_map.get(&frag_surf) {
+            return vec![known.clone()];
+        }
+
+        let mut non_morph = slot_lps
+            .iter()
+            .filter(|lp| !lp.starts_with("lp:morph."));
+        let single_gloss = non_morph
+            .next()
+            .filter(|_| non_morph.next().is_none())
+            .and_then(|lp| self.lp_gloss_map.get(lp))
+            .cloned()
+            .or_else(|| {
+                if frag == frag_surf {
+                    None
+                } else {
+                    self.surface_gloss_map
+                        .get(frag)
+                        .and_then(|p| p.gloss.clone())
+                }
+            });
+
+        vec![AnswerGlossPart {
+            surface: frag_surf,
+            reading: opt_read,
+            gloss: single_gloss,
+            form_glosses: Vec::new(),
+        }]
+    }
+
+    fn lookup_tail_gloss_part(
+        &self,
+        meta: &PackItemMeta,
+        tail: &str,
+        slot_lps: &[String],
+    ) -> AnswerGlossPart {
+        if let Some(exact) = meta.answer_glosses.iter().find(|p| p.surface == tail) {
+            return exact.clone();
+        }
+        let lp_gloss = slot_lps
+            .iter()
+            .rev()
+            .find(|lp| !lp.starts_with("lp:morph.") && !lp.starts_with("lp:lex."))
+            .and_then(|lp| self.lp_gloss_map.get(lp))
+            .cloned()
+            .or_else(|| {
+                self.surface_gloss_map
+                    .get(tail)
+                    .and_then(|p| p.gloss.clone())
+            });
+        AnswerGlossPart {
+            surface: tail.to_owned(),
+            reading: None,
+            gloss: lp_gloss,
+            form_glosses: Vec::new(),
+        }
+    }
+}
+
+fn register_match_rank(quizzed_reg: Option<&str>, cand_reg: Option<&str>) -> u8 {
+    match (quizzed_reg, cand_reg) {
+        (Some(q), Some(c)) if q == c => 2,
+        (Some(_), None) => 1,
+        (Some(_), Some(_)) => 0,
+        (None, None) => 1,
+        (None, Some(_)) => 0,
+    }
+}
+
+fn lex_is_te(target_surface: Option<&str>) -> bool {
+    target_surface.is_some_and(|s| s.ends_with('て') || s.ends_with('で'))
+}
+
+fn lex_is_negative(target_surface: Option<&str>, answer: &str) -> bool {
+    let surf_neg = target_surface.is_some_and(|s| {
+        [
+            "ない",
+            "なかった",
+            "なくて",
+            "ないで",
+            "ません",
+            "ませんでした",
+            "じゃない",
+            "ではない",
+            "ずに",
+        ]
+        .iter()
+        .any(|suf| s.ends_with(suf))
+    });
+    if surf_neg {
+        return true;
+    }
+    let ans_bare = answer.trim_end_matches(['。', '？', '！', '?', '!', 'よ', 'ね', 'か', 'の']);
+    ["ない", "なかった", "ません", "ませんでした", "じゃない", "ではない"]
+        .iter()
+        .any(|suf| ans_bare.ends_with(suf))
+}
+
+fn lex_is_past(target_surface: Option<&str>) -> bool {
+    target_surface.is_some_and(|s| {
+        [
+            "った",
+            "いた",
+            "いだ",
+            "した",
+            "んだ",
+            "ました",
+            "かった",
+            "だった",
+            "てた",
+            "でた",
+            "なかった",
+            "ませんでした",
+        ]
+        .iter()
+        .any(|suf| s.ends_with(suf))
+    })
+}
+
+fn record_pack_gloss_indices(
+    lp_gloss_map: &mut BTreeMap<String, String>,
+    surface_gloss_map: &mut BTreeMap<String, AnswerGlossPart>,
+    lattice: &RealizationLattice,
+    answer_glosses: &[AnswerGlossPart],
+) {
+    for part in answer_glosses {
+        let Some(gloss) = part.gloss.as_ref().filter(|g| !g.trim().is_empty()) else {
+            continue;
+        };
+        if part.form_glosses.is_empty() && !part.surface.trim().is_empty() {
+            surface_gloss_map
+                .entry(part.surface.clone())
+                .or_insert_with(|| part.clone());
+        }
+        for slot in &lattice.slots {
+            for real in &slot.realizations {
+                if real.is_alternate_only || real.is_contrast_near_miss {
+                    continue;
+                }
+                let matches = real.canonical_display == part.surface
+                    || part.reading.as_deref() == Some(real.canonical_display.as_str());
+                if !matches {
+                    continue;
+                }
+                let mut non_morph = real
+                    .probed_lps
+                    .iter()
+                    .chain(real.exposed_lps.iter())
+                    .filter(|lp| !lp.0.starts_with("lp:morph."));
+                if let Some(lp) = non_morph.next()
+                    && non_morph.next().is_none()
+                {
+                    lp_gloss_map
+                        .entry(lp.0.clone())
+                        .or_insert_with(|| gloss.clone());
+                }
+            }
+        }
+    }
+}
+
+fn is_canonical_slot_completion(lattice: &RealizationLattice, session: &GradeSession) -> bool {
+    if session.completed_alt().is_some() {
+        return false;
+    }
+    let filled = session.filled_slots();
+    for slot in &lattice.slots {
+        let canon = slot
+            .realizations
+            .iter()
+            .find(|r| !r.is_alternate_only && !r.is_contrast_near_miss);
+        match (filled.get(&slot.id), canon) {
+            (Some(fs), Some(c)) if fs.realization_id == c.id => {}
+            (None, None) => {}
+            (None, _) if slot.optional => {}
+            _ => return false,
+        }
+    }
+    true
+}
+
+fn is_jp_punct_only(s: &str) -> bool {
+    !s.is_empty()
+        && s.chars()
+            .all(|ch| matches!(ch, '、' | '。' | '！' | '？' | '!' | '?') || ch.is_whitespace())
+}
+
+fn ruby_segments_text(segs: &[RubySegment]) -> String {
+    segs.iter().map(|s| s.text.as_str()).collect()
+}
+
+fn ruby_segments_reading(segs: &[RubySegment]) -> String {
+    segs.iter()
+        .map(|s| s.reading.as_deref().unwrap_or(s.text.as_str()))
+        .collect()
+}
+
+fn merge_ruby_segments_local(segs: Vec<RubySegment>) -> Vec<RubySegment> {
+    let mut out: Vec<RubySegment> = Vec::new();
+    for seg in segs {
+        if seg.text.is_empty() {
+            continue;
+        }
+        if let Some(prev) = out.last_mut()
+            && prev.reading.is_none()
+            && seg.reading.is_none()
+        {
+            prev.text.push_str(&seg.text);
+        } else {
+            out.push(seg);
+        }
+    }
+    out
+}
+
+fn collect_completion_slot_lps(
+    lattice: &RealizationLattice,
+    session: &GradeSession,
+    fragment_count: usize,
+) -> Vec<Vec<String>> {
+    if let Some(alt) = session.completed_alt() {
+        let mut combined: Vec<String> = alt
+            .probed_lps
+            .iter()
+            .chain(alt.exposed_lps.iter())
+            .map(|lp| lp.0.clone())
+            .collect();
+        combined.dedup();
+        return vec![combined; fragment_count];
+    }
+    let mut ordered: Vec<&SlotSpec> = lattice.slots.iter().collect();
+    ordered.sort_by_key(|s| (s.display_order, s.id.as_str()));
+    let filled = session.filled_slots();
+    ordered
+        .into_iter()
+        .filter_map(|slot| {
+            let fs = filled.get(&slot.id)?;
+            let lps = slot
+                .realizations
+                .iter()
+                .find(|r| r.id == fs.realization_id)
+                .map(|r| {
+                    r.probed_lps
+                        .iter()
+                        .chain(r.exposed_lps.iter())
+                        .map(|lp| lp.0.clone())
+                        .collect()
+                })
+                .unwrap_or_default();
+            Some(lps)
+        })
+        .collect()
 }
 
 fn build_placed_fragments_ruby(

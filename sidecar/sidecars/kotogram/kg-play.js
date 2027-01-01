@@ -2019,6 +2019,7 @@ function extractTeaching(teaching) {
     explanationRuby: normalizeRuby(teaching.explanation_ruby),
     targetSurface: trimmedField(teaching, 'target_surface'),
     targetReading: trimmedField(teaching, 'target_reading'),
+    exampleTargetSurface: trimmedField(teaching, 'example_target_surface'),
     exampleJa: trimmedField(teaching, 'example_ja'),
     exampleReading: trimmedField(teaching, 'example_reading'),
     exampleEn: trimmedField(teaching, 'example_en'),
@@ -4862,8 +4863,20 @@ export class KgPlay extends HTMLElement {
         if (placedRuby) synthResult.placed_fragments_ruby = placedRuby;
         if (res.completed) {
           synthResult.accepted_answer = card.accepted_answer;
-          synthResult.answer_ruby = card.answer_ruby;
-          synthResult.answer_glosses = card.answer_glosses;
+          const canonRuby = normalizeRuby(card.answer_ruby);
+          let altRuby = null;
+          if (placedRuby && placedRuby.length > 0 && canonRuby) {
+            const flat = placedRuby.flat();
+            const punct = trimmedField(card.lattice, 'terminal_punctuation');
+            if (punct && !rubyText(flat).endsWith(punct)) {
+              flat.push({ text: punct, reading: '' });
+            }
+            if (stripJpPunctuation(rubyText(flat)) !== stripJpPunctuation(rubyText(canonRuby))) {
+              altRuby = flat;
+            }
+          }
+          synthResult.answer_ruby = altRuby ?? card.answer_ruby;
+          synthResult.answer_glosses = altRuby ? [] : card.answer_glosses;
           const diffs = this.#buildAttemptDiffs(card);
           if (diffs.length > 0) synthResult.attempt_diffs = diffs;
         }
@@ -7488,9 +7501,10 @@ export class KgPlay extends HTMLElement {
     const kids = [];
     if (card.exampleJa) {
       const ruby = card.exampleRuby ?? [{ text: card.exampleJa, reading: '' }];
+      const highlightSurface = card.exampleTargetSurface || card.targetSurface;
       const hits = [];
       let pos = 0;
-      for (const run of splitTargetRuns(rubyText(ruby), card.targetSurface)) {
+      for (const run of splitTargetRuns(rubyText(ruby), highlightSurface)) {
         if (run.hit) hits.push([pos, pos + run.text.length]);
         pos += run.text.length;
       }

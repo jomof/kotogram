@@ -653,6 +653,8 @@ pub fn vocab_cues(spec: &VocabItemSpec) -> Vec<String> {
         }
     } else if same_len {
         Some(format!("It's {len} kana long."))
+    } else if len >= 2 {
+        Some(format!("Starts with {first}___."))
     } else {
         None
     };
@@ -682,6 +684,7 @@ pub fn build_pre_close_vocab_prompt_json(
         "more_needed": true,
         "ready_to_submit": false,
         "hints_used": hints_used,
+        "hints_available": all_cues.len(),
         "hints_exhausted": (hints_used as usize) >= all_cues.len(),
         "band": spec.band,
         "fixture_kind": spec.fixture_kind,
@@ -1309,6 +1312,7 @@ pub fn handle_vocab_hint(
         "hint_applied": applied,
         "cue_code": cue_code,
         "hint_cues": cues,
+        "hints_available": all_cues.len(),
         "hints_exhausted": (hint_level as usize) >= all_cues.len(),
         "status": "in_progress",
         "collapsed_partial": "___",
