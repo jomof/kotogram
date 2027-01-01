@@ -54,7 +54,7 @@ const REVIEW_REPORT_SHA256: &str =
 const EXPECTED_RULES_SHA256: &str =
     "2ed4566c171aebf633f5124660f9fe932e21000e83d7387c0d372caeadf76004";
 const EXPECTED_LPS_SHA256: &str =
-    "671abe16a67ec7a768555f8e66620fc62b7ea233a50cbd171cc636a2932d0c9e";
+    "8cd4a8f1b3e09d16b172dc156c54926f781e825ba0d4308ce3832d58b636350d";
 
 const EXPECTED_HELD_IDS: [&str; 2] = ["lp:exc.iku.te-form", "lp:morph.polite-neg.masen"];
 
@@ -118,9 +118,9 @@ const MORPH_BRIDGE_PINS: [LpPin; 11] = [
     },
     LpPin {
         id: "lp:morph.i-adj.te-form",
-        sha256: "b8bbea4d8b2b2005be448246c2ea8f9ec302c65d0e955db30afd7ee150e5cca3",
-        strings: 827,
-        chars: 11048,
+        sha256: "2859fbaaaeb0dd223ce72cc9bafaf76a530b41e2781eef3d7b7e649b7dfa8e52",
+        strings: 863,
+        chars: 11441,
     },
     LpPin {
         id: "lp:exc.aru.negative",
@@ -136,9 +136,9 @@ const MORPH_BRIDGE_PINS: [LpPin; 11] = [
     },
     LpPin {
         id: "lp:gram.ka.question",
-        sha256: "a597990c64b2e6054bd89e51fedd60b6c45e1dd34d81dee9eea2dfba63041392",
-        strings: 701,
-        chars: 9377,
+        sha256: "a8341bb848f201d142c936ae5bd1dcf80d1f6c4b8796e53600c270ba0ff9d98f",
+        strings: 736,
+        chars: 9789,
     },
     LpPin {
         id: "lp:gram.ni.recipient",
@@ -630,7 +630,7 @@ fn morph_bridge_staged_graph_and_content_are_valid_and_verbatim() {
     assert_eq!(lps.len(), MORPH_BRIDGE_PINS.len());
     assert_eq!(
         count_strings_and_chars(&Value::Array(restored_lps.clone())),
-        (9051, 120253)
+        (9122, 121058)
     );
 
     let mut content_lp_ids = BTreeSet::new();
@@ -666,6 +666,10 @@ fn morph_bridge_staged_graph_and_content_are_valid_and_verbatim() {
             "lp:gram.ni.recipient" => (
                 "ccb553cd22c77d93e72f1b388ca67c02ee5ce0122338b02e32346aeac307adc1",
                 712,
+            ),
+            "lp:gram.ka.question" => (
+                "a597990c64b2e6054bd89e51fedd60b6c45e1dd34d81dee9eea2dfba63041392",
+                701,
             ),
             _ => (pin.sha256, pin.strings),
         };

@@ -7200,6 +7200,205 @@
                 "lp:gram.no.noun-link"
               ],
               "form_only_lps": []
+            },
+            {
+              "japanese": "あそこは椅子が硬いよ。",
+              "reading": "あそこはいすがかたいよ",
+              "register": {
+                "politeness": "plain",
+                "formality": "casual",
+                "channel": "spoken",
+                "honorific": "none"
+              },
+              "verdict": "full_credit",
+              "expected_target_evidence": "unaided_correct",
+              "unrequested_register_evidence": null,
+              "note": "あそこ is \"that place over there\". Fine, since your friend is pointing at it.",
+              "slots": [
+                {
+                  "slot": "X1",
+                  "text": "あそこ",
+                  "reading": "あそこ",
+                  "span": [
+                    0,
+                    3
+                  ],
+                  "lps": [
+                    "lp:lex.asoko.over-there"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "WA",
+                  "text": "は",
+                  "reading": "は",
+                  "span": [
+                    3,
+                    4
+                  ],
+                  "lps": [
+                    "lp:gram.wa-ga.attribute-of-topic",
+                    "lp:gram.wa.topic"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "PART",
+                  "text": "椅子",
+                  "reading": "いす",
+                  "span": [
+                    4,
+                    6
+                  ],
+                  "lps": [
+                    "lp:lex.isu.chair"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "GA",
+                  "text": "が",
+                  "reading": "が",
+                  "span": [
+                    6,
+                    7
+                  ],
+                  "lps": [
+                    "lp:gram.wa-ga.attribute-of-topic",
+                    "lp:gram.ga.subject"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S6",
+                  "text": "硬い",
+                  "reading": "かたい",
+                  "span": [
+                    7,
+                    9
+                  ],
+                  "lps": [
+                    "lp:lex.katai.hard"
+                  ],
+                  "form_lps": [],
+                  "furigana": [
+                    [
+                      "硬",
+                      "かた"
+                    ]
+                  ]
+                },
+                {
+                  "slot": "S7",
+                  "text": "よ",
+                  "reading": "よ",
+                  "span": [
+                    9,
+                    10
+                  ],
+                  "lps": [
+                    "lp:disc.yo.informing"
+                  ],
+                  "form_lps": []
+                }
+              ],
+              "extra_support_lps": [
+                "lp:lex.asoko.over-there"
+              ],
+              "form_only_lps": []
+            },
+            {
+              "japanese": "あそこは椅子が硬い。",
+              "reading": "あそこはいすがかたい",
+              "register": {
+                "politeness": "plain",
+                "formality": "casual",
+                "channel": "spoken",
+                "honorific": "none"
+              },
+              "verdict": "full_credit",
+              "expected_target_evidence": "unaided_correct",
+              "unrequested_register_evidence": null,
+              "note": "Correct without よ too. よ makes it more of a warning.",
+              "slots": [
+                {
+                  "slot": "X1",
+                  "text": "あそこ",
+                  "reading": "あそこ",
+                  "span": [
+                    0,
+                    3
+                  ],
+                  "lps": [
+                    "lp:lex.asoko.over-there"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "WA",
+                  "text": "は",
+                  "reading": "は",
+                  "span": [
+                    3,
+                    4
+                  ],
+                  "lps": [
+                    "lp:gram.wa-ga.attribute-of-topic",
+                    "lp:gram.wa.topic"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "PART",
+                  "text": "椅子",
+                  "reading": "いす",
+                  "span": [
+                    4,
+                    6
+                  ],
+                  "lps": [
+                    "lp:lex.isu.chair"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "GA",
+                  "text": "が",
+                  "reading": "が",
+                  "span": [
+                    6,
+                    7
+                  ],
+                  "lps": [
+                    "lp:gram.wa-ga.attribute-of-topic",
+                    "lp:gram.ga.subject"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S6",
+                  "text": "硬い",
+                  "reading": "かたい",
+                  "span": [
+                    7,
+                    9
+                  ],
+                  "lps": [
+                    "lp:lex.katai.hard"
+                  ],
+                  "form_lps": [],
+                  "furigana": [
+                    [
+                      "硬",
+                      "かた"
+                    ]
+                  ]
+                }
+              ],
+              "extra_support_lps": [
+                "lp:lex.asoko.over-there"
+              ],
+              "form_only_lps": []
             }
           ]
         },

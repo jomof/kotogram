@@ -14333,6 +14333,95 @@
                 "lp:gram.ka.question": "unobserved"
               },
               "note": "Right form, but too polite for a friend."
+            },
+            {
+              "id": "st:morph.i-adj.te-form/delayed_1#alt5",
+              "japanese": "お茶は冷たくても飲む？",
+              "reading": "おちゃはつめたくてものむ",
+              "register": {
+                "politeness": "plain",
+                "formality": "casual",
+                "channel": "spoken",
+                "honorific": "none"
+              },
+              "verdict": "full_credit",
+              "slots": [
+                {
+                  "slot": "TOPIC",
+                  "text": "お茶",
+                  "reading": "おちゃ",
+                  "span": [
+                    0,
+                    2
+                  ],
+                  "lps": [
+                    "lp:lex.ocha.tea"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "X1",
+                  "text": "は",
+                  "reading": "は",
+                  "span": [
+                    2,
+                    3
+                  ],
+                  "lps": [
+                    "lp:gram.wa.topic"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "COND.TE",
+                  "text": "冷たくて",
+                  "reading": "つめたくて",
+                  "span": [
+                    3,
+                    7
+                  ],
+                  "lps": [
+                    "lp:lex.tsumetai.cold-touch",
+                    "lp:morph.i-adj.te-form"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "COND.MO",
+                  "text": "も",
+                  "reading": "も",
+                  "span": [
+                    7,
+                    8
+                  ],
+                  "lps": [
+                    "lp:gram.te-mo.even-if"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "PRED",
+                  "text": "飲む",
+                  "reading": "のむ",
+                  "span": [
+                    8,
+                    10
+                  ],
+                  "lps": [
+                    "lp:lex.nomu.drink"
+                  ],
+                  "form_lps": []
+                }
+              ],
+              "evidence": {
+                "lp:lex.ocha.tea": "unaided_correct",
+                "lp:gram.wa.topic": "unobserved",
+                "lp:lex.tsumetai.cold-touch": "unaided_correct",
+                "lp:morph.i-adj.te-form": "unaided_correct",
+                "lp:gram.te-mo.even-if": "unaided_correct",
+                "lp:lex.nomu.drink": "unaided_correct"
+              },
+              "note": "は works too. You're both looking at the tea already."
             }
           ]
         },
@@ -20392,6 +20481,95 @@
                 "lp:reg.o-prefix.polite": "unobserved"
               },
               "note": "Another way to ask. It's polite too, but a nurse usually says お薬."
+            },
+            {
+              "id": "st:gram.ka.question/delayed_1#alt6",
+              "japanese": "薬を飲みましたか。",
+              "reading": "くすりをのみましたか",
+              "register": {
+                "politeness": "polite_desu_masu",
+                "formality": "neutral",
+                "channel": "spoken",
+                "honorific": "none"
+              },
+              "verdict": "full_credit",
+              "slots": [
+                {
+                  "slot": "X1",
+                  "text": "薬",
+                  "reading": "くすり",
+                  "span": [
+                    0,
+                    1
+                  ],
+                  "lps": [
+                    "lp:lex.kusuri.medicine"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "X2",
+                  "text": "を",
+                  "reading": "を",
+                  "span": [
+                    1,
+                    2
+                  ],
+                  "lps": [
+                    "lp:gram.wo.direct-object"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "PRED.STEM",
+                  "text": "飲み",
+                  "reading": "のみ",
+                  "span": [
+                    2,
+                    4
+                  ],
+                  "lps": [
+                    "lp:lex.nomu.take-medicine"
+                  ],
+                  "form_lps": [
+                    "lp:morph.polite-nonpast.godan"
+                  ]
+                },
+                {
+                  "slot": "PRED.POL",
+                  "text": "ました",
+                  "reading": "ました",
+                  "span": [
+                    4,
+                    7
+                  ],
+                  "lps": [
+                    "lp:morph.polite-past.mashita"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "Q",
+                  "text": "か",
+                  "reading": "か",
+                  "span": [
+                    7,
+                    8
+                  ],
+                  "lps": [
+                    "lp:gram.ka.question"
+                  ],
+                  "form_lps": []
+                }
+              ],
+              "evidence": {
+                "lp:lex.kusuri.medicine": "unaided_correct",
+                "lp:gram.wo.direct-object": "unobserved",
+                "lp:lex.nomu.take-medicine": "unaided_correct",
+                "lp:morph.polite-past.mashita": "unaided_correct",
+                "lp:gram.ka.question": "unaided_correct"
+              },
+              "note": "を is fine too. It's polite, but a nurse usually says おくすり."
             }
           ]
         },

@@ -41,7 +41,7 @@ const GATE30_SPECS: [Gate30Spec; 5] = [
         reviewer_id: "review-vocab-wave10",
         review_lease: "lse_573",
         expected_lineage_origin: LineageOrigin::Created,
-        content_sha256: "c45c4ab0d0b951d5fd145d6b408fe2d8579914a2c0b61eda3d82fb1e915044ae",
+        content_sha256: "f8841acfda67a34f8832f8a61f5690b739c63390846d37e59c34d5c05a8a8d33",
         graph_sha256: "c5f2c7ff5f9d220b9077731a6b78d4394233119a7c1ad1447850eebfc0d1ef3f",
         lp_count: 50,
         ext_scaffolds: 298,

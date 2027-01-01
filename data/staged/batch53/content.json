@@ -6824,6 +6824,91 @@
                 "lp:gram.mo.also"
               ],
               "form_only_lps": []
+            },
+            {
+              "japanese": "今日もまた雨だ。",
+              "reading": "きょうもまたあめだ",
+              "register": {
+                "politeness": "plain",
+                "formality": "neutral",
+                "channel": "written",
+                "honorific": "none"
+              },
+              "verdict": "full_credit",
+              "expected_target_evidence": "unaided_correct",
+              "unrequested_register_evidence": null,
+              "note": "も is \"too\", which suits a whole week of rain.",
+              "slots": [
+                {
+                  "slot": "S1",
+                  "text": "今日",
+                  "reading": "きょう",
+                  "span": [
+                    0,
+                    2
+                  ],
+                  "lps": [
+                    "lp:lex.kyou.today"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "X1",
+                  "text": "も",
+                  "reading": "も",
+                  "span": [
+                    2,
+                    3
+                  ],
+                  "lps": [
+                    "lp:gram.mo.also"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "AGAIN",
+                  "text": "また",
+                  "reading": "また",
+                  "span": [
+                    3,
+                    5
+                  ],
+                  "lps": [
+                    "lp:lex.mata.again"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S4",
+                  "text": "雨",
+                  "reading": "あめ",
+                  "span": [
+                    5,
+                    6
+                  ],
+                  "lps": [
+                    "lp:lex.ame.rain"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S5",
+                  "text": "だ",
+                  "reading": "だ",
+                  "span": [
+                    6,
+                    7
+                  ],
+                  "lps": [
+                    "lp:gram.da.plain-copula"
+                  ],
+                  "form_lps": []
+                }
+              ],
+              "extra_support_lps": [
+                "lp:gram.mo.also"
+              ],
+              "form_only_lps": []
             }
           ]
         },

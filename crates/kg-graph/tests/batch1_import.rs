@@ -64,14 +64,14 @@ const MORPH_BRIDGE_REVIEW_REPORT_SHA256: &str =
     "05026c209fbc4f1b43e0dcb3857f4d7319a4b000215ff0e0961a975e463d904d";
 
 const EXPECTED_P1_LEARNING_POINTS_SHA256: &str =
-    "41fea07a69d43a4cdcbb01ac7af719775404cceed7c498233559d7e74ad87a9f";
+    "e96a95c418082c5886e4fb8a77081ff03be62b910529a7483e98fb74004d2433";
 const EXPECTED_P1_RULES_SHA256: &str =
     "d02ddbde0d05c7c815fae702dd33745fc7f5b150e9b791186eb979751c7f1d52";
 
 const EXPECTED_P1_PER_LP_SHA256: [(&str, &str); 15] = [
     (
         "lp:lex.tomodachi.friend",
-        "ce2708412e2f7fa6e34fb09b8b3e8849a1409321846f89a59cb9141607e15f9f",
+        "7b0746e4916b89c5291b6a53e824a173fc51fd393774ffc7b8794c3a2315838e",
     ),
     (
         "lp:lex.kaeru.go-home",
@@ -111,11 +111,11 @@ const EXPECTED_P1_PER_LP_SHA256: [(&str, &str); 15] = [
     ),
     (
         "lp:gram.da.plain-copula",
-        "905df29b9e69b244130765f77314d48eedbc957816e40f568326fca88b910120",
+        "475f1c36ef56c3ce16bb2520203a661644b66a5f806ac5688ba1fc9769a77e97",
     ),
     (
         "lp:gram.de-wa-nai.copula-negative",
-        "d72ddfebd460d07e3c51f83d8d708b0b1eeca473b68bd95133529ad50fb03a48",
+        "53f199ec79f813bbc5e6c6ba12a147e4871867516ff3f59ffd96d4c7ca58145b",
     ),
     (
         "lp:gram.te-iru.progressive",
@@ -132,7 +132,7 @@ const EXPECTED_P1_PER_LP_SHA256: [(&str, &str); 15] = [
 ];
 
 const EXPECTED_B1_LEARNING_POINTS_SHA256: &str =
-    "600bddfd2273b215577bb1833d1d3be531d5b6185a280a86ee899bcd4684be40";
+    "783e33f43bf7fc06657e1a7201b9641cf4069ba2fbaccfa56573c8e404d9b94e";
 const PRE_MIGRATION_B1_LEARNING_POINTS_SHA256: &str =
     "d7b7e3bea312d61605d163c7560a5c1c9d67bcd51296ceed675cc4b4a3fde9d0";
 const EXPECTED_B1_RULES_SHA256: &str =
@@ -141,7 +141,7 @@ const EXPECTED_B1_RULES_SHA256: &str =
 const EXPECTED_B1_PER_LP_SHA256: [(&str, &str); 28] = [
     (
         "lp:morph.dict.godan",
-        "de87c05d96778edb6d956f75b5fd7283809ab3710f5aad4cacb6863b8159fa30",
+        "5f9a5b8d55e5f614b29af81b0bdabd49fd5abc976c26d05519bc7887193d71d0",
     ),
     (
         "lp:morph.dict.ichidan",
@@ -157,7 +157,7 @@ const EXPECTED_B1_PER_LP_SHA256: [(&str, &str); 28] = [
     ),
     (
         "lp:lex.soko.that-point",
-        "c0efbb454475517b001d71c408ffc8fddbbd9122c7285badb457747d564ce663",
+        "ce766140b7a48ab9a43186d74d4ef0898461ff4071710312099ce0486e6b7138",
     ),
     (
         "lp:morph.conditional-ba.godan",
@@ -978,8 +978,8 @@ fn p1_staged_graph_and_content_are_valid_and_verbatim() {
     let lps = canonical_lps.as_array().unwrap();
     assert_eq!(lps.len(), EXPECTED_P1_PER_LP_SHA256.len());
     let (str_count, char_count) = count_strings_and_chars(&canonical_lps);
-    assert_eq!(str_count, 6428);
-    assert_eq!(char_count, 90251);
+    assert_eq!(str_count, 6505);
+    assert_eq!(char_count, 91068);
 
     let mut content_lp_ids = BTreeSet::new();
     let mut content_sent_ids = BTreeSet::new();
@@ -1291,8 +1291,8 @@ fn batch1_staged_content_matches_pinned_verbatim_opus_digests() {
     );
 
     let (str_count, char_count) = count_strings_and_chars(&canonical_lps);
-    assert_eq!(str_count, 18555);
-    assert_eq!(char_count, 239524);
+    assert_eq!(str_count, 18665);
+    assert_eq!(char_count, 240462);
 
     let lps = canonical_lps.as_array().unwrap();
     assert_eq!(lps.len(), EXPECTED_B1_PER_LP_SHA256.len());

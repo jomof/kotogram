@@ -874,6 +874,81 @@
                 "lp:morph.plain-past.godan-u-tsu-ru": "unobserved"
               },
               "note": "言ってた is what many people would say when a rumour is going round."
+            },
+            {
+              "id": "st:lex.iu.say/probe#alt3",
+              "japanese": "先生がそう言った？",
+              "reading": "せんせいがそういった",
+              "register": {
+                "politeness": "plain",
+                "formality": "casual",
+                "channel": "spoken",
+                "honorific": "none"
+              },
+              "verdict": "full_credit",
+              "slots": [
+                {
+                  "slot": "SUBJ.N",
+                  "text": "先生",
+                  "reading": "せんせい",
+                  "span": [
+                    0,
+                    2
+                  ],
+                  "lps": [
+                    "lp:lex.sensei.teacher"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "SUBJ.P",
+                  "text": "が",
+                  "reading": "が",
+                  "span": [
+                    2,
+                    3
+                  ],
+                  "lps": [
+                    "lp:gram.ga.subject"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "X1",
+                  "text": "そう",
+                  "reading": "そう",
+                  "span": [
+                    3,
+                    5
+                  ],
+                  "lps": [
+                    "lp:lex.sou.so"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "PRED",
+                  "text": "言った",
+                  "reading": "いった",
+                  "span": [
+                    5,
+                    8
+                  ],
+                  "lps": [
+                    "lp:lex.iu.say",
+                    "lp:morph.plain-past.godan-u-tsu-ru"
+                  ],
+                  "form_lps": []
+                }
+              ],
+              "evidence": {
+                "lp:lex.sensei.teacher": "unaided_correct",
+                "lp:gram.ga.subject": "unaided_correct",
+                "lp:lex.sou.so": "unobserved",
+                "lp:lex.iu.say": "unaided_correct",
+                "lp:morph.plain-past.godan-u-tsu-ru": "unaided_correct"
+              },
+              "note": "そう is \"so\". It points back to the news about the day off."
             }
           ],
           "revision": {
@@ -9192,6 +9267,95 @@
                 "lp:morph.plain-past.godan-u-tsu-ru": "unaided_correct"
               },
               "note": "Adds \"already\"."
+            },
+            {
+              "id": "st:gram.no.noun-link/delayed_2#alt3",
+              "japanese": "明日のお茶は買った？",
+              "reading": "あしたのおちゃはかった",
+              "register": {
+                "politeness": "plain",
+                "formality": "casual",
+                "channel": "spoken",
+                "honorific": "none"
+              },
+              "verdict": "full_credit",
+              "slots": [
+                {
+                  "slot": "MOD.N",
+                  "text": "明日",
+                  "reading": "あした",
+                  "span": [
+                    0,
+                    2
+                  ],
+                  "lps": [
+                    "lp:lex.ashita.tomorrow"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "MOD.P",
+                  "text": "の",
+                  "reading": "の",
+                  "span": [
+                    2,
+                    3
+                  ],
+                  "lps": [
+                    "lp:gram.no.noun-link"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "OBJ.N",
+                  "text": "お茶",
+                  "reading": "おちゃ",
+                  "span": [
+                    3,
+                    5
+                  ],
+                  "lps": [
+                    "lp:lex.ocha.tea"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "X1",
+                  "text": "は",
+                  "reading": "は",
+                  "span": [
+                    5,
+                    6
+                  ],
+                  "lps": [
+                    "lp:gram.wa.topic"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "PRED",
+                  "text": "買った",
+                  "reading": "かった",
+                  "span": [
+                    6,
+                    9
+                  ],
+                  "lps": [
+                    "lp:lex.kau.buy",
+                    "lp:morph.plain-past.godan-u-tsu-ru"
+                  ],
+                  "form_lps": []
+                }
+              ],
+              "evidence": {
+                "lp:lex.ashita.tomorrow": "unaided_correct",
+                "lp:gram.no.noun-link": "unaided_correct",
+                "lp:lex.ocha.tea": "unaided_correct",
+                "lp:gram.wa.topic": "unobserved",
+                "lp:lex.kau.buy": "unaided_correct",
+                "lp:morph.plain-past.godan-u-tsu-ru": "unaided_correct"
+              },
+              "note": "は checks on the tea in particular, out of all the shopping."
             }
           ],
           "revision": {

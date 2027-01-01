@@ -1638,6 +1638,202 @@
                 }
               ],
               "extra_support_lps": []
+            },
+            {
+              "japanese": "お皿は私が洗うよ。",
+              "reading": "おさらはわたしがあらうよ",
+              "register": {
+                "politeness": "plain",
+                "formality": "casual",
+                "channel": "spoken",
+                "honorific": "none"
+              },
+              "verdict": "full_credit",
+              "expected_target_evidence": "unaided_correct",
+              "unrequested_register_evidence": null,
+              "note": "は makes the plates the topic. It's just as natural as the pause.",
+              "slots": [
+                {
+                  "slot": "S1",
+                  "text": "お皿",
+                  "reading": "おさら",
+                  "span": [
+                    0,
+                    2
+                  ],
+                  "lps": [
+                    "lp:lex.sara.plate"
+                  ],
+                  "furigana": [
+                    [
+                      "皿",
+                      "さら"
+                    ]
+                  ]
+                },
+                {
+                  "slot": "X1",
+                  "text": "は",
+                  "reading": "は",
+                  "span": [
+                    2,
+                    3
+                  ],
+                  "lps": [
+                    "lp:gram.wa.topic"
+                  ]
+                },
+                {
+                  "slot": "S2",
+                  "text": "私",
+                  "reading": "わたし",
+                  "span": [
+                    3,
+                    4
+                  ],
+                  "lps": [
+                    "lp:lex.watashi.i"
+                  ]
+                },
+                {
+                  "slot": "S3",
+                  "text": "が",
+                  "reading": "が",
+                  "span": [
+                    4,
+                    5
+                  ],
+                  "lps": [
+                    "lp:gram.ga.subject"
+                  ]
+                },
+                {
+                  "slot": "V",
+                  "text": "洗う",
+                  "reading": "あらう",
+                  "span": [
+                    5,
+                    7
+                  ],
+                  "lps": [
+                    "lp:lex.arau.wash",
+                    "lp:morph.dict.godan"
+                  ],
+                  "furigana": [
+                    [
+                      "洗",
+                      "あら"
+                    ]
+                  ]
+                },
+                {
+                  "slot": "S5",
+                  "text": "よ",
+                  "reading": "よ",
+                  "span": [
+                    7,
+                    8
+                  ],
+                  "lps": [
+                    "lp:disc.yo.informing"
+                  ]
+                }
+              ],
+              "extra_support_lps": [
+                "lp:gram.wa.topic"
+              ]
+            },
+            {
+              "japanese": "私がお皿を洗う。",
+              "reading": "わたしがおさらをあらう",
+              "register": {
+                "politeness": "plain",
+                "formality": "casual",
+                "channel": "spoken",
+                "honorific": "none"
+              },
+              "verdict": "full_credit",
+              "expected_target_evidence": "unaided_correct",
+              "unrequested_register_evidence": null,
+              "note": "You can start with yourself. Then the plates take を.",
+              "slots": [
+                {
+                  "slot": "S2",
+                  "text": "私",
+                  "reading": "わたし",
+                  "span": [
+                    0,
+                    1
+                  ],
+                  "lps": [
+                    "lp:lex.watashi.i"
+                  ]
+                },
+                {
+                  "slot": "S3",
+                  "text": "が",
+                  "reading": "が",
+                  "span": [
+                    1,
+                    2
+                  ],
+                  "lps": [
+                    "lp:gram.ga.subject"
+                  ]
+                },
+                {
+                  "slot": "S1",
+                  "text": "お皿",
+                  "reading": "おさら",
+                  "span": [
+                    2,
+                    4
+                  ],
+                  "lps": [
+                    "lp:lex.sara.plate"
+                  ],
+                  "furigana": [
+                    [
+                      "皿",
+                      "さら"
+                    ]
+                  ]
+                },
+                {
+                  "slot": "X1",
+                  "text": "を",
+                  "reading": "を",
+                  "span": [
+                    4,
+                    5
+                  ],
+                  "lps": [
+                    "lp:gram.wo.direct-object"
+                  ]
+                },
+                {
+                  "slot": "V",
+                  "text": "洗う",
+                  "reading": "あらう",
+                  "span": [
+                    5,
+                    7
+                  ],
+                  "lps": [
+                    "lp:lex.arau.wash",
+                    "lp:morph.dict.godan"
+                  ],
+                  "furigana": [
+                    [
+                      "洗",
+                      "あら"
+                    ]
+                  ]
+                }
+              ],
+              "extra_support_lps": [
+                "lp:gram.wo.direct-object"
+              ]
             }
           ]
         },
@@ -6800,6 +6996,104 @@
               ],
               "extra_support_lps": [
                 "lp:lex.sore.that-thing"
+              ]
+            },
+            {
+              "japanese": "そこが一番難しいところです。",
+              "reading": "そこがいちばんむずかしいところです",
+              "register": {
+                "politeness": "polite",
+                "formality": "neutral",
+                "channel": "spoken",
+                "honorific": "none"
+              },
+              "verdict": "full_credit",
+              "expected_target_evidence": "unaided_correct",
+              "unrequested_register_evidence": null,
+              "note": "Without ね, it's a plain statement. ね invites your colleague to agree.",
+              "slots": [
+                {
+                  "slot": "POINT",
+                  "text": "そこ",
+                  "reading": "そこ",
+                  "span": [
+                    0,
+                    2
+                  ],
+                  "lps": [
+                    "lp:lex.soko.that-point"
+                  ]
+                },
+                {
+                  "slot": "S2",
+                  "text": "が",
+                  "reading": "が",
+                  "span": [
+                    2,
+                    3
+                  ],
+                  "lps": [
+                    "lp:gram.ga.subject"
+                  ]
+                },
+                {
+                  "slot": "S3",
+                  "text": "一番",
+                  "reading": "いちばん",
+                  "span": [
+                    3,
+                    5
+                  ],
+                  "lps": [
+                    "lp:lex.ichiban.most"
+                  ]
+                },
+                {
+                  "slot": "S4",
+                  "text": "難しい",
+                  "reading": "むずかしい",
+                  "span": [
+                    5,
+                    8
+                  ],
+                  "lps": [
+                    "lp:lex.muzukashii.difficult"
+                  ],
+                  "furigana": [
+                    [
+                      "難",
+                      "むずか"
+                    ]
+                  ]
+                },
+                {
+                  "slot": "X1",
+                  "text": "ところ",
+                  "reading": "ところ",
+                  "span": [
+                    8,
+                    11
+                  ],
+                  "lps": [
+                    "lp:lex.tokoro.part"
+                  ]
+                },
+                {
+                  "slot": "S5",
+                  "text": "です",
+                  "reading": "です",
+                  "span": [
+                    11,
+                    13
+                  ],
+                  "lps": [],
+                  "form_lps": [
+                    "lp:gram.desu.polite-copula"
+                  ]
+                }
+              ],
+              "extra_support_lps": [
+                "lp:lex.tokoro.part"
               ]
             }
           ]

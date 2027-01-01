@@ -80531,6 +80531,117 @@
               ],
               "extra_support_lps": [],
               "form_only_lps": []
+            },
+            {
+              "japanese": "友達からの手紙はいつもうれしい。",
+              "reading": "ともだちからのてがみはいつもうれしい",
+              "register": {
+                "politeness": "plain",
+                "formality": "casual",
+                "channel": "spoken",
+                "honorific": "none"
+              },
+              "verdict": "full_credit",
+              "expected_target_evidence": "unaided_correct",
+              "unrequested_register_evidence": null,
+              "note": "からの spells out that the letter is from your friend.",
+              "slots": [
+                {
+                  "slot": "S1",
+                  "text": "友達",
+                  "reading": "ともだち",
+                  "span": [
+                    0,
+                    2
+                  ],
+                  "lps": [
+                    "lp:lex.tomodachi.friend"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "X1",
+                  "text": "から",
+                  "reading": "から",
+                  "span": [
+                    2,
+                    4
+                  ],
+                  "lps": [
+                    "lp:gram.kara.source"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S2",
+                  "text": "の",
+                  "reading": "の",
+                  "span": [
+                    4,
+                    5
+                  ],
+                  "lps": [
+                    "lp:gram.no.noun-link"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S3",
+                  "text": "手紙",
+                  "reading": "てがみ",
+                  "span": [
+                    5,
+                    7
+                  ],
+                  "lps": [
+                    "lp:lex.tegami.letter"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S4",
+                  "text": "は",
+                  "reading": "は",
+                  "span": [
+                    7,
+                    8
+                  ],
+                  "lps": [
+                    "lp:gram.wa.topic"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S5",
+                  "text": "いつも",
+                  "reading": "いつも",
+                  "span": [
+                    8,
+                    11
+                  ],
+                  "lps": [
+                    "lp:lex.itsumo.always"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "URESHII",
+                  "text": "うれしい",
+                  "reading": "うれしい",
+                  "span": [
+                    11,
+                    15
+                  ],
+                  "lps": [
+                    "lp:lex.ureshii.glad"
+                  ],
+                  "form_lps": []
+                }
+              ],
+              "extra_support_lps": [
+                "lp:gram.kara.source"
+              ],
+              "form_only_lps": []
             }
           ]
         }

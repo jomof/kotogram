@@ -108,9 +108,9 @@ const STARTER_PINS: [LpPin; 20] = [
     },
     LpPin {
         id: "lp:morph.polite-nonpast.godan",
-        sha256: "28da002b0d61c94f6b2b662af797af209eab5bbf1296ccb3935bf745adda4e8b",
-        strings: 382,
-        chars: 5441,
+        sha256: "7876b8391726070bfe1de5e0df7293ec5e5e7bf882713b30c005bcc5031de98d",
+        strings: 433,
+        chars: 6368,
     },
     LpPin {
         id: "lp:morph.polite-past.mashita",
@@ -144,9 +144,9 @@ const STARTER_PINS: [LpPin; 20] = [
     },
     LpPin {
         id: "lp:morph.plain-past.godan-u-tsu-ru",
-        sha256: "24f354c0286b2648c371438158f1083cbd1cb33479751ecf2bde993c1f29866a",
-        strings: 214,
-        chars: 3350,
+        sha256: "76e181d093967124220edb9a2069ed9f3d42f76e296cd780f34efd32052aadcc",
+        strings: 261,
+        chars: 3880,
     },
     LpPin {
         id: "lp:exc.iku.plain-past",
@@ -195,9 +195,9 @@ const STARTER_PINS: [LpPin; 20] = [
 const P2A_PINS: [LpPin; 19] = [
     LpPin {
         id: "lp:lex.iu.say",
-        sha256: "6f7e7c1ee63819bbabc5e36341d3016dc6e16aac62191eff920dcb4c6b47b806",
-        strings: 574,
-        chars: 7593,
+        sha256: "384c897b5e39a70da0a6e204179cb963a4fd78931f897502e4e863216c3f716f",
+        strings: 605,
+        chars: 7930,
     },
     LpPin {
         id: "lp:lex.kiku.ask",
@@ -231,9 +231,9 @@ const P2A_PINS: [LpPin; 19] = [
     },
     LpPin {
         id: "lp:gram.no.noun-link",
-        sha256: "7405b39fdae81d1db84e6f3bb536173c534912a52f6d453cac190ff35190c532",
-        strings: 567,
-        chars: 7289,
+        sha256: "d597b66da810db9d997dfdd41d6d42ba5ba27b1df67014313513ffb6d816136e",
+        strings: 603,
+        chars: 7683,
     },
     LpPin {
         id: "lp:gram.to.with",
@@ -324,15 +324,15 @@ const P2B_PINS: [LpPin; 22] = [
     },
     LpPin {
         id: "lp:gram.datta.plain-copula-past",
-        sha256: "c03f1b708708b6f93697117dd50d9eca92e1912408fb8899895524f634e00574",
-        strings: 542,
-        chars: 7532,
+        sha256: "f1c2b09bc14160adf2a437ad711154ec00e347535e248ac645dd3ba62343db52",
+        strings: 548,
+        chars: 7699,
     },
     LpPin {
         id: "lp:gram.ni.destination",
-        sha256: "85df45189c33a44e11dffe55623c8897ce2fb7ef0d12f69814f1af69a659b3ee",
-        strings: 731,
-        chars: 9538,
+        sha256: "e463a575b211d5b916824fdf396a2cce1ac0454ac777e9231e2331e259839e9d",
+        strings: 737,
+        chars: 9710,
     },
     LpPin {
         id: "lp:gram.ni.time",
@@ -342,9 +342,9 @@ const P2B_PINS: [LpPin; 22] = [
     },
     LpPin {
         id: "lp:gram.de.action-place",
-        sha256: "97609f52fb2c5a44629e8e1d5754f4934d1b90d53083caffb7b252ffecbbd254",
-        strings: 653,
-        chars: 9204,
+        sha256: "bb5daeaa19b998e4a669506cd22ee68b3bf509088673e3280da40b6bda199ad6",
+        strings: 708,
+        chars: 10027,
     },
     LpPin {
         id: "lp:lex.nomu.take-medicine",
@@ -432,9 +432,9 @@ const P2B_PINS: [LpPin; 22] = [
     },
     LpPin {
         id: "lp:lex.otouto.my-little-brother",
-        sha256: "61efd9dc614cead4731d3ee25e082215019946086a3fa41fb22128c464b269e2",
-        strings: 643,
-        chars: 8931,
+        sha256: "596243cde8d669d58acd2c942142d1368505f649814a2d875485bbdee3976c68",
+        strings: 679,
+        chars: 9353,
     },
     LpPin {
         id: "lp:lex.obaachan.grandma",
@@ -753,6 +753,24 @@ fn original_provenance_pin(pack: &str, lid: &str) -> Option<(&'static str, usize
             "lp:gram.ni.time",
             "7eb432de2633e987557e547894f54f9ca4973db9ba4360817a8064692ffa6b18",
             646,
+        ),
+        (
+            "p2a",
+            "lp:lex.iu.say",
+            "6f7e7c1ee63819bbabc5e36341d3016dc6e16aac62191eff920dcb4c6b47b806",
+            574,
+        ),
+        (
+            "p2b",
+            "lp:gram.datta.plain-copula-past",
+            "c03f1b708708b6f93697117dd50d9eca92e1912408fb8899895524f634e00574",
+            542,
+        ),
+        (
+            "starter",
+            "lp:morph.plain-past.godan-u-tsu-ru",
+            "24f354c0286b2648c371438158f1083cbd1cb33479751ecf2bde993c1f29866a",
+            214,
         ),
     ];
     OVERRIDES
@@ -1099,9 +1117,9 @@ fn starter_staged_graph_and_content_are_valid_and_verbatim() {
             "lp:gram.passive.adversative-indirect",
         ],
         expected_rules_sha256: "f0b60fc39620fa02a84d848bf511bd3731279163cca8949ed26a057bc89943ed",
-        expected_lps_sha256: "5d6948126e0a102f74babf9891f8a4a5e1e2d791086a0b8e3e794e3054756126",
-        expected_total_strings: 7215,
-        expected_total_chars: 104462,
+        expected_lps_sha256: "9fd73d8f33adef23eaf2698166cf95e162f4e2be3b20fd7741760deff30390c6",
+        expected_total_strings: 7313,
+        expected_total_chars: 105919,
         check_no_held_id_in_staged_body: true,
         pins: &STARTER_PINS,
     };
@@ -1157,9 +1175,9 @@ fn p2a_staged_graph_and_content_are_valid_and_verbatim() {
         expected_held_texts: &["撮ります。"],
         expected_batch0_overlaps: &["lp:gram.no.noun-link"],
         expected_rules_sha256: "72cd3a1a74ffec863659d31c3827fee488654cc83706a41c403be5476ddf334d",
-        expected_lps_sha256: "46088822151405a01268d41c866eb4f39790a4b7deb9e557cf0006eaabd59bc4",
-        expected_total_strings: 8931,
-        expected_total_chars: 117944,
+        expected_lps_sha256: "dc08c683085667ecdf2a02f3532ede9d7f4ba4c9f3fc12ebae8623070490bc78",
+        expected_total_strings: 8998,
+        expected_total_chars: 118675,
         check_no_held_id_in_staged_body: false,
         pins: &P2A_PINS,
     };
@@ -1190,9 +1208,9 @@ fn p2b_staged_graph_and_content_are_valid_and_verbatim() {
         expected_held_texts: &["お茶を開けます。", "父が頼んでいます。", "明日休みます。"],
         expected_batch0_overlaps: &[],
         expected_rules_sha256: "b4e11d89b6d7755538af0a0a0f13e0a01eddc8c977b2dca4bb78b2cc4293d442",
-        expected_lps_sha256: "16b7c269c888e9259e3e7b0f9041622787b95b78126aee7c3d15a94f2203bddf",
-        expected_total_strings: 13027,
-        expected_total_chars: 178638,
+        expected_lps_sha256: "e5c1113e34edabfd845ccd5e0589a70c7a1de8402abb8d80a451706e0f2d582a",
+        expected_total_strings: 13130,
+        expected_total_chars: 180222,
         check_no_held_id_in_staged_body: false,
         pins: &P2B_PINS,
     };

@@ -4950,6 +4950,80 @@
                 "lp:morph.polite-nonpast.godan": "unaided_correct"
               },
               "note": "Adds \"it's about time\". A graceful way to leave."
+            },
+            {
+              "id": "st:morph.polite-nonpast.godan/probe#alt3",
+              "japanese": "家に帰ります。",
+              "reading": "いえにかえります",
+              "register": {
+                "politeness": "polite_desu_masu",
+                "formality": "neutral",
+                "channel": "spoken",
+                "honorific": "none"
+              },
+              "verdict": "full_credit",
+              "slots": [
+                {
+                  "slot": "X1",
+                  "text": "家",
+                  "reading": "いえ",
+                  "span": [
+                    0,
+                    1
+                  ],
+                  "lps": [
+                    "lp:lex.ie.house"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "X2",
+                  "text": "に",
+                  "reading": "に",
+                  "span": [
+                    1,
+                    2
+                  ],
+                  "lps": [
+                    "lp:gram.ni.destination"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "PRED.STEM",
+                  "text": "帰り",
+                  "reading": "かえり",
+                  "span": [
+                    2,
+                    4
+                  ],
+                  "lps": [
+                    "lp:lex.kaeru.go-home",
+                    "lp:morph.polite-nonpast.godan"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "PRED.POL",
+                  "text": "ます",
+                  "reading": "ます",
+                  "span": [
+                    4,
+                    6
+                  ],
+                  "lps": [
+                    "lp:morph.polite-nonpast.godan"
+                  ],
+                  "form_lps": []
+                }
+              ],
+              "evidence": {
+                "lp:lex.ie.house": "unobserved",
+                "lp:gram.ni.destination": "unobserved",
+                "lp:lex.kaeru.go-home": "unaided_correct",
+                "lp:morph.polite-nonpast.godan": "unaided_correct"
+              },
+              "note": "You can say where, but かえる already means that you're going home."
             }
           ],
           "revision": {
@@ -5443,6 +5517,39 @@
           "fails_lps": [],
           "why": "That names the tea. Now say what you'll do with it.",
           "grading": "target_error"
+        },
+        {
+          "japanese": "友達が呼びます。",
+          "reading": "ともだちがよびます",
+          "role": "contrast_near_miss",
+          "applies_to": "st:morph.polite-nonpast.godan/delayed_2",
+          "fails_lps": [
+            "lp:gram.wo.direct-object"
+          ],
+          "grading": "target_error",
+          "why": "Now your friend is the one who does the calling. The person you call takes を."
+        },
+        {
+          "japanese": "友達は呼びます。",
+          "reading": "ともだちはよびます",
+          "role": "contrast_near_miss",
+          "applies_to": "st:morph.polite-nonpast.godan/delayed_2",
+          "fails_lps": [
+            "lp:gram.wo.direct-object"
+          ],
+          "grading": "target_error",
+          "why": "With は, it sounds as if your friend will call somebody. The person you call takes を."
+        },
+        {
+          "japanese": "家に行きます。",
+          "reading": "いえにいきます",
+          "role": "contrast_near_miss",
+          "applies_to": "st:morph.polite-nonpast.godan/probe",
+          "fails_lps": [
+            "lp:lex.kaeru.go-home"
+          ],
+          "grading": "target_error",
+          "why": "いく sounds as if it's somebody else's house. Going back to your own has its own verb."
         }
       ],
       "adjudication_notes": [
@@ -10816,7 +10923,116 @@
               "form_lps": []
             }
           ],
-          "valid_alternatives": [],
+          "valid_alternatives": [
+            {
+              "id": "st:morph.plain-past.godan-u-tsu-ru/probe#alt1",
+              "japanese": "買ったよ。",
+              "reading": "かったよ",
+              "register": {
+                "politeness": "plain",
+                "formality": "casual",
+                "channel": "spoken",
+                "honorific": "none"
+              },
+              "verdict": "full_credit",
+              "slots": [
+                {
+                  "slot": "PRED",
+                  "text": "買った",
+                  "reading": "かった",
+                  "span": [
+                    0,
+                    3
+                  ],
+                  "lps": [
+                    "lp:lex.kau.buy",
+                    "lp:morph.plain-past.godan-u-tsu-ru"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "X1",
+                  "text": "よ",
+                  "reading": "よ",
+                  "span": [
+                    3,
+                    4
+                  ],
+                  "lps": [
+                    "lp:disc.yo.informing"
+                  ],
+                  "form_lps": []
+                }
+              ],
+              "evidence": {
+                "lp:lex.kau.buy": "unaided_correct",
+                "lp:morph.plain-past.godan-u-tsu-ru": "unaided_correct",
+                "lp:disc.yo.informing": "unobserved"
+              },
+              "note": "よ makes it friendlier."
+            },
+            {
+              "id": "st:morph.plain-past.godan-u-tsu-ru/probe#alt2",
+              "japanese": "傘を買った。",
+              "reading": "かさをかった",
+              "register": {
+                "politeness": "plain",
+                "formality": "casual",
+                "channel": "spoken",
+                "honorific": "none"
+              },
+              "verdict": "full_credit",
+              "slots": [
+                {
+                  "slot": "X1",
+                  "text": "傘",
+                  "reading": "かさ",
+                  "span": [
+                    0,
+                    1
+                  ],
+                  "lps": [
+                    "lp:lex.kasa.umbrella"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "X2",
+                  "text": "を",
+                  "reading": "を",
+                  "span": [
+                    1,
+                    2
+                  ],
+                  "lps": [
+                    "lp:gram.wo.direct-object"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "PRED",
+                  "text": "買った",
+                  "reading": "かった",
+                  "span": [
+                    2,
+                    5
+                  ],
+                  "lps": [
+                    "lp:lex.kau.buy",
+                    "lp:morph.plain-past.godan-u-tsu-ru"
+                  ],
+                  "form_lps": []
+                }
+              ],
+              "evidence": {
+                "lp:lex.kasa.umbrella": "unobserved",
+                "lp:gram.wo.direct-object": "unobserved",
+                "lp:lex.kau.buy": "unaided_correct",
+                "lp:morph.plain-past.godan-u-tsu-ru": "unaided_correct"
+              },
+              "note": "You can name the umbrella, but it's already clear."
+            }
+          ],
           "revision": {
             "japanese_changed": false,
             "prompt_changed": false,

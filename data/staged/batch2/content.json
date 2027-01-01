@@ -2755,6 +2755,328 @@
                 "lp:lex.ano.that-over-there",
                 "lp:lex.yama.mountain"
               ]
+            },
+            {
+              "japanese": "あそこにはまだ雪があるよ。",
+              "reading": "あそこにはまだゆきがあるよ",
+              "register": {
+                "politeness": "plain",
+                "formality": "casual",
+                "channel": "spoken",
+                "honorific": "none"
+              },
+              "verdict": "full_credit",
+              "expected_target_evidence": "unaided_correct",
+              "unrequested_register_evidence": null,
+              "note": "には sets that spot apart from where you are.",
+              "slots": [
+                {
+                  "slot": "OVERTHERE",
+                  "text": "あそこ",
+                  "reading": "あそこ",
+                  "span": [
+                    0,
+                    3
+                  ],
+                  "lps": [
+                    "lp:lex.asoko.over-there"
+                  ]
+                },
+                {
+                  "slot": "X1",
+                  "text": "に",
+                  "reading": "に",
+                  "span": [
+                    3,
+                    4
+                  ],
+                  "lps": [
+                    "lp:gram.ni.static-existence"
+                  ]
+                },
+                {
+                  "slot": "X2",
+                  "text": "は",
+                  "reading": "は",
+                  "span": [
+                    4,
+                    5
+                  ],
+                  "lps": [
+                    "lp:gram.wa.topic"
+                  ]
+                },
+                {
+                  "slot": "S2",
+                  "text": "まだ",
+                  "reading": "まだ",
+                  "span": [
+                    5,
+                    7
+                  ],
+                  "lps": [
+                    "lp:lex.mada.still"
+                  ]
+                },
+                {
+                  "slot": "S3",
+                  "text": "雪",
+                  "reading": "ゆき",
+                  "span": [
+                    7,
+                    8
+                  ],
+                  "lps": [
+                    "lp:lex.yuki.snow"
+                  ]
+                },
+                {
+                  "slot": "S4",
+                  "text": "が",
+                  "reading": "が",
+                  "span": [
+                    8,
+                    9
+                  ],
+                  "lps": [
+                    "lp:gram.ga.subject"
+                  ]
+                },
+                {
+                  "slot": "S5",
+                  "text": "ある",
+                  "reading": "ある",
+                  "span": [
+                    9,
+                    11
+                  ],
+                  "lps": [
+                    "lp:lex.aru.exist"
+                  ]
+                },
+                {
+                  "slot": "S6",
+                  "text": "よ",
+                  "reading": "よ",
+                  "span": [
+                    11,
+                    12
+                  ],
+                  "lps": [
+                    "lp:disc.yo.informing"
+                  ]
+                }
+              ],
+              "extra_support_lps": [
+                "lp:gram.ni.static-existence",
+                "lp:gram.wa.topic"
+              ]
+            },
+            {
+              "japanese": "あそこにまだ雪があるよ。",
+              "reading": "あそこにまだゆきがあるよ",
+              "register": {
+                "politeness": "plain",
+                "formality": "casual",
+                "channel": "spoken",
+                "honorific": "none"
+              },
+              "verdict": "full_credit",
+              "expected_target_evidence": "unaided_correct",
+              "unrequested_register_evidence": null,
+              "note": "に marks where something is. In quick speech it often drops out.",
+              "slots": [
+                {
+                  "slot": "OVERTHERE",
+                  "text": "あそこ",
+                  "reading": "あそこ",
+                  "span": [
+                    0,
+                    3
+                  ],
+                  "lps": [
+                    "lp:lex.asoko.over-there"
+                  ]
+                },
+                {
+                  "slot": "X1",
+                  "text": "に",
+                  "reading": "に",
+                  "span": [
+                    3,
+                    4
+                  ],
+                  "lps": [
+                    "lp:gram.ni.static-existence"
+                  ]
+                },
+                {
+                  "slot": "S2",
+                  "text": "まだ",
+                  "reading": "まだ",
+                  "span": [
+                    4,
+                    6
+                  ],
+                  "lps": [
+                    "lp:lex.mada.still"
+                  ]
+                },
+                {
+                  "slot": "S3",
+                  "text": "雪",
+                  "reading": "ゆき",
+                  "span": [
+                    6,
+                    7
+                  ],
+                  "lps": [
+                    "lp:lex.yuki.snow"
+                  ]
+                },
+                {
+                  "slot": "S4",
+                  "text": "が",
+                  "reading": "が",
+                  "span": [
+                    7,
+                    8
+                  ],
+                  "lps": [
+                    "lp:gram.ga.subject"
+                  ]
+                },
+                {
+                  "slot": "S5",
+                  "text": "ある",
+                  "reading": "ある",
+                  "span": [
+                    8,
+                    10
+                  ],
+                  "lps": [
+                    "lp:lex.aru.exist"
+                  ]
+                },
+                {
+                  "slot": "S6",
+                  "text": "よ",
+                  "reading": "よ",
+                  "span": [
+                    10,
+                    11
+                  ],
+                  "lps": [
+                    "lp:disc.yo.informing"
+                  ]
+                }
+              ],
+              "extra_support_lps": [
+                "lp:gram.ni.static-existence"
+              ]
+            },
+            {
+              "japanese": "あそこはまだ雪があるよ。",
+              "reading": "あそこはまだゆきがあるよ",
+              "register": {
+                "politeness": "plain",
+                "formality": "casual",
+                "channel": "spoken",
+                "honorific": "none"
+              },
+              "verdict": "full_credit",
+              "expected_target_evidence": "unaided_correct",
+              "unrequested_register_evidence": null,
+              "note": "は works too. You're describing the place.",
+              "slots": [
+                {
+                  "slot": "OVERTHERE",
+                  "text": "あそこ",
+                  "reading": "あそこ",
+                  "span": [
+                    0,
+                    3
+                  ],
+                  "lps": [
+                    "lp:lex.asoko.over-there"
+                  ]
+                },
+                {
+                  "slot": "X1",
+                  "text": "は",
+                  "reading": "は",
+                  "span": [
+                    3,
+                    4
+                  ],
+                  "lps": [
+                    "lp:gram.wa.topic"
+                  ]
+                },
+                {
+                  "slot": "S2",
+                  "text": "まだ",
+                  "reading": "まだ",
+                  "span": [
+                    4,
+                    6
+                  ],
+                  "lps": [
+                    "lp:lex.mada.still"
+                  ]
+                },
+                {
+                  "slot": "S3",
+                  "text": "雪",
+                  "reading": "ゆき",
+                  "span": [
+                    6,
+                    7
+                  ],
+                  "lps": [
+                    "lp:lex.yuki.snow"
+                  ]
+                },
+                {
+                  "slot": "S4",
+                  "text": "が",
+                  "reading": "が",
+                  "span": [
+                    7,
+                    8
+                  ],
+                  "lps": [
+                    "lp:gram.ga.subject"
+                  ]
+                },
+                {
+                  "slot": "S5",
+                  "text": "ある",
+                  "reading": "ある",
+                  "span": [
+                    8,
+                    10
+                  ],
+                  "lps": [
+                    "lp:lex.aru.exist"
+                  ]
+                },
+                {
+                  "slot": "S6",
+                  "text": "よ",
+                  "reading": "よ",
+                  "span": [
+                    10,
+                    11
+                  ],
+                  "lps": [
+                    "lp:disc.yo.informing"
+                  ]
+                }
+              ],
+              "extra_support_lps": [
+                "lp:gram.wa.topic"
+              ]
             }
           ]
         },
@@ -6942,6 +7264,93 @@
               "extra_support_lps": [
                 "lp:lex.hanashi.story",
                 "lp:lex.sono.that"
+              ]
+            },
+            {
+              "japanese": "それは誰から聞いた？",
+              "reading": "それはだれからきいた",
+              "register": {
+                "politeness": "plain",
+                "formality": "casual",
+                "channel": "spoken",
+                "honorific": "none"
+              },
+              "verdict": "full_credit",
+              "expected_target_evidence": "unaided_correct",
+              "unrequested_register_evidence": null,
+              "note": "It's a little more direct without の. In speech, your voice goes up at the end.",
+              "slots": [
+                {
+                  "slot": "THAT",
+                  "text": "それ",
+                  "reading": "それ",
+                  "span": [
+                    0,
+                    2
+                  ],
+                  "lps": [
+                    "lp:lex.sore.that-just-said"
+                  ]
+                },
+                {
+                  "slot": "X1",
+                  "text": "は",
+                  "reading": "は",
+                  "span": [
+                    2,
+                    3
+                  ],
+                  "lps": [
+                    "lp:gram.wa.topic"
+                  ]
+                },
+                {
+                  "slot": "S2",
+                  "text": "誰",
+                  "reading": "だれ",
+                  "span": [
+                    3,
+                    4
+                  ],
+                  "lps": [
+                    "lp:lex.dare.who"
+                  ]
+                },
+                {
+                  "slot": "X2",
+                  "text": "から",
+                  "reading": "から",
+                  "span": [
+                    4,
+                    6
+                  ],
+                  "lps": [
+                    "lp:gram.kara.source"
+                  ]
+                },
+                {
+                  "slot": "S4",
+                  "text": "聞いた",
+                  "reading": "きいた",
+                  "span": [
+                    6,
+                    9
+                  ],
+                  "lps": [
+                    "lp:lex.kiku.hear",
+                    "lp:morph.plain-past.godan-ku"
+                  ],
+                  "furigana": [
+                    [
+                      "聞",
+                      "き"
+                    ]
+                  ]
+                }
+              ],
+              "extra_support_lps": [
+                "lp:gram.kara.source",
+                "lp:gram.wa.topic"
               ]
             }
           ]

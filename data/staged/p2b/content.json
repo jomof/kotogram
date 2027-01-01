@@ -4097,6 +4097,16 @@
             "lp:gram.datta.plain-copula-past"
           ],
           "why": "Says it wasn't your brother."
+        },
+        {
+          "japanese": "弟だ。",
+          "reading": "おとうとだ",
+          "role": "contrast_near_miss",
+          "applies_to": "st:gram.datta.plain-copula-past/probe",
+          "fails_lps": [
+            "lp:gram.datta.plain-copula-past"
+          ],
+          "why": "Says who it is now. The doorbell rang a while ago, so put it in the past."
         }
       ],
       "adjudication_notes": [
@@ -5929,6 +5939,16 @@
             "lp:morph.polite-past.mashita"
           ],
           "why": "Says he's going to go back. He has already left the park."
+        },
+        {
+          "japanese": "弟は家に行きました。",
+          "reading": "おとうとはいえにいきました",
+          "role": "contrast_near_miss",
+          "applies_to": "st:gram.ni.destination/delayed_1",
+          "fails_lps": [
+            "lp:lex.kaeru.go-home"
+          ],
+          "why": "いく only says that he went there. Going back to where you live has its own verb."
         }
       ],
       "adjudication_notes": [
@@ -8671,6 +8691,120 @@
                 "lp:morph.polite-nonpast.ichidan": "unobserved"
               },
               "note": "Right words, but too polite for a flatmate."
+            },
+            {
+              "id": "st:gram.de.action-place/delayed_1#alt4",
+              "japanese": "弟は台所で寝てるよ。",
+              "reading": "おとうとはだいどころでねてるよ",
+              "register": {
+                "politeness": "plain",
+                "formality": "casual",
+                "channel": "spoken",
+                "honorific": "none"
+              },
+              "verdict": "full_credit",
+              "slots": [
+                {
+                  "slot": "TOPIC.N",
+                  "text": "弟",
+                  "reading": "おとうと",
+                  "span": [
+                    0,
+                    1
+                  ],
+                  "lps": [
+                    "lp:lex.otouto.my-little-brother"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "TOPIC.P",
+                  "text": "は",
+                  "reading": "は",
+                  "span": [
+                    1,
+                    2
+                  ],
+                  "lps": [
+                    "lp:gram.wa.topic"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "PLACE.N",
+                  "text": "台所",
+                  "reading": "だいどころ",
+                  "span": [
+                    2,
+                    4
+                  ],
+                  "lps": [
+                    "lp:lex.daidokoro.kitchen"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "PLACE.P",
+                  "text": "で",
+                  "reading": "で",
+                  "span": [
+                    4,
+                    5
+                  ],
+                  "lps": [
+                    "lp:gram.de.action-place"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "PRED.TE",
+                  "text": "寝て",
+                  "reading": "ねて",
+                  "span": [
+                    5,
+                    7
+                  ],
+                  "lps": [
+                    "lp:lex.neru.sleep"
+                  ],
+                  "form_lps": [
+                    "lp:morph.plain-past.ichidan"
+                  ]
+                },
+                {
+                  "slot": "PRED.IRU",
+                  "text": "る",
+                  "reading": "る",
+                  "span": [
+                    7,
+                    8
+                  ],
+                  "lps": [
+                    "lp:gram.te-iru.progressive"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "X1",
+                  "text": "よ",
+                  "reading": "よ",
+                  "span": [
+                    8,
+                    9
+                  ],
+                  "lps": [],
+                  "form_lps": []
+                }
+              ],
+              "evidence": {
+                "lp:lex.otouto.my-little-brother": "unaided_correct",
+                "lp:gram.wa.topic": "unaided_correct",
+                "lp:lex.daidokoro.kitchen": "unaided_correct",
+                "lp:gram.de.action-place": "unaided_correct",
+                "lp:lex.neru.sleep": "unaided_correct",
+                "lp:gram.te-iru.progressive": "unaided_correct"
+              },
+              "note": "よ tells your flatmate something they didn't know."
             }
           ]
         },
@@ -9230,6 +9364,26 @@
             "lp:morph.plain-past.ichidan"
           ],
           "why": "Nearly. The verb has one small beat too many."
+        },
+        {
+          "japanese": "弟は台所で寝る。",
+          "reading": "おとうとはだいどころでねる",
+          "role": "contrast_near_miss",
+          "applies_to": "st:gram.de.action-place/delayed_1",
+          "fails_lps": [
+            "lp:gram.te-iru.progressive"
+          ],
+          "why": "Says that he sleeps there, or is going to. Right now, he's in the middle of it."
+        },
+        {
+          "japanese": "弟は台所で寝るよ。",
+          "reading": "おとうとはだいどころでねるよ",
+          "role": "contrast_near_miss",
+          "applies_to": "st:gram.de.action-place/delayed_1",
+          "fails_lps": [
+            "lp:gram.te-iru.progressive"
+          ],
+          "why": "Says that he sleeps there, or is going to. Right now, he's in the middle of it."
         }
       ],
       "adjudication_notes": [
@@ -30598,6 +30752,95 @@
                 "lp:morph.plain-past.godan-nu-bu-mu": "unaided_correct"
               },
               "note": "は singles out your brother's water, as if other drinks were fair game."
+            },
+            {
+              "id": "st:lex.otouto.my-little-brother/delayed_1#alt5",
+              "japanese": "弟の水を飲んだ？",
+              "reading": "おとうとのみずをのんだ",
+              "register": {
+                "politeness": "plain",
+                "formality": "casual",
+                "channel": "spoken",
+                "honorific": "none"
+              },
+              "verdict": "full_credit",
+              "slots": [
+                {
+                  "slot": "OWNER.N",
+                  "text": "弟",
+                  "reading": "おとうと",
+                  "span": [
+                    0,
+                    1
+                  ],
+                  "lps": [
+                    "lp:lex.otouto.my-little-brother"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "OWNER.P",
+                  "text": "の",
+                  "reading": "の",
+                  "span": [
+                    1,
+                    2
+                  ],
+                  "lps": [
+                    "lp:gram.no.noun-link"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "OBJ.N",
+                  "text": "水",
+                  "reading": "みず",
+                  "span": [
+                    2,
+                    3
+                  ],
+                  "lps": [
+                    "lp:lex.mizu.water"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "X1",
+                  "text": "を",
+                  "reading": "を",
+                  "span": [
+                    3,
+                    4
+                  ],
+                  "lps": [
+                    "lp:gram.wo.direct-object"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "PRED",
+                  "text": "飲んだ",
+                  "reading": "のんだ",
+                  "span": [
+                    4,
+                    7
+                  ],
+                  "lps": [
+                    "lp:lex.nomu.drink",
+                    "lp:morph.plain-past.godan-nu-bu-mu"
+                  ],
+                  "form_lps": []
+                }
+              ],
+              "evidence": {
+                "lp:lex.otouto.my-little-brother": "unaided_correct",
+                "lp:gram.no.noun-link": "unaided_correct",
+                "lp:lex.mizu.water": "unaided_correct",
+                "lp:gram.wo.direct-object": "unobserved",
+                "lp:lex.nomu.drink": "unaided_correct",
+                "lp:morph.plain-past.godan-nu-bu-mu": "unaided_correct"
+              },
+              "note": "を often drops out in speech, but it's fine to keep it."
             }
           ]
         },

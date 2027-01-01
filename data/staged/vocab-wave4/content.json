@@ -13503,6 +13503,105 @@
                 "lp:disc.sumimasen.excuse-me-sorry"
               ],
               "form_only_lps": []
+            },
+            {
+              "japanese": "熱いコーヒーはありますか？",
+              "reading": "あついこーひーはありますか",
+              "register": {
+                "politeness": "polite",
+                "formality": "neutral",
+                "channel": "spoken",
+                "honorific": "none"
+              },
+              "verdict": "full_credit",
+              "expected_target_evidence": "unaided_correct",
+              "unrequested_register_evidence": null,
+              "note": "あつい is properly hot. あたたかい is closer to \"nice and warm\".",
+              "slots": [
+                {
+                  "slot": "X1",
+                  "text": "熱い",
+                  "reading": "あつい",
+                  "span": [
+                    0,
+                    2
+                  ],
+                  "lps": [
+                    "lp:lex.atsui.hot-touch"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "KOOHII",
+                  "text": "コーヒー",
+                  "reading": "こーひー",
+                  "span": [
+                    2,
+                    6
+                  ],
+                  "lps": [
+                    "lp:lex.koohii.coffee"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S2",
+                  "text": "は",
+                  "reading": "は",
+                  "span": [
+                    6,
+                    7
+                  ],
+                  "lps": [
+                    "lp:gram.wa.topic"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S3",
+                  "text": "あり",
+                  "reading": "あり",
+                  "span": [
+                    7,
+                    9
+                  ],
+                  "lps": [
+                    "lp:lex.aru.exist",
+                    "lp:morph.renyou-stem.godan"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S4",
+                  "text": "ます",
+                  "reading": "ます",
+                  "span": [
+                    9,
+                    11
+                  ],
+                  "lps": [
+                    "lp:morph.polite-nonpast.godan"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S5",
+                  "text": "か",
+                  "reading": "か",
+                  "span": [
+                    11,
+                    12
+                  ],
+                  "lps": [
+                    "lp:gram.ka.question"
+                  ],
+                  "form_lps": []
+                }
+              ],
+              "extra_support_lps": [
+                "lp:lex.atsui.hot-touch"
+              ],
+              "form_only_lps": []
             }
           ]
         },
@@ -25977,6 +26076,133 @@
                 "lp:morph.renyou-stem.ichidan"
               ],
               "form_only_lps": []
+            },
+            {
+              "japanese": "駅で男の人が歌っている。",
+              "reading": "えきでおとこのひとがうたっている",
+              "register": {
+                "politeness": "plain",
+                "formality": "casual",
+                "channel": "spoken",
+                "honorific": "none"
+              },
+              "verdict": "full_credit",
+              "expected_target_evidence": "unaided_correct",
+              "unrequested_register_evidence": null,
+              "note": "The station can come first here too.",
+              "slots": [
+                {
+                  "slot": "S2",
+                  "text": "駅",
+                  "reading": "えき",
+                  "span": [
+                    0,
+                    1
+                  ],
+                  "lps": [
+                    "lp:lex.eki.station"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S3",
+                  "text": "で",
+                  "reading": "で",
+                  "span": [
+                    1,
+                    2
+                  ],
+                  "lps": [
+                    "lp:gram.de.action-place"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "OTOKO",
+                  "text": "男",
+                  "reading": "おとこ",
+                  "span": [
+                    2,
+                    3
+                  ],
+                  "lps": [
+                    "lp:lex.otoko.man"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "X1",
+                  "text": "の",
+                  "reading": "の",
+                  "span": [
+                    3,
+                    4
+                  ],
+                  "lps": [
+                    "lp:gram.no.noun-link"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "X2",
+                  "text": "人",
+                  "reading": "ひと",
+                  "span": [
+                    4,
+                    5
+                  ],
+                  "lps": [
+                    "lp:lex.hito.person"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S1",
+                  "text": "が",
+                  "reading": "が",
+                  "span": [
+                    5,
+                    6
+                  ],
+                  "lps": [
+                    "lp:gram.ga.subject"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S4",
+                  "text": "歌って",
+                  "reading": "うたって",
+                  "span": [
+                    6,
+                    9
+                  ],
+                  "lps": [
+                    "lp:lex.utau.sing",
+                    "lp:morph.te-form.godan-u-tsu-ru"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S5",
+                  "text": "いる",
+                  "reading": "いる",
+                  "span": [
+                    9,
+                    11
+                  ],
+                  "lps": [
+                    "lp:gram.te-iru.progressive",
+                    "lp:morph.dict.ichidan"
+                  ],
+                  "form_lps": []
+                }
+              ],
+              "extra_support_lps": [
+                "lp:gram.no.noun-link",
+                "lp:lex.hito.person"
+              ],
+              "form_only_lps": []
             }
           ]
         },
@@ -27781,6 +28007,79 @@
               ],
               "extra_support_lps": [
                 "lp:lex.hontou-ni.truly"
+              ],
+              "form_only_lps": []
+            },
+            {
+              "japanese": "長い会議で疲れる。",
+              "reading": "ながいかいぎでつかれる",
+              "register": {
+                "politeness": "plain",
+                "formality": "casual",
+                "channel": "spoken",
+                "honorific": "none"
+              },
+              "verdict": "full_credit",
+              "expected_target_evidence": "unaided_correct",
+              "unrequested_register_evidence": null,
+              "note": "で says that the meetings are what tires you out.",
+              "slots": [
+                {
+                  "slot": "S1",
+                  "text": "長い",
+                  "reading": "ながい",
+                  "span": [
+                    0,
+                    2
+                  ],
+                  "lps": [
+                    "lp:lex.nagai.long"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S2",
+                  "text": "会議",
+                  "reading": "かいぎ",
+                  "span": [
+                    2,
+                    4
+                  ],
+                  "lps": [
+                    "lp:lex.kaigi.meeting"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "X1",
+                  "text": "で",
+                  "reading": "で",
+                  "span": [
+                    4,
+                    5
+                  ],
+                  "lps": [
+                    "lp:gram.de.cause-reason"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "TSUKARERU",
+                  "text": "疲れる",
+                  "reading": "つかれる",
+                  "span": [
+                    5,
+                    8
+                  ],
+                  "lps": [
+                    "lp:lex.tsukareru.get-tired",
+                    "lp:morph.dict.ichidan"
+                  ],
+                  "form_lps": []
+                }
+              ],
+              "extra_support_lps": [
+                "lp:gram.de.cause-reason"
               ],
               "form_only_lps": []
             }

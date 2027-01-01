@@ -382,6 +382,51 @@
                 "lp:gram.da.plain-copula": "unobserved"
               },
               "note": "A bare だ sounds a little blunter than だよ."
+            },
+            {
+              "id": "st:lex.tomodachi.friend/intro#alt4",
+              "japanese": "友達だった。",
+              "reading": "ともだちだった",
+              "register": {
+                "politeness": "plain",
+                "formality": "casual",
+                "channel": "spoken",
+                "honorific": "none"
+              },
+              "verdict": "full_credit",
+              "slots": [
+                {
+                  "slot": "N",
+                  "text": "友達",
+                  "reading": "ともだち",
+                  "span": [
+                    0,
+                    2
+                  ],
+                  "lps": [
+                    "lp:lex.tomodachi.friend"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "X1",
+                  "text": "だった",
+                  "reading": "だった",
+                  "span": [
+                    2,
+                    5
+                  ],
+                  "lps": [
+                    "lp:gram.datta.plain-copula-past"
+                  ],
+                  "form_lps": []
+                }
+              ],
+              "evidence": {
+                "lp:lex.tomodachi.friend": "unaided_correct",
+                "lp:gram.datta.plain-copula-past": "unobserved"
+              },
+              "note": "だった fits well, since your flatmate asked who it was."
             }
           ],
           "revision": {
@@ -10946,6 +10991,65 @@
                 "lp:gram.da.plain-copula": "unobserved"
               },
               "note": "Natural as a cry. It doesn't show だ."
+            },
+            {
+              "id": "st:gram.da.plain-copula/delayed_1#alt3",
+              "japanese": "雨だよ。",
+              "reading": "あめだよ",
+              "register": {
+                "politeness": "plain",
+                "formality": "casual",
+                "channel": "spoken",
+                "honorific": "none"
+              },
+              "verdict": "full_credit",
+              "slots": [
+                {
+                  "slot": "N",
+                  "text": "雨",
+                  "reading": "あめ",
+                  "span": [
+                    0,
+                    1
+                  ],
+                  "lps": [
+                    "lp:lex.ame.rain"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "COP",
+                  "text": "だ",
+                  "reading": "だ",
+                  "span": [
+                    1,
+                    2
+                  ],
+                  "lps": [
+                    "lp:gram.da.plain-copula"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "X1",
+                  "text": "よ",
+                  "reading": "よ",
+                  "span": [
+                    2,
+                    3
+                  ],
+                  "lps": [
+                    "lp:disc.yo.informing"
+                  ],
+                  "form_lps": []
+                }
+              ],
+              "evidence": {
+                "lp:lex.ame.rain": "unaided_correct",
+                "lp:gram.da.plain-copula": "unaided_correct",
+                "lp:disc.yo.informing": "unobserved"
+              },
+              "note": "よ makes sure that your friends notice."
             }
           ],
           "revision": {
@@ -11824,6 +11928,93 @@
                 "lp:lex.sensei.teacher": "unobserved"
               },
               "note": "教師 names the job and suits an essay well."
+            },
+            {
+              "id": "st:gram.de-wa-nai.copula-negative/delayed_1#alt3",
+              "japanese": "この人は先生ではない。",
+              "reading": "このひとはせんせいではない",
+              "register": {
+                "politeness": "plain",
+                "formality": "neutral",
+                "channel": "written",
+                "honorific": "none"
+              },
+              "verdict": "full_credit",
+              "slots": [
+                {
+                  "slot": "X1",
+                  "text": "この",
+                  "reading": "この",
+                  "span": [
+                    0,
+                    2
+                  ],
+                  "lps": [
+                    "lp:lex.kono.this"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "X2",
+                  "text": "人",
+                  "reading": "ひと",
+                  "span": [
+                    2,
+                    3
+                  ],
+                  "lps": [
+                    "lp:lex.hito.person"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "X3",
+                  "text": "は",
+                  "reading": "は",
+                  "span": [
+                    3,
+                    4
+                  ],
+                  "lps": [
+                    "lp:gram.wa.topic"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "N",
+                  "text": "先生",
+                  "reading": "せんせい",
+                  "span": [
+                    4,
+                    6
+                  ],
+                  "lps": [
+                    "lp:lex.sensei.teacher"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "NEG.COP",
+                  "text": "ではない",
+                  "reading": "ではない",
+                  "span": [
+                    6,
+                    10
+                  ],
+                  "lps": [
+                    "lp:gram.de-wa-nai.copula-negative"
+                  ],
+                  "form_lps": []
+                }
+              ],
+              "evidence": {
+                "lp:lex.kono.this": "unobserved",
+                "lp:lex.hito.person": "unobserved",
+                "lp:gram.wa.topic": "unobserved",
+                "lp:lex.sensei.teacher": "unaided_correct",
+                "lp:gram.de-wa-nai.copula-negative": "unaided_correct"
+              },
+              "note": "You can say who. In an essay, that often makes it clearer."
             }
           ],
           "revision": {

@@ -54,7 +54,7 @@ const REVIEW_REPORT_SHA256: &str =
 const EXPECTED_RULES_SHA256: &str =
     "c0a53a93b305920bed12b628e780c2f182529430614eee2865e342891ad1d10e";
 const EXPECTED_LPS_SHA256: &str =
-    "1d63e51317f28c293b923e54fabfbedbe59012d3b4a9621aba14749479f97ad0";
+    "eaffd023b775aa2a7c4f7778e57dfe8192f5add0e10d3869fedce602c80621b2";
 
 const RENYOU_STEM_PINS: [LpPin; 2] = [
     LpPin {
@@ -65,9 +65,9 @@ const RENYOU_STEM_PINS: [LpPin; 2] = [
     },
     LpPin {
         id: "lp:morph.renyou-stem.ichidan",
-        sha256: "c3f234b356cd519c80ef82a78e7c4737aa229378b594f4ac5600be1f43820efb",
-        strings: 694,
-        chars: 10162,
+        sha256: "5433614d52e40def6a149824b0b2dbaa21dc227a004c3e8ce7b043ba28ffa67f",
+        strings: 730,
+        chars: 10573,
     },
 ];
 
@@ -330,7 +330,7 @@ fn renyou_stem_staged_graph_and_content_are_valid_and_verbatim() {
     assert_eq!(lps.len(), RENYOU_STEM_PINS.len());
     assert_eq!(
         count_strings_and_chars(&Value::Array(restored_lps.clone())),
-        (1384, 20401)
+        (1420, 20812)
     );
 
     let mut content_lp_ids = BTreeSet::new();

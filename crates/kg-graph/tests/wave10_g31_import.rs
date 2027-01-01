@@ -44,7 +44,7 @@ const GATE31_SPECS: [Gate31Spec; 6] = [
         reviewer_id: "review-vocab-wave11",
         review_ticket: "review-vocab-wave11:lse_600",
         expected_lineage_origin: LineageOrigin::Created,
-        content_sha256: "87388d45b5e7a9276c640487eb863c914112285099848551f98f9ad9b462ff8c",
+        content_sha256: "dda7905ac8ea691acd44ad1f10ea1123b6fe97d85750965b6677638f3261cb9a",
         graph_sha256: "aaeac8da2e4e5993ad745a25cf5da2edf72becb258644d903d609c14364bb6a4",
         lp_count: 50,
         ext_scaffolds: 319,
@@ -89,7 +89,7 @@ const GATE31_SPECS: [Gate31Spec; 6] = [
         reviewer_id: "review-b53",
         review_ticket: "review-b53:lse_610",
         expected_lineage_origin: LineageOrigin::DerivedLegacy,
-        content_sha256: "26ee6db766cd6635d1ca7a636b4174fdc776672c7ef4ca3350bb52341ef07c38",
+        content_sha256: "2e37a497e678047f15bb137ce10f8b6f10c9c75c0a90a27809fe3baa716daaf7",
         graph_sha256: "84ba80c814de95f211b618026d80abe06e22c12d4ca3ddc1f1dca629d955d3ea",
         lp_count: 29,
         ext_scaffolds: 367,
@@ -133,7 +133,7 @@ const GATE31_SPECS: [Gate31Spec; 6] = [
 const WAVE9_PACK_SHAS: [(&str, &str); 7] = [
     (
         "batch1",
-        "c53301d89343b115c12f8bcc8fc5f0e036eaa2d7b40f65071b24e1d339c7fdc8",
+        "94bdc391ef6702d86d2c06f3730dc775495bec88dd4f688d0ec566b8ee093c30",
     ),
     (
         "batch8",
@@ -141,23 +141,23 @@ const WAVE9_PACK_SHAS: [(&str, &str); 7] = [
     ),
     (
         "d31-morph-split",
-        "d306051ef603677e5be290b82076aa0fda82c40ce73a560d36b4e38d39790f7e",
+        "17a3a87eb30cba18c85a737ec8eba8593a6620411a57555d3c82554b53b3a35a",
     ),
     (
         "p1",
-        "50b6201cef98e52762666ace7192344b9023dbcf549cd644c17d7f62552fdf9f",
+        "6414dcff1ec543934441231c9324e8d3a7358191a61bcd0b7bd2d2664c3e2c6f",
     ),
     (
         "vocab-wave3",
-        "dcbfe7abca0cbebd4cb682e90ebae7f787cba72e56b9169e98504fa00182d15b",
+        "03e481d8fd2c24b1f7a71d459c646af72dc0ff3d31540f4561ed89529867ec02",
     ),
     (
         "vocab-wave4",
-        "5c71ad2037b8a9d0554dc0c4805c9691413659ccf99cc78a13f2461385418ec6",
+        "f3668bae7178d4289b87a43e22eb209e2ba7744b525270a370906a23520dfccc",
     ),
     (
         "vocab-wave5",
-        "f482ceb53212504974d2ee58e7aa49ae6b7f5bcb98a084ac0252186666b6e4e1",
+        "5a75617442fdd385b624be36671713d08ac3ef8638a106d1ea0f24cb5cc49443",
     ),
 ];
 

@@ -78,7 +78,7 @@ const B2_PROMOTED_BAKARI_FILE: &str = "ばかり (only・just, often with nuance
 const QUARANTINED_FILE_LP_IDS: [&str; 0] = [];
 
 const EXPECTED_B2_LEARNING_POINTS_SHA256: &str =
-    "7e7ffdfbbc2b2196ef71968f00be48d72f9ef920052bae1999f6068560ddd682";
+    "34dda2361bc9d59ece09da590ccec46b23d5a5de2684835919dc6c32cb4a7057";
 const PRE_MIGRATION_B2_LEARNING_POINTS_SHA256: &str =
     "69512c0fcfdabf14994e9fb773feb175dd621739b0add2df9d4bb68d62232877";
 const EXPECTED_B2_RULES_SHA256: &str =
@@ -93,7 +93,7 @@ const EXPECTED_B2_PER_LP_SHA256: [(&str, &str); 33] = [
     ),
     (
         "lp:lex.asoko.over-there",
-        "406a8372b42e651d7cfebd15954168514fcb9c9fb2823853c3b85eda26857e9e",
+        "8993927307b54c42aac7c1aa82ce1c3da0573577c7bc3aea7083bc8adb4f78e7",
     ),
     (
         "lp:lex.kore.this-thing",
@@ -105,7 +105,7 @@ const EXPECTED_B2_PER_LP_SHA256: [(&str, &str); 33] = [
     ),
     (
         "lp:lex.sore.that-just-said",
-        "dc0098b8ae9205df3a41e47c8c3f2babb9982dae055ee395891e76aff19608e5",
+        "90669ba9905e975c832da4af0d097baac211a9cb101ddbfc919dab5b8b5fe437",
     ),
     (
         "lp:lex.konna-ni.this-much",
@@ -700,7 +700,7 @@ fn batch2_dispositions_manifest_invariants_and_zero_overlap_with_prior_batches()
                                 );
                                 assert_eq!(
                                     tref.content_sha256,
-                                    "d306051ef603677e5be290b82076aa0fda82c40ce73a560d36b4e38d39790f7e"
+                                    "17a3a87eb30cba18c85a737ec8eba8593a6620411a57555d3c82554b53b3a35a"
                                 );
                                 assert_eq!(tref.source_content_sha256, B16_SOURCE_CONTENT_SHA256);
                                 assert_eq!(tref.review_verdict, "accept");
@@ -1387,8 +1387,8 @@ fn batch2_staged_content_matches_pinned_verbatim_opus_digests() {
     );
 
     let (str_count, char_count) = count_strings_and_chars(&canonical_lps);
-    assert_eq!(str_count, 23_898);
-    assert_eq!(char_count, 297_864);
+    assert_eq!(str_count, 24_051);
+    assert_eq!(char_count, 299_197);
 
     let lps = canonical_lps.as_array().expect("learning_points array");
     assert_eq!(lps.len(), EXPECTED_B2_PER_LP_SHA256.len());

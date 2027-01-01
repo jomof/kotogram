@@ -46969,6 +46969,79 @@
                 "lp:lex.mou.already"
               ],
               "form_only_lps": []
+            },
+            {
+              "japanese": "時間がなくなるよ。",
+              "reading": "じかんがなくなるよ",
+              "register": {
+                "politeness": "plain",
+                "formality": "casual",
+                "channel": "spoken",
+                "honorific": "none"
+              },
+              "verdict": "full_credit",
+              "expected_target_evidence": "unaided_correct",
+              "unrequested_register_evidence": null,
+              "note": "が is fine too. It often drops out when you're in a hurry.",
+              "slots": [
+                {
+                  "slot": "THING",
+                  "text": "時間",
+                  "reading": "じかん",
+                  "span": [
+                    0,
+                    2
+                  ],
+                  "lps": [
+                    "lp:lex.jikan.time"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "X1",
+                  "text": "が",
+                  "reading": "が",
+                  "span": [
+                    2,
+                    3
+                  ],
+                  "lps": [
+                    "lp:gram.ga.subject"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "NAKUNARU",
+                  "text": "なくなる",
+                  "reading": "なくなる",
+                  "span": [
+                    3,
+                    7
+                  ],
+                  "lps": [
+                    "lp:lex.nakunaru.be-gone",
+                    "lp:morph.dict.godan"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S3",
+                  "text": "よ",
+                  "reading": "よ",
+                  "span": [
+                    7,
+                    8
+                  ],
+                  "lps": [
+                    "lp:disc.yo.informing"
+                  ],
+                  "form_lps": []
+                }
+              ],
+              "extra_support_lps": [
+                "lp:gram.ga.subject"
+              ],
+              "form_only_lps": []
             }
           ]
         }

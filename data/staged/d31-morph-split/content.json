@@ -5181,6 +5181,92 @@
                 "lp:gram.wa.topic"
               ],
               "form_only_lps": []
+            },
+            {
+              "japanese": "日曜日に何をした？",
+              "reading": "にちようびになにをした",
+              "register": {
+                "politeness": "plain",
+                "formality": "casual",
+                "channel": "spoken",
+                "honorific": "none"
+              },
+              "verdict": "full_credit",
+              "expected_target_evidence": "unaided_correct",
+              "unrequested_register_evidence": null,
+              "note": "A day of the week can take に.",
+              "slots": [
+                {
+                  "slot": "S1",
+                  "text": "日曜日",
+                  "reading": "にちようび",
+                  "span": [
+                    0,
+                    3
+                  ],
+                  "lps": [
+                    "lp:lex.nichiyoubi.sunday"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "X1",
+                  "text": "に",
+                  "reading": "に",
+                  "span": [
+                    3,
+                    4
+                  ],
+                  "lps": [
+                    "lp:gram.ni.time"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S2",
+                  "text": "何",
+                  "reading": "なに",
+                  "span": [
+                    4,
+                    5
+                  ],
+                  "lps": [
+                    "lp:lex.nani.what"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S3",
+                  "text": "を",
+                  "reading": "を",
+                  "span": [
+                    5,
+                    6
+                  ],
+                  "lps": [
+                    "lp:gram.wo.direct-object"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "FORM",
+                  "text": "した",
+                  "reading": "した",
+                  "span": [
+                    6,
+                    8
+                  ],
+                  "lps": [
+                    "lp:morph.irreg-suru.plain-past",
+                    "lp:lex.suru.do"
+                  ],
+                  "form_lps": []
+                }
+              ],
+              "extra_support_lps": [
+                "lp:gram.ni.time"
+              ],
+              "form_only_lps": []
             }
           ]
         }

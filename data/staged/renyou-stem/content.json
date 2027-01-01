@@ -3463,6 +3463,95 @@
                 "lp:morph.polite-past.mashita": "unaided_error"
               },
               "note": "Right verb, but the prompt asks for polite."
+            },
+            {
+              "id": "st:morph.renyou.stem.ichidan/delayed_2#alt4",
+              "japanese": "昨日、友達は見ました。",
+              "reading": "きのうともだちはみました",
+              "register": {
+                "politeness": "polite_desu_masu",
+                "formality": "neutral",
+                "channel": "spoken",
+                "honorific": "none"
+              },
+              "verdict": "full_credit",
+              "slots": [
+                {
+                  "slot": "TIME.N",
+                  "text": "昨日",
+                  "reading": "きのう",
+                  "span": [
+                    0,
+                    2
+                  ],
+                  "lps": [
+                    "lp:lex.kinou.yesterday"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "TOPIC.N",
+                  "text": "友達",
+                  "reading": "ともだち",
+                  "span": [
+                    3,
+                    5
+                  ],
+                  "lps": [
+                    "lp:lex.tomodachi.friend"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "TOPIC.P",
+                  "text": "は",
+                  "reading": "は",
+                  "span": [
+                    5,
+                    6
+                  ],
+                  "lps": [
+                    "lp:gram.wa.topic"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "PRED.STEM",
+                  "text": "見",
+                  "reading": "み",
+                  "span": [
+                    6,
+                    7
+                  ],
+                  "lps": [
+                    "lp:lex.miru.watch",
+                    "lp:morph.renyou-stem.ichidan"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "PRED.POL",
+                  "text": "ました",
+                  "reading": "ました",
+                  "span": [
+                    7,
+                    10
+                  ],
+                  "lps": [
+                    "lp:morph.polite-past.mashita"
+                  ],
+                  "form_lps": []
+                }
+              ],
+              "evidence": {
+                "lp:lex.kinou.yesterday": "unaided_correct",
+                "lp:lex.tomodachi.friend": "unaided_correct",
+                "lp:gram.wa.topic": "unaided_correct",
+                "lp:lex.miru.watch": "unaided_correct",
+                "lp:morph.renyou-stem.ichidan": "unaided_correct",
+                "lp:morph.polite-past.mashita": "unaided_correct"
+              },
+              "note": "きのう can come first."
             }
           ]
         }

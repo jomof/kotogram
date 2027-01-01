@@ -69739,6 +69739,113 @@
                 "lp:disc.yo.informing"
               ],
               "form_only_lps": []
+            },
+            {
+              "japanese": "朝はいつもご飯を食べる。",
+              "reading": "あさはいつもごはんをたべる",
+              "register": {
+                "politeness": "plain",
+                "formality": "casual",
+                "channel": "spoken",
+                "honorific": "none"
+              },
+              "verdict": "full_credit",
+              "expected_target_evidence": "unaided_correct",
+              "unrequested_register_evidence": null,
+              "note": "\"I always eat rice in the morning.\" It can also mean that you always eat breakfast.",
+              "slots": [
+                {
+                  "slot": "S1",
+                  "text": "朝",
+                  "reading": "あさ",
+                  "span": [
+                    0,
+                    1
+                  ],
+                  "lps": [
+                    "lp:lex.asa.morning"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S2",
+                  "text": "は",
+                  "reading": "は",
+                  "span": [
+                    1,
+                    2
+                  ],
+                  "lps": [
+                    "lp:gram.wa.topic"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S3",
+                  "text": "いつも",
+                  "reading": "いつも",
+                  "span": [
+                    2,
+                    5
+                  ],
+                  "lps": [
+                    "lp:lex.itsumo.always"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "GOHAN",
+                  "text": "ご飯",
+                  "reading": "ごはん",
+                  "span": [
+                    5,
+                    7
+                  ],
+                  "lps": [
+                    "lp:lex.gohan.rice-meal"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "X1",
+                  "text": "を",
+                  "reading": "を",
+                  "span": [
+                    7,
+                    8
+                  ],
+                  "lps": [
+                    "lp:gram.wo.direct-object"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "X2",
+                  "text": "食べる",
+                  "reading": "たべる",
+                  "span": [
+                    8,
+                    11
+                  ],
+                  "lps": [
+                    "lp:lex.taberu.eat",
+                    "lp:morph.dict.ichidan"
+                  ],
+                  "form_lps": [],
+                  "furigana": [
+                    [
+                      "食",
+                      "た"
+                    ]
+                  ]
+                }
+              ],
+              "extra_support_lps": [
+                "lp:gram.wo.direct-object",
+                "lp:lex.taberu.eat",
+                "lp:morph.dict.ichidan"
+              ],
+              "form_only_lps": []
             }
           ]
         }

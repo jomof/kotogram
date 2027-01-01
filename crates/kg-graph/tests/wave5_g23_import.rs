@@ -498,7 +498,7 @@ fn wave5_g23_staged_packs_dispositions_promotions_and_crosswalk5_are_valid_and_c
     assert_eq!(b33_c["overlaps"][0]["also_in_batch"], "morph-bridge");
     assert_eq!(
         content_sha_cache["morph-bridge"],
-        "119fc50c30e840cf87b1872480b668ab840726c76a9830527973fd78cd57f87e"
+        "381f0322cbbe2e5802e6b87b8798329a46851105198d68e53c3aa8718a10a33b"
     );
     let b33_d: Value = serde_json::from_str(
         &fs::read_to_string(root.join("data/dispositions/batch33.json")).expect("read disp33"),
@@ -559,7 +559,7 @@ fn wave5_g23_staged_packs_dispositions_promotions_and_crosswalk5_are_valid_and_c
     // Verify p2b Wave 2..6 and prose-ruby.json digests.
     assert_eq!(
         content_sha_cache["p2b"],
-        "ba00346c7c8fbc205b4bb2d4f66518c4a54f89e29fe89a4f2d30254f3ac2157b"
+        "7a40f0f985bfbdd19e3d38d9ed1a8b458a4102c08295eeb74344b646130de11b"
     );
     assert_eq!(
         sha256_hex(&fs::read(root.join("data/staged/prose-ruby.json")).expect("read prose-ruby")),

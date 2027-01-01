@@ -29051,6 +29051,16 @@
           "expected_target_evidence": "unaided_error",
           "expected_blamed_evidence": "unaided_error",
           "expected_view": "not_placed"
+        },
+        {
+          "japanese": "息子さんはもう帰りましたか？",
+          "reading": "むすこさんはもうかえりましたか",
+          "role": "contrast_near_miss",
+          "applies_to": "st:vw11.lex.musuko.my-son/probe",
+          "fails_lps": [
+            "lp:lex.musuko.my-son"
+          ],
+          "why": "With さん, it's somebody else's son. Leave it off for your own."
         }
       ],
       "vocab_spec": {
