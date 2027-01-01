@@ -2099,23 +2099,36 @@ fn build_lp_gloss_map(
     map
 }
 
-fn is_verbal_inflection_suffix(sl: &StagedSlot) -> bool {
-    matches!(
-        sl.slot.as_str(),
-        "PRED.POL"
-            | "PRED.PASS"
-            | "PRED.IRU"
-            | "PRED.PAST"
-            | "PRED.TE"
-            | "PRED.GIVE"
-            | "COND.MO"
-            | "COND.COP"
-            | "COND.IRU"
-    ) || (sl.slot.starts_with("PRED.")
-        && sl.slot != "PRED.STEM"
-        && !sl.slot.ends_with(".P")
-        && !sl.lps.is_empty()
-        && sl.lps.iter().all(|lp| lp.starts_with("lp:morph.")))
+fn is_numbered_subslot(slot: &str, prefix: &str) -> bool {
+    slot.strip_prefix(prefix)
+        .is_some_and(|rest| !rest.is_empty() && rest.bytes().all(|b| b.is_ascii_digit()))
+}
+
+fn is_verbal_inflection_suffix(prev: &StagedSlot, sl: &StagedSlot) -> bool {
+    // A full verb/lexeme slot (e.g. `PRED.TE` carrying `lp:lex.*`) is its own word
+    // and must never merge as an inflectional suffix onto a preceding particle or noun.
+    if slot_has_lex_lp(sl) {
+        return false;
+    }
+    if sl.slot.starts_with("PRED.") {
+        let is_pred_suffix = matches!(
+            sl.slot.as_str(),
+            "PRED.POL" | "PRED.PASS" | "PRED.IRU" | "PRED.PAST" | "PRED.TE" | "PRED.GIVE"
+        ) || (sl.slot != "PRED.STEM"
+            && !sl.slot.ends_with(".P")
+            && !sl.lps.is_empty()
+            && sl.lps.iter().all(|lp| lp.starts_with("lp:morph.")));
+        return is_pred_suffix
+            && is_predicate_host_slot(prev)
+            && !prev.slot.ends_with(".P")
+            && !is_numbered_subslot(&prev.slot, "PRED.");
+    }
+    if matches!(sl.slot.as_str(), "COND.MO" | "COND.COP" | "COND.IRU") {
+        return prev.slot.starts_with("COND.")
+            && !prev.slot.ends_with(".P")
+            && !is_numbered_subslot(&prev.slot, "COND.");
+    }
+    false
 }
 
 fn slot_gloss_and_forms(
@@ -2209,12 +2222,48 @@ fn build_answer_glosses(
         return Vec::new();
     }
 
-    struct DraftPart {
+    struct DraftPart<'a> {
         surface: String,
         reading: String,
         gloss: Option<String>,
         form_glosses: Vec<String>,
-        is_slot: bool,
+        last_slot: Option<&'a StagedSlot>,
+    }
+
+    fn push_or_merge_slot<'a>(
+        drafts: &mut Vec<DraftPart<'a>>,
+        sl: &'a StagedSlot,
+        adjacent: bool,
+        lp_gloss_map: &BTreeMap<String, String>,
+    ) {
+        let can_merge = adjacent
+            && drafts
+                .last()
+                .and_then(|p| p.last_slot)
+                .is_some_and(|prev| is_verbal_inflection_suffix(prev, sl));
+        if can_merge {
+            let prev = drafts.last_mut().expect("checked above");
+            prev.surface.push_str(&sl.text);
+            prev.reading.push_str(&sl.reading);
+            prev.last_slot = Some(sl);
+            let mut temp = AnswerGlossPart {
+                surface: prev.surface.clone(),
+                reading: None,
+                gloss: prev.gloss.clone(),
+                form_glosses: std::mem::take(&mut prev.form_glosses),
+            };
+            append_slot_forms(&mut temp, sl, lp_gloss_map);
+            prev.form_glosses = temp.form_glosses;
+        } else {
+            let (gloss, form_glosses) = slot_gloss_and_forms(sl, lp_gloss_map);
+            drafts.push(DraftPart {
+                surface: sl.text.clone(),
+                reading: sl.reading.clone(),
+                gloss,
+                form_glosses,
+                last_slot: Some(sl),
+            });
+        }
     }
 
     let jp_chars: Vec<char> = sent.japanese.chars().collect();
@@ -2240,7 +2289,7 @@ fn build_answer_glosses(
         ok
     };
 
-    let mut drafts: Vec<DraftPart> = Vec::new();
+    let mut drafts: Vec<DraftPart<'_>> = Vec::new();
     if valid_spans {
         let mut cursor = 0usize;
         for sl in &sent.slots {
@@ -2252,34 +2301,10 @@ fn build_answer_glosses(
                     reading: String::new(),
                     gloss: None,
                     form_glosses: Vec::new(),
-                    is_slot: false,
+                    last_slot: None,
                 });
             }
-            let can_merge = s0 == cursor
-                && drafts.last().is_some_and(|p| p.is_slot)
-                && is_verbal_inflection_suffix(sl);
-            if can_merge {
-                let prev = drafts.last_mut().expect("checked above");
-                prev.surface.push_str(&sl.text);
-                prev.reading.push_str(&sl.reading);
-                let mut temp = AnswerGlossPart {
-                    surface: prev.surface.clone(),
-                    reading: None,
-                    gloss: prev.gloss.clone(),
-                    form_glosses: std::mem::take(&mut prev.form_glosses),
-                };
-                append_slot_forms(&mut temp, sl, lp_gloss_map);
-                prev.form_glosses = temp.form_glosses;
-            } else {
-                let (gloss, form_glosses) = slot_gloss_and_forms(sl, lp_gloss_map);
-                drafts.push(DraftPart {
-                    surface: sl.text.clone(),
-                    reading: sl.reading.clone(),
-                    gloss,
-                    form_glosses,
-                    is_slot: true,
-                });
-            }
+            push_or_merge_slot(&mut drafts, sl, s0 == cursor, lp_gloss_map);
             cursor = s1;
         }
         if cursor < jp_chars.len() {
@@ -2289,7 +2314,7 @@ fn build_answer_glosses(
                 reading: String::new(),
                 gloss: None,
                 form_glosses: Vec::new(),
-                is_slot: false,
+                last_slot: None,
             });
         }
     } else {
@@ -2305,38 +2330,14 @@ fn build_answer_glosses(
                         reading: String::new(),
                         gloss: None,
                         form_glosses: Vec::new(),
-                        is_slot: false,
+                        last_slot: None,
                     });
                 }
                 rest_idx += pos + sl.text.len();
             } else {
                 touched = false;
             }
-            let can_merge = touched
-                && drafts.last().is_some_and(|p| p.is_slot)
-                && is_verbal_inflection_suffix(sl);
-            if can_merge {
-                let prev = drafts.last_mut().expect("checked above");
-                prev.surface.push_str(&sl.text);
-                prev.reading.push_str(&sl.reading);
-                let mut temp = AnswerGlossPart {
-                    surface: prev.surface.clone(),
-                    reading: None,
-                    gloss: prev.gloss.clone(),
-                    form_glosses: std::mem::take(&mut prev.form_glosses),
-                };
-                append_slot_forms(&mut temp, sl, lp_gloss_map);
-                prev.form_glosses = temp.form_glosses;
-            } else {
-                let (gloss, form_glosses) = slot_gloss_and_forms(sl, lp_gloss_map);
-                drafts.push(DraftPart {
-                    surface: sl.text.clone(),
-                    reading: sl.reading.clone(),
-                    gloss,
-                    form_glosses,
-                    is_slot: true,
-                });
-            }
+            push_or_merge_slot(&mut drafts, sl, touched, lp_gloss_map);
         }
         if rest_idx < sent.japanese.len() {
             drafts.push(DraftPart {
@@ -2344,7 +2345,7 @@ fn build_answer_glosses(
                 reading: String::new(),
                 gloss: None,
                 form_glosses: Vec::new(),
-                is_slot: false,
+                last_slot: None,
             });
         }
     }
@@ -6943,6 +6944,200 @@ mod pred_boundary_tests {
     }
 
     #[test]
+    fn answer_glosses_keeps_particle_and_noun_separate_from_pred_te_verb() {
+        let mut lp_gloss_map = BTreeMap::new();
+        lp_gloss_map.insert("lp:lex.hon.book".to_owned(), "Book".to_owned());
+        lp_gloss_map.insert(
+            "lp:gram.wo.direct-object".to_owned(),
+            "Marking the thing acted on".to_owned(),
+        );
+        lp_gloss_map.insert("lp:lex.yomu.read".to_owned(), "Read".to_owned());
+        lp_gloss_map.insert(
+            "lp:morph.te-form.godan-nu-bu-mu".to_owned(),
+            "The んだ sound change".to_owned(),
+        );
+        lp_gloss_map.insert(
+            "lp:gram.te-iru.progressive".to_owned(),
+            "In the middle of doing something".to_owned(),
+        );
+        lp_gloss_map.insert("lp:lex.nani.what".to_owned(), "What".to_owned());
+        lp_gloss_map.insert("lp:lex.suru.do".to_owned(), "Do".to_owned());
+
+        let sent: StagedSentence = serde_json::from_value(serde_json::json!({
+            "id": "st:test/particle-pred-te",
+            "role": "probe",
+            "japanese": "本を読んでいます。",
+            "reading": "ほんをよんでいます。",
+            "prompt_en": "I am reading a book.",
+            "register": { "politeness": "polite", "policy": "open" },
+            "slots": [
+                { "slot": "OBJ.N", "text": "本", "reading": "ほん", "span": [0, 1], "lps": ["lp:lex.hon.book"] },
+                { "slot": "OBJ.P", "text": "を", "reading": "を", "span": [1, 2], "lps": ["lp:gram.wo.direct-object"] },
+                { "slot": "PRED.TE", "text": "読んで", "reading": "よんで", "span": [2, 5], "lps": ["lp:lex.yomu.read", "lp:morph.te-form.godan-nu-bu-mu"] },
+                { "slot": "PRED.IRU", "text": "います", "reading": "います", "span": [5, 8], "lps": ["lp:gram.te-iru.progressive"] }
+            ]
+        }))
+        .expect("staged sentence");
+
+        let glosses = build_answer_glosses(&sent, &lp_gloss_map);
+        let surfaces: Vec<&str> = glosses.iter().map(|g| g.surface.as_str()).collect();
+        assert_eq!(surfaces, vec!["本", "を", "読んでいます", "。"]);
+        assert_eq!(glosses[1].gloss.as_deref(), Some("Marking the thing acted on"));
+        assert!(glosses[1].form_glosses.is_empty());
+        assert_eq!(glosses[2].gloss.as_deref(), Some("Read"));
+        assert_eq!(
+            glosses[2].reading.as_deref(),
+            Some("よんでいます")
+        );
+        assert_eq!(
+            glosses[2].form_glosses,
+            vec![
+                "The んだ sound change".to_owned(),
+                "In the middle of doing something".to_owned()
+            ]
+        );
+
+        // Noun slot (`何`) before `PRED.TE` (`して`) + `PRED.IRU` (`る`) must also stay separate.
+        let nani_sent: StagedSentence = serde_json::from_value(serde_json::json!({
+            "id": "st:test/noun-pred-te",
+            "role": "probe",
+            "japanese": "何してる？",
+            "reading": "なにしてる？",
+            "prompt_en": "What are you doing?",
+            "register": { "politeness": "plain", "policy": "open" },
+            "slots": [
+                { "slot": "OBJ", "text": "何", "reading": "なに", "span": [0, 1], "lps": ["lp:lex.nani.what"] },
+                { "slot": "PRED.TE", "text": "して", "reading": "して", "span": [1, 3], "lps": ["lp:lex.suru.do"] },
+                { "slot": "PRED.IRU", "text": "る", "reading": "る", "span": [3, 4], "lps": ["lp:gram.te-iru.progressive"] }
+            ]
+        }))
+        .expect("staged sentence");
+        let nani_glosses = build_answer_glosses(&nani_sent, &lp_gloss_map);
+        let nani_surfaces: Vec<&str> = nani_glosses.iter().map(|g| g.surface.as_str()).collect();
+        assert_eq!(nani_surfaces, vec!["何", "してる", "？"]);
+        assert_eq!(nani_glosses[0].gloss.as_deref(), Some("What"));
+        assert_eq!(nani_glosses[1].gloss.as_deref(), Some("Do"));
+    }
+
+    #[test]
+    fn answer_glosses_preserves_stem_and_conditional_suffix_merges() {
+        let mut lp_gloss_map = BTreeMap::new();
+        lp_gloss_map.insert("lp:lex.nomu.drink".to_owned(), "Drink".to_owned());
+        lp_gloss_map.insert("lp:morph.polite-nonpast.godan".to_owned(), "Polite non-past".to_owned());
+        lp_gloss_map.insert("lp:lex.taberu.eat".to_owned(), "Eat".to_owned());
+        lp_gloss_map.insert("lp:morph.plain-past.ichidan".to_owned(), "Plain past".to_owned());
+        lp_gloss_map.insert("lp:morph.te-form.ichidan".to_owned(), "Te-form".to_owned());
+        lp_gloss_map.insert("lp:lex.miru.watch".to_owned(), "Watch".to_owned());
+        lp_gloss_map.insert("lp:gram.te-iru.progressive".to_owned(), "Progressive".to_owned());
+        lp_gloss_map.insert("lp:gram.te-mo.even-if".to_owned(), "Even if".to_owned());
+        lp_gloss_map.insert("lp:lex.ame.rain".to_owned(), "Rain".to_owned());
+        lp_gloss_map.insert("lp:gram.de-wa-nai.copula-negative".to_owned(), "Negative copula".to_owned());
+
+        let stem_pol: StagedSentence = serde_json::from_value(serde_json::json!({
+            "id": "st:test/stem-pol",
+            "role": "probe",
+            "japanese": "飲みます。",
+            "reading": "のみます。",
+            "prompt_en": "Drink.",
+            "register": { "politeness": "polite", "policy": "open" },
+            "slots": [
+                { "slot": "PRED.STEM", "text": "飲み", "reading": "のみ", "span": [0, 2], "lps": ["lp:lex.nomu.drink"] },
+                { "slot": "PRED.POL", "text": "ます", "reading": "ます", "span": [2, 4], "lps": ["lp:morph.polite-nonpast.godan"] }
+            ]
+        }))
+        .expect("stem_pol");
+        let pol_glosses = build_answer_glosses(&stem_pol, &lp_gloss_map);
+        assert_eq!(
+            pol_glosses.iter().map(|g| g.surface.as_str()).collect::<Vec<_>>(),
+            vec!["飲みます", "。"]
+        );
+        assert_eq!(pol_glosses[0].gloss.as_deref(), Some("Drink"));
+        assert_eq!(pol_glosses[0].form_glosses, vec!["Polite non-past".to_owned()]);
+
+        let stem_past: StagedSentence = serde_json::from_value(serde_json::json!({
+            "id": "st:test/stem-past",
+            "role": "probe",
+            "japanese": "食べた。",
+            "reading": "たべた。",
+            "prompt_en": "Ate.",
+            "register": { "politeness": "plain", "policy": "open" },
+            "slots": [
+                { "slot": "PRED.STEM", "text": "食べ", "reading": "たべ", "span": [0, 2], "lps": ["lp:lex.taberu.eat"] },
+                { "slot": "PRED.PAST", "text": "た", "reading": "た", "span": [2, 3], "lps": ["lp:morph.plain-past.ichidan"] }
+            ]
+        }))
+        .expect("stem_past");
+        let past_glosses = build_answer_glosses(&stem_past, &lp_gloss_map);
+        assert_eq!(
+            past_glosses.iter().map(|g| g.surface.as_str()).collect::<Vec<_>>(),
+            vec!["食べた", "。"]
+        );
+
+        let stem_te: StagedSentence = serde_json::from_value(serde_json::json!({
+            "id": "st:test/stem-te",
+            "role": "probe",
+            "japanese": "食べて。",
+            "reading": "たべて。",
+            "prompt_en": "Eat.",
+            "register": { "politeness": "plain", "policy": "open" },
+            "slots": [
+                { "slot": "PRED.STEM", "text": "食べ", "reading": "たべ", "span": [0, 2], "lps": ["lp:lex.taberu.eat"] },
+                { "slot": "PRED.TE", "text": "て", "reading": "て", "span": [2, 3], "lps": ["lp:morph.te-form.ichidan"] }
+            ]
+        }))
+        .expect("stem_te");
+        let te_glosses = build_answer_glosses(&stem_te, &lp_gloss_map);
+        assert_eq!(
+            te_glosses.iter().map(|g| g.surface.as_str()).collect::<Vec<_>>(),
+            vec!["食べて", "。"]
+        );
+
+        let cond_chain: StagedSentence = serde_json::from_value(serde_json::json!({
+            "id": "st:test/cond-chain",
+            "role": "probe",
+            "japanese": "見ていても",
+            "reading": "みていても",
+            "prompt_en": "Even if watching",
+            "register": { "politeness": "plain", "policy": "open" },
+            "slots": [
+                { "slot": "COND.STEM", "text": "見て", "reading": "みて", "span": [0, 2], "lps": ["lp:lex.miru.watch", "lp:morph.te-form.ichidan"] },
+                { "slot": "COND.IRU", "text": "いて", "reading": "いて", "span": [2, 4], "lps": ["lp:gram.te-iru.progressive"] },
+                { "slot": "COND.MO", "text": "も", "reading": "も", "span": [4, 5], "lps": ["lp:gram.te-mo.even-if"] }
+            ]
+        }))
+        .expect("cond_chain");
+        let cond_glosses = build_answer_glosses(&cond_chain, &lp_gloss_map);
+        assert_eq!(
+            cond_glosses.iter().map(|g| g.surface.as_str()).collect::<Vec<_>>(),
+            vec!["見ていても"]
+        );
+        assert_eq!(cond_glosses[0].gloss.as_deref(), Some("Watch"));
+        assert_eq!(
+            cond_glosses[0].form_glosses,
+            vec!["Te-form".to_owned(), "Progressive".to_owned(), "Even if".to_owned()]
+        );
+
+        let cond_cop: StagedSentence = serde_json::from_value(serde_json::json!({
+            "id": "st:test/cond-cop",
+            "role": "probe",
+            "japanese": "雨じゃ",
+            "reading": "あめじゃ",
+            "prompt_en": "If not rain",
+            "register": { "politeness": "plain", "policy": "open" },
+            "slots": [
+                { "slot": "COND.STEM", "text": "雨", "reading": "あめ", "span": [0, 1], "lps": ["lp:lex.ame.rain"] },
+                { "slot": "COND.COP", "text": "じゃ", "reading": "じゃ", "span": [1, 3], "lps": ["lp:gram.de-wa-nai.copula-negative"] }
+            ]
+        }))
+        .expect("cond_cop");
+        let cop_glosses = build_answer_glosses(&cond_cop, &lp_gloss_map);
+        assert_eq!(
+            cop_glosses.iter().map(|g| g.surface.as_str()).collect::<Vec<_>>(),
+            vec!["雨じゃ"]
+        );
+    }
+
+    #[test]
     fn full_credit_alt_wins_over_preceding_meaning_only_alt() {
         let lp: StagedLp = serde_json::from_value(serde_json::json!({
             "id": "lp:gram.wa.topic",
@@ -7212,7 +7407,7 @@ mod uniform_edition_tests {
         assert_eq!(artifact.summary.item_count, 10401);
         assert_eq!(
             artifact.summary.pack_sha256,
-            "8f1dde5107b57c07668492cb201387f5bffd2d62473dace62e736c790e9f76c2"
+            "ed2eb2c300c4842f26d1f61c27d778503d40a4baaf036e115d14925d9be02624"
         );
     }
 }
