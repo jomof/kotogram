@@ -797,7 +797,7 @@ const SOUND_PREFS_KEY = 'kotogram:prefs:v1';
 
 const rewardGainsOf = (data) =>
   Array.isArray(data?.changes) ? data.changes.filter((item) => item.tier !== 'back_soon') : [];
-const rewardIsMain = (item) => item.role === 'target';
+const rewardIsMain = (item) => item.role === 'primary';
 const rewardStepOf = (data, item) =>
   item.durable_promoted ? 3 : data.card === 'one_shot' && rewardIsMain(item) ? 2 : 1;
 const rewardTopStep = (data) => Math.max(0, ...rewardGainsOf(data).map((item) => rewardStepOf(data, item)));
@@ -3714,8 +3714,9 @@ export class KgPlay extends HTMLElement {
           }
           await this.#persistOutbox();
           if (gen !== this.#connectionGen) return false;
+          const hadLevelUp = Boolean(this.#levelUpText);
           this.#syncProgress(result);
-          this.#applyFlushTurnReward(result);
+          this.#applyFlushTurnReward(result, !hadLevelUp && Boolean(this.#levelUpText));
           this.#renderServerProgressHead();
         } catch {
           if (gen !== this.#connectionGen) return false;
@@ -6504,14 +6505,31 @@ export class KgPlay extends HTMLElement {
     this.#renderLive(creditSr, copy ? copy.text : '', () => (copy ? [copy.accessibleText] : []));
   }
 
-  #withLabelNodes(text, label) {
-    const at = label ? text.indexOf(label) : -1;
-    if (at < 0) return [text];
-    return [
-      text.slice(0, at),
-      this.#el('span', { lang: 'ja', textContent: label }),
-      text.slice(at + label.length),
-    ].filter((part) => part !== '');
+  #withLabelNodes(text, labelsOrLabel) {
+    const raw = Array.isArray(labelsOrLabel) ? labelsOrLabel : [labelsOrLabel];
+    const labels = [...new Set(raw.filter(Boolean))].sort((a, b) => b.length - a.length);
+    if (!labels.length || !text) return [text];
+    const out = [];
+    let pos = 0;
+    while (pos < text.length) {
+      let bestAt = -1;
+      let bestLabel = '';
+      for (const label of labels) {
+        const at = text.indexOf(label, pos);
+        if (at >= 0 && (bestAt < 0 || at < bestAt)) {
+          bestAt = at;
+          bestLabel = label;
+        }
+      }
+      if (bestAt < 0) {
+        out.push(text.slice(pos));
+        break;
+      }
+      if (bestAt > pos) out.push(text.slice(pos, bestAt));
+      out.push(this.#el('span', { lang: 'ja', textContent: bestLabel }));
+      pos = bestAt + bestLabel.length;
+    }
+    return out;
   }
 
   #renderChips() {
@@ -7052,7 +7070,7 @@ export class KgPlay extends HTMLElement {
     });
   }
 
-  #applyFlushTurnReward(flushResult) {
+  #applyFlushTurnReward(flushResult, flushedLevelUp = false) {
     const target = this.#pendingRewardTarget;
     if (!target || this.#phase !== 'complete') return;
     const results = Array.isArray(flushResult?.action_results) ? flushResult.action_results : [];
@@ -7066,16 +7084,13 @@ export class KgPlay extends HTMLElement {
         isPlainObject(r.view) &&
         r.view.turn_reward !== undefined
     );
-    if (!matched) return;
-    this.#pendingRewardTarget = null;
-    const reward = isPlainObject(matched.view.turn_reward) ? matched.view.turn_reward : null;
-    if (!reward) return;
-    this.#turnReward = reward;
-    this.#turnRewardRendered = false;
+    const reward = isPlainObject(matched?.view?.turn_reward) ? matched.view.turn_reward : null;
+    const wantLongPause =
+      flushedLevelUp ||
+      (!this.#levelUpText && reward !== null && rewardPauseMs(reward) > COMPLETE_BEAT_MS);
     if (
       this.#advancing &&
-      rewardPauseMs(reward) > COMPLETE_BEAT_MS &&
-      !this.#levelUpText &&
+      wantLongPause &&
       !this.#offTarget.length &&
       !this.#tipAnchor?.matches('.gloss, .level')
     ) {
@@ -7083,6 +7098,11 @@ export class KgPlay extends HTMLElement {
       const remaining = Math.max(0, LEVEL_UP_BEAT_MS - elapsed);
       this.#scheduleAdvance(remaining);
     }
+    if (!matched) return;
+    this.#pendingRewardTarget = null;
+    if (!reward) return;
+    this.#turnReward = reward;
+    this.#turnRewardRendered = false;
     this.#render({ updateFeedback: this.#feedbackCode !== 'practiced' });
     this.#playTurnReward(reward, target.from);
   }
@@ -7682,8 +7702,8 @@ export class KgPlay extends HTMLElement {
           reward.card === 'shown' || reward.card === 'moved_on' || reward.card === 'set_aside'
             ? ''
             : 'placed';
-        const firstLabel = reward.changes?.[0]?.label ?? '';
-        n.fb.replaceChildren(...this.#withLabelNodes(reward.summary, firstLabel));
+        const changeLabels = Array.isArray(reward.changes) ? reward.changes.map((c) => c.label) : [];
+        n.fb.replaceChildren(...this.#withLabelNodes(reward.summary, changeLabels));
       } else {
         n.fb.dataset.tone = tone;
         if (this.#feedbackRubyOverride) {
