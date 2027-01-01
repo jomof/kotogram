@@ -14,8 +14,8 @@ use kg_cli::kg_rpc::{
     SystemClock, METHOD_SESSION_NEXT, METHOD_SESSION_RESUME, METHOD_SESSION_SET_MODE,
 };
 use kg_sim::core_rpc_backend::{
-    convert_with_input_engine, run_core_rpc_suite_loaded, run_stdio_roundtrip_check,
-    CoreRpcSimBackend, CoreRpcSimConfig, CORE_RPC_EPISTEMIC_DISCLAIMER,
+    convert_with_input_engine, run_core_rpc_suite_loaded, run_core_rpc_suite_loaded_with_jobs,
+    run_stdio_roundtrip_check, CoreRpcSimBackend, CoreRpcSimConfig, CORE_RPC_EPISTEMIC_DISCLAIMER,
 };
 use kg_sim::clock::SECONDS_PER_DAY;
 use kg_sim::privileged::{run_privileged_coverage, PrivilegedConfig, DEFAULT_MAX_STALLED_CYCLES};
@@ -1327,4 +1327,57 @@ fn privileged_genuine_permanent_deadlock_still_fails_closed_even_with_consolidat
         .diagnoses
         .iter()
         .any(|d| d.lp_id == LpId("lp:gram.perm_blocked".to_owned()) && d.reason == "missing_support_lp"));
+}
+
+#[test]
+fn core_rpc_suite_parallel_jobs4_matches_jobs1_byte_for_byte_across_modes_and_seeds() {
+    let bytes = serde_json::to_vec(&synthetic_row7_pack()).unwrap();
+    let loaded = parse_preview_pack_bytes(&bytes).expect("parse synthetic row7 pack");
+    let modes = [SimMode::FrozenOffline, SimMode::CorpusGrowth];
+    let seeds = [1, 2, 3, 4, 5];
+
+    let report_seq = run_core_rpc_suite_loaded_with_jobs(
+        &loaded,
+        &modes,
+        StudyActivityMode::MixedInterleaved,
+        &seeds,
+        35,
+        1,
+        1,
+    )
+    .expect("run sequential suite (--jobs 1)");
+    let report_par = run_core_rpc_suite_loaded_with_jobs(
+        &loaded,
+        &modes,
+        StudyActivityMode::MixedInterleaved,
+        &seeds,
+        35,
+        1,
+        4,
+    )
+    .expect("run parallel suite (--jobs 4)");
+
+    assert_eq!(report_seq.privileged_runs.len(), 10);
+    assert_eq!(report_seq.blind_runs.len(), 10);
+    assert!(report_seq.summary.privileged_all_completed);
+    assert!(report_seq.summary.blind_all_completed);
+
+    let json_seq = serde_json::to_string(&report_seq).expect("serialize sequential report");
+    let json_par = serde_json::to_string(&report_par).expect("serialize parallel report");
+    assert_eq!(
+        json_seq, json_par,
+        "parallel --jobs 4 suite report must be byte-identical to sequential --jobs 1"
+    );
+
+    let err = run_core_rpc_suite_loaded_with_jobs(
+        &loaded,
+        &modes,
+        StudyActivityMode::MixedInterleaved,
+        &seeds,
+        35,
+        1,
+        0,
+    )
+    .expect_err("jobs == 0 must fail closed");
+    assert!(err.to_string().contains("jobs must be >= 1"));
 }

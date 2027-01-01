@@ -32,8 +32,9 @@ pub use blind_learner::{run_blind_learner, BlindLearnerParams, BlindRunOutcome};
 pub use blind_preview::run_blind_preview_learner;
 pub use clock::{plan_sessions, AttendanceRegime, StudySessionPlan, VirtualClock};
 pub use core_rpc_backend::{
-    run_core_rpc_suite, run_core_rpc_suite_loaded, run_stdio_roundtrip_check, CoreRpcRunReport,
-    CoreRpcSimBackend, CoreRpcSimConfig, CoreRpcStdioReport, CoreRpcSuiteReport,
+    default_core_rpc_jobs, run_core_rpc_suite, run_core_rpc_suite_loaded,
+    run_core_rpc_suite_loaded_with_jobs, run_core_rpc_suite_with_jobs, run_stdio_roundtrip_check,
+    CoreRpcRunReport, CoreRpcSimBackend, CoreRpcSimConfig, CoreRpcStdioReport, CoreRpcSuiteReport,
     CoreRpcSuiteSummary, TailStarvationMetrics, CORE_RPC_EPISTEMIC_DISCLAIMER,
 };
 pub use corpus_backend::{CorpusSimBackend, CorpusSimConfig};

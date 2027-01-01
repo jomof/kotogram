@@ -11,7 +11,7 @@
 use std::path::PathBuf;
 
 use kg_cli::kg_contracts::StudyActivityMode;
-use kg_sim::core_rpc_backend::run_core_rpc_suite;
+use kg_sim::core_rpc_backend::{default_core_rpc_jobs, run_core_rpc_suite_with_jobs};
 use kg_sim::driver::{run_forced_deadlock_repro, run_multi_seed_suite, DEFAULT_SEEDS};
 use kg_sim::protocol::SimMode;
 use kg_sim::real_preview::run_real_preview_suite;
@@ -219,6 +219,7 @@ fn run_core_rpc_cli(args: &[String], pretty: bool) -> anyhow::Result<()> {
     let mut kg_bin: Option<PathBuf> = None;
     let mut seeds: Vec<u64> = vec![1, 2, 3, 4, 5];
     let mut days = 35u64;
+    let mut jobs = default_core_rpc_jobs();
     let mut out_path: Option<PathBuf> = None;
 
     let mut i = 0;
@@ -276,6 +277,19 @@ fn run_core_rpc_cli(args: &[String], pretty: bool) -> anyhow::Result<()> {
                 days = v.parse::<u64>()?.max(1);
                 i += 1;
             }
+            "--jobs" => {
+                let v = args
+                    .get(i + 1)
+                    .ok_or_else(|| anyhow::anyhow!("--jobs requires a positive integer"))?;
+                let parsed = v
+                    .parse::<usize>()
+                    .map_err(|e| anyhow::anyhow!("invalid --jobs value {v:?}: {e}"))?;
+                if parsed == 0 {
+                    anyhow::bail!("--jobs must be >= 1");
+                }
+                jobs = parsed;
+                i += 1;
+            }
             "--out" => {
                 let v = args
                     .get(i + 1)
@@ -309,7 +323,7 @@ fn run_core_rpc_cli(args: &[String], pretty: bool) -> anyhow::Result<()> {
         None
     };
 
-    let report = run_core_rpc_suite(
+    let report = run_core_rpc_suite_with_jobs(
         &pack_path,
         &modes,
         activity_mode,
@@ -317,6 +331,7 @@ fn run_core_rpc_cli(args: &[String], pretty: bool) -> anyhow::Result<()> {
         days,
         growth_holdback_per_batch,
         stdio_bin.as_deref(),
+        jobs,
     )?;
     let encoded = if pretty || out_path.is_some() {
         serde_json::to_string_pretty(&report)?

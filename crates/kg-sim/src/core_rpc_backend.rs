@@ -15,7 +15,7 @@ use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::io::{BufRead, BufReader, Write};
 use std::path::Path;
 use std::process::{Command, Stdio};
-use std::sync::atomic::{AtomicI64, Ordering};
+use std::sync::atomic::{AtomicI64, AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
 
 use anyhow::{anyhow, bail, Context, Result};
@@ -227,22 +227,22 @@ struct CachedSrsTiming {
 /// Deterministic `SimBackend + PrivilegedOracle` backed by `CoreSessionEngine` +
 /// `RpcDispatcher` + `RedbEventStore` + optional `CorpusService`.
 pub struct CoreRpcSimBackend {
-    loaded: LoadedPreviewPack,
+    loaded: Arc<LoadedPreviewPack>,
     config: CoreRpcSimConfig,
     now_secs: u64,
     clock: SharedVirtualClock,
     dispatcher: RpcDispatcher<RedbEventStore, CoreSessionEngine, SharedVirtualClock>,
     auth: AuthContext,
     corpus_service: Option<Arc<Mutex<CorpusService>>>,
-    item_by_id: BTreeMap<String, PreviewPackItem>,
+    item_by_id: HashMap<String, usize>,
     items_by_lp: BTreeMap<String, Vec<usize>>,
-    vocab_by_id: BTreeMap<String, kg_cli::kg_core::VocabItemSpec>,
+    vocab_by_id: HashMap<String, usize>,
     vocab_by_lp: BTreeMap<String, Vec<usize>>,
     target_lps: Vec<LpId>,
     lp_kinds: BTreeMap<LpId, LpKind>,
     tail_lps: BTreeSet<LpId>,
     held_back_lps: BTreeSet<LpId>,
-    staging_pool: BTreeMap<LpId, Vec<PreviewPackItem>>,
+    staging_pool: BTreeMap<LpId, Vec<usize>>,
     scheduled_promotions: BTreeMap<String, u64>,
     seen_ticket_ids: BTreeSet<String>,
     promoted_sentence_ids: BTreeSet<String>,
@@ -271,6 +271,9 @@ pub struct CoreRpcSimBackend {
     cached_bounded_review_progress: usize,
     cached_known_lp_strings: BTreeSet<String>,
     cached_known_epoch: u64,
+    cached_track_p_epoch: u64,
+    cached_track_p_has_unintroduced: bool,
+    events_dirty: bool,
     tail_tracker_checked_epoch: u64,
     tail_tracker_vocab_unlocked: bool,
     cached_engine_durable_count: usize,
@@ -310,9 +313,18 @@ impl CoreRpcSimBackend {
         store: RedbEventStore,
         config: CoreRpcSimConfig,
     ) -> Result<Self> {
-        let mut item_by_id = BTreeMap::new();
+        Self::from_shared_loaded_pack(Arc::new(loaded), store, config)
+    }
+
+    /// Builds a backend sharing an immutable [`Arc<LoadedPreviewPack>`] across parallel runs.
+    pub fn from_shared_loaded_pack(
+        loaded: Arc<LoadedPreviewPack>,
+        store: RedbEventStore,
+        config: CoreRpcSimConfig,
+    ) -> Result<Self> {
+        let mut item_by_id = HashMap::new();
         let mut items_by_lp: BTreeMap<String, Vec<usize>> = BTreeMap::new();
-        let mut vocab_by_id = BTreeMap::new();
+        let mut vocab_by_id = HashMap::new();
         let mut vocab_by_lp: BTreeMap<String, Vec<usize>> = BTreeMap::new();
         let mut tail_lps = BTreeSet::new();
         let mut sentence_lps = BTreeSet::new();
@@ -322,7 +334,7 @@ impl CoreRpcSimBackend {
             if item.is_holdout == Some(true) {
                 continue;
             }
-            item_by_id.insert(item.id.clone(), item.clone());
+            item_by_id.insert(item.id.clone(), idx);
             items_by_lp
                 .entry(item.target_lp.clone())
                 .or_default()
@@ -336,7 +348,7 @@ impl CoreRpcSimBackend {
             if !spec.is_eligible() {
                 continue;
             }
-            vocab_by_id.insert(spec.vocab_item_id.as_str().to_owned(), spec.clone());
+            vocab_by_id.insert(spec.vocab_item_id.as_str().to_owned(), idx);
             vocab_by_lp
                 .entry(spec.lp_id.as_str().to_owned())
                 .or_default()
@@ -372,13 +384,13 @@ impl CoreRpcSimBackend {
         }
 
         let mut engine =
-            CoreSessionEngine::from_preview_pack_with_seed(loaded.clone(), config.seed)
+            CoreSessionEngine::from_preview_pack_with_seed((*loaded).clone(), config.seed)
                 .map_err(|e| anyhow!("failed to initialize CoreSessionEngine: {e:?}"))?
                 .with_input_converter(convert_with_input_engine);
 
         let mut corpus_service = None;
         let mut held_back_lps = BTreeSet::new();
-        let mut staging_pool: BTreeMap<LpId, Vec<PreviewPackItem>> = BTreeMap::new();
+        let mut staging_pool: BTreeMap<LpId, Vec<usize>> = BTreeMap::new();
         let mut promoted_sentence_ids = BTreeSet::new();
         let mut promoted_lps = BTreeSet::new();
         let mut next_draft_seq = 0u64;
@@ -392,7 +404,7 @@ impl CoreRpcSimBackend {
             let mut holdout_entries = Vec::new();
             let mut initial_items = Vec::new();
 
-            for item in &loaded.pack.items {
+            for (idx, item) in loaded.pack.items.iter().enumerate() {
                 if item.is_holdout == Some(true) {
                     let mut targets = BTreeSet::new();
                     targets.insert(CorpusLpId::new(&item.target_lp));
@@ -406,9 +418,9 @@ impl CoreRpcSimBackend {
                 }
                 let lp = LpId(item.target_lp.clone());
                 if held_back_lps.contains(&lp) {
-                    staging_pool.entry(lp).or_default().push(item.clone());
+                    staging_pool.entry(lp).or_default().push(idx);
                 } else {
-                    initial_items.push(item.clone());
+                    initial_items.push(item);
                 }
             }
 
@@ -548,6 +560,9 @@ impl CoreRpcSimBackend {
             cached_bounded_review_progress: 0,
             cached_known_lp_strings: BTreeSet::new(),
             cached_known_epoch: 0,
+            cached_track_p_epoch: u64::MAX,
+            cached_track_p_has_unintroduced: false,
+            events_dirty: true,
             tail_tracker_checked_epoch: u64::MAX,
             tail_tracker_vocab_unlocked: false,
             cached_engine_durable_count: 0,
@@ -718,19 +733,21 @@ impl CoreRpcSimBackend {
                 self.scheduled_promotions.remove(&raw_tid);
                 continue;
             };
-            let candidate_opt = pool
-                .iter()
-                .find(|it| !self.promoted_sentence_ids.contains(&it.id))
-                .cloned();
-            let Some(item) = candidate_opt else {
+            let candidate_idx = pool.iter().copied().find(|&idx| {
+                !self
+                    .promoted_sentence_ids
+                    .contains(&self.loaded.pack.items[idx].id)
+            });
+            let Some(idx) = candidate_idx else {
                 if self.promoted_lps.contains(&anchor) {
                     self.scheduled_promotions.remove(&raw_tid);
                 }
                 continue;
             };
+            let item = &self.loaded.pack.items[idx];
             self.next_draft_seq += 1;
             let draft = preview_item_to_draft(
-                &item,
+                item,
                 &edition,
                 &self.loaded.pack.author,
                 None,
@@ -785,6 +802,7 @@ impl CoreRpcSimBackend {
         req_id: &RequestId,
     ) -> Result<(Value, bool), RpcError> {
         self.rpc_seq = self.rpc_seq.saturating_add(1);
+        self.events_dirty = true;
         let resp: JsonRpcResponse = self.dispatcher.handle_request(
             &self.auth,
             JsonRpcRequest {
@@ -864,6 +882,9 @@ impl CoreRpcSimBackend {
     }
 
     fn has_unsynced_events(&self) -> bool {
+        if !self.events_dirty {
+            return false;
+        }
         self.dispatcher
             .store()
             .latest_event_seq(SIM_PROFILE_ID)
@@ -871,6 +892,9 @@ impl CoreRpcSimBackend {
     }
 
     fn sync_event_counts(&mut self) {
+        if !self.events_dirty {
+            return;
+        }
         let Ok(events) = self
             .dispatcher
             .store()
@@ -878,6 +902,7 @@ impl CoreRpcSimBackend {
         else {
             return;
         };
+        self.events_dirty = false;
         if events.is_empty() {
             return;
         }
@@ -895,7 +920,7 @@ impl CoreRpcSimBackend {
                     self.last_dealt_lp_id = self
                         .item_by_id
                         .get(prompt_id)
-                        .map(|it| it.target_lp.clone())
+                        .map(|&idx| self.loaded.pack.items[idx].target_lp.clone())
                         .or_else(|| target_lp_ids.first().cloned());
                     self.last_dealt_reason = None;
                 }
@@ -1176,6 +1201,14 @@ impl CoreRpcSimBackend {
         })
     }
 
+    fn ensure_track_p_has_unintroduced_eligible_sentence(&mut self) -> bool {
+        if self.cached_track_p_epoch != self.cached_known_epoch {
+            self.cached_track_p_has_unintroduced = self.track_p_has_unintroduced_eligible_sentence();
+            self.cached_track_p_epoch = self.cached_known_epoch;
+        }
+        self.cached_track_p_has_unintroduced
+    }
+
     fn update_tail_tracker_on_deal(
         &mut self,
         dealt_lp: &str,
@@ -1203,7 +1236,7 @@ impl CoreRpcSimBackend {
                     .unwrap_or(false);
                 !intake_paused
                     && due_production == 0
-                    && !self.track_p_has_unintroduced_eligible_sentence()
+                    && !self.ensure_track_p_has_unintroduced_eligible_sentence()
             } else {
                 false
             };
@@ -1473,7 +1506,8 @@ impl CoreRpcSimBackend {
             .as_ref()
             .and_then(|active| {
                 if active.is_vocab {
-                    let spec = self.vocab_by_id.get(&active.prompt_id)?;
+                    let &idx = self.vocab_by_id.get(&active.prompt_id)?;
+                    let spec = &self.loaded.pack.vocab_items[idx];
                     let target = match spec.quiz_kind {
                         kg_cli::kg_contracts::VocabQuizKind::SurfaceToReading => {
                             spec.accepted_readings.first()
@@ -1492,7 +1526,8 @@ impl CoreRpcSimBackend {
                         kana_to_romaji(target)
                     }])
                 } else {
-                    let item = self.item_by_id.get(&active.prompt_id)?;
+                    let &idx = self.item_by_id.get(&active.prompt_id)?;
+                    let item = &self.loaded.pack.items[idx];
                     solve_core_optimal_inputs(
                         item,
                         &active.filled_slots,
@@ -1704,7 +1739,7 @@ impl SimBackend for CoreRpcSimBackend {
 
         let needs_vocab_unlock_check = self.config.activity_mode
             == StudyActivityMode::MixedInterleaved
-            && !self.track_p_has_unintroduced_eligible_sentence();
+            && !self.ensure_track_p_has_unintroduced_eligible_sentence();
         let needs_deal_meta = !replayed
             && (self.last_dealt_prompt_id.is_none() || self.last_dealt_lp_id.is_none());
         let srs_info = if needs_vocab_unlock_check || needs_deal_meta || replayed {
@@ -2009,7 +2044,8 @@ impl SimBackend for CoreRpcSimBackend {
         if let Some(ref mut active) = self.active {
             active.placed_fragments = placed.clone();
             if accepted && !active.is_vocab {
-                if let Some(item) = self.item_by_id.get(&active.prompt_id) {
+                if let Some(&idx) = self.item_by_id.get(&active.prompt_id) {
+                    let item = &self.loaded.pack.items[idx];
                     sync_filled_slots_from_input(item, &ks.committed, active);
                 }
             }
@@ -2687,7 +2723,154 @@ pub struct CoreRpcSuiteReport {
     pub stdio_check: Option<CoreRpcStdioReport>,
 }
 
-/// Runs the D20 Row 7 `CoreRpcSimBackend` suite from a pack path on disk.
+/// Default bounded worker-thread count for parallel [`run_core_rpc_suite_loaded`] execution.
+pub fn default_core_rpc_jobs() -> usize {
+    std::thread::available_parallelism()
+        .map(|n| n.get())
+        .unwrap_or(4)
+        .clamp(1, 10)
+}
+
+#[derive(Debug, Clone, Copy)]
+enum CoreRpcRunKind {
+    Privileged,
+    Blind(AttendanceRegime),
+}
+
+#[derive(Debug, Clone, Copy)]
+struct CoreRpcSuiteTask {
+    slot_idx: usize,
+    mode: SimMode,
+    seed: u64,
+    kind: CoreRpcRunKind,
+}
+
+fn run_single_core_rpc_task(
+    shared_loaded: &Arc<LoadedPreviewPack>,
+    activity_mode: StudyActivityMode,
+    blind_total_days: u64,
+    growth_holdback_per_batch: usize,
+    total_pack_slots: usize,
+    task: CoreRpcSuiteTask,
+) -> Result<CoreRpcRunReport> {
+    match task.kind {
+        CoreRpcRunKind::Privileged => {
+            let mut priv_cfg = CoreRpcSimConfig::privileged(task.seed, task.mode, activity_mode);
+            priv_cfg.growth_holdback_per_batch = growth_holdback_per_batch;
+            let priv_store = RedbEventStore::in_memory_with_config(StoreConfig {
+                auto_checkpoint_every: 0,
+                ..StoreConfig::default()
+            })?;
+            let mut priv_backend = CoreRpcSimBackend::from_shared_loaded_pack(
+                Arc::clone(shared_loaded),
+                priv_store,
+                priv_cfg,
+            )?;
+            let total_lps = priv_backend.target_lps.len();
+            let mut cov_cfg = PrivilegedConfig::for_pack(
+                format!("core-rpc:{}", &shared_loaded.sha256[..12]),
+                task.mode,
+                task.seed,
+                total_lps,
+                total_pack_slots,
+            );
+            cov_cfg.max_stalled_cycles = cov_cfg.max_stalled_cycles.max(64);
+            let tel = run_privileged_coverage(&mut priv_backend, &cov_cfg);
+            let oracle = priv_backend.oracle_snapshot();
+            let metrics = priv_backend.real_metrics()?;
+            let tail_metrics = priv_backend.tail_metrics(true);
+            let vocab_counts = priv_backend.vocab_standalone_counts();
+            Ok(build_core_run_report(
+                "privileged_coverage",
+                task.mode,
+                activity_mode,
+                task.seed,
+                None,
+                tel.completed,
+                tel.final_clock_secs,
+                tel.steps_executed,
+                &oracle.stage_snapshot,
+                vocab_counts,
+                priv_backend.corpus_snapshot_version(),
+                priv_backend.early_consolidation_serves(),
+                priv_backend.unexpected_idle_when_eligible(),
+                priv_backend.misconfigured_empty_corpus_hits(),
+                tail_metrics,
+                metrics,
+                None,
+                tel.deadlock.map(Into::into),
+            ))
+        }
+        CoreRpcRunKind::Blind(regime) => {
+            let mut blind_cfg = CoreRpcSimConfig::blind(task.seed, task.mode, activity_mode);
+            blind_cfg.growth_holdback_per_batch = growth_holdback_per_batch;
+            let blind_store = RedbEventStore::in_memory_with_config(StoreConfig {
+                auto_checkpoint_every: 0,
+                ..StoreConfig::default()
+            })?;
+            let mut blind_backend = CoreRpcSimBackend::from_shared_loaded_pack(
+                Arc::clone(shared_loaded),
+                blind_store,
+                blind_cfg,
+            )?;
+            let params = BlindLearnerParams {
+                regime,
+                total_days: blind_total_days,
+                ..BlindLearnerParams::default()
+            };
+            let outcome = run_blind_preview_learner(&mut blind_backend, task.seed, &params);
+            let blind_oracle = blind_backend.oracle_snapshot();
+            let blind_metrics = blind_backend.real_metrics()?;
+            let blind_tail = blind_backend.tail_metrics(false);
+            let blind_vocab = blind_backend.vocab_standalone_counts();
+            let deadlock = outcome.error_or_deadlock.map(|reason| {
+                let blocked = blind_oracle
+                    .all_lp_ids
+                    .iter()
+                    .filter(|id| !blind_oracle.introduced_lps.contains(id))
+                    .map(|id| id.0.clone())
+                    .collect();
+                DeadlockReproducerReport {
+                    schema: "kg-sim-deadlock-repro/v1",
+                    rubric_points: 0,
+                    seed: task.seed,
+                    failed_at_secs: outcome.final_clock_secs,
+                    reason,
+                    reachable_lps: blind_oracle
+                        .introduced_lps
+                        .iter()
+                        .map(|id| id.0.clone())
+                        .collect(),
+                    blocked_lps: blocked,
+                    diagnoses: Vec::new(),
+                    minimal_commands: Vec::new(),
+                }
+            });
+            Ok(build_core_run_report(
+                "blind_imperfect_learner",
+                task.mode,
+                activity_mode,
+                task.seed,
+                Some(regime.as_str().to_string()),
+                outcome.completed && deadlock.is_none(),
+                outcome.final_clock_secs,
+                outcome.behavior.total_turns,
+                &blind_oracle.stage_snapshot,
+                blind_vocab,
+                blind_backend.corpus_snapshot_version(),
+                blind_backend.early_consolidation_serves(),
+                blind_backend.unexpected_idle_when_eligible(),
+                blind_backend.misconfigured_empty_corpus_hits(),
+                blind_tail,
+                blind_metrics,
+                Some(outcome.behavior.into()),
+                deadlock,
+            ))
+        }
+    }
+}
+
+/// Runs the D20 Row 7 `CoreRpcSimBackend` suite from a pack path on disk using [`default_core_rpc_jobs`].
 pub fn run_core_rpc_suite(
     pack_path: &Path,
     modes: &[SimMode],
@@ -2697,14 +2880,39 @@ pub fn run_core_rpc_suite(
     growth_holdback_per_batch: usize,
     stdio_kg_bin: Option<&Path>,
 ) -> Result<CoreRpcSuiteReport> {
+    run_core_rpc_suite_with_jobs(
+        pack_path,
+        modes,
+        activity_mode,
+        seeds,
+        blind_total_days,
+        growth_holdback_per_batch,
+        stdio_kg_bin,
+        default_core_rpc_jobs(),
+    )
+}
+
+/// Runs the D20 Row 7 `CoreRpcSimBackend` suite from a pack path on disk with explicit worker thread count `jobs`.
+#[allow(clippy::too_many_arguments)]
+pub fn run_core_rpc_suite_with_jobs(
+    pack_path: &Path,
+    modes: &[SimMode],
+    activity_mode: StudyActivityMode,
+    seeds: &[u64],
+    blind_total_days: u64,
+    growth_holdback_per_batch: usize,
+    stdio_kg_bin: Option<&Path>,
+    jobs: usize,
+) -> Result<CoreRpcSuiteReport> {
     let loaded = load_preview_pack(pack_path).map_err(|e| anyhow!("{e:?}"))?;
-    let mut report = run_core_rpc_suite_loaded(
+    let mut report = run_core_rpc_suite_loaded_with_jobs(
         &loaded,
         modes,
         activity_mode,
         seeds,
         blind_total_days,
         growth_holdback_per_batch,
+        jobs,
     )?;
     if let Some(kg_bin) = stdio_kg_bin {
         report.stdio_check = Some(run_stdio_roundtrip_check(kg_bin, pack_path)?);
@@ -2712,7 +2920,7 @@ pub fn run_core_rpc_suite(
     Ok(report)
 }
 
-/// Runs the D20 Row 7 `CoreRpcSimBackend` suite on an already-validated [`LoadedPreviewPack`].
+/// Runs the D20 Row 7 `CoreRpcSimBackend` suite on an already-validated [`LoadedPreviewPack`] using [`default_core_rpc_jobs`].
 pub fn run_core_rpc_suite_loaded(
     loaded: &LoadedPreviewPack,
     modes: &[SimMode],
@@ -2721,6 +2929,33 @@ pub fn run_core_rpc_suite_loaded(
     blind_total_days: u64,
     growth_holdback_per_batch: usize,
 ) -> Result<CoreRpcSuiteReport> {
+    run_core_rpc_suite_loaded_with_jobs(
+        loaded,
+        modes,
+        activity_mode,
+        seeds,
+        blind_total_days,
+        growth_holdback_per_batch,
+        default_core_rpc_jobs(),
+    )
+}
+
+/// Runs the D20 Row 7 `CoreRpcSimBackend` suite on an already-validated [`LoadedPreviewPack`]
+/// with bounded worker threads (`jobs == 1` executes strictly sequentially; `jobs > 1` executes
+/// isolated `(mode, seed)` runs in parallel and collects results in deterministic `(mode, seed)` order).
+pub fn run_core_rpc_suite_loaded_with_jobs(
+    loaded: &LoadedPreviewPack,
+    modes: &[SimMode],
+    activity_mode: StudyActivityMode,
+    seeds: &[u64],
+    blind_total_days: u64,
+    growth_holdback_per_batch: usize,
+    jobs: usize,
+) -> Result<CoreRpcSuiteReport> {
+    if jobs == 0 {
+        bail!("jobs must be >= 1");
+    }
+
     let regimes = [
         AttendanceRegime::Regular5m,
         AttendanceRegime::WeekendHeavy,
@@ -2739,118 +2974,104 @@ pub fn run_core_rpc_suite_loaded(
         .map(|item| item.lattice.slots.len())
         .sum();
 
-    let mut privileged_runs = Vec::new();
-    let mut blind_runs = Vec::new();
-
-    for &mode in modes {
-        for (idx, &seed) in seeds.iter().enumerate() {
-            // Privileged coverage run.
-            let mut priv_cfg = CoreRpcSimConfig::privileged(seed, mode, activity_mode);
-            priv_cfg.growth_holdback_per_batch = growth_holdback_per_batch;
-            let priv_store = RedbEventStore::in_memory_with_config(StoreConfig {
-                auto_checkpoint_every: 0,
-                ..StoreConfig::default()
-            })?;
-            let mut priv_backend =
-                CoreRpcSimBackend::from_loaded_pack(loaded.clone(), priv_store, priv_cfg)?;
-            let total_lps = priv_backend.target_lps.len();
-            let mut cov_cfg = PrivilegedConfig::for_pack(
-                format!("core-rpc:{}", &loaded.sha256[..12]),
+    let total_pairs = modes.len().saturating_mul(seeds.len());
+    let mut tasks = Vec::with_capacity(total_pairs.saturating_mul(2));
+    // Schedule privileged runs before blind runs so long-running coverage seeds start immediately
+    // while deterministic output ordering is preserved via `(mode_idx, seed_idx)` slot indices.
+    for (mode_idx, &mode) in modes.iter().enumerate() {
+        for (seed_idx, &seed) in seeds.iter().enumerate() {
+            let slot_idx = mode_idx * seeds.len() + seed_idx;
+            tasks.push(CoreRpcSuiteTask {
+                slot_idx,
                 mode,
                 seed,
-                total_lps,
-                total_pack_slots,
-            );
-            cov_cfg.max_stalled_cycles = cov_cfg.max_stalled_cycles.max(64);
-            let tel = run_privileged_coverage(&mut priv_backend, &cov_cfg);
-            let oracle = priv_backend.oracle_snapshot();
-            let metrics = priv_backend.real_metrics()?;
-            let tail_metrics = priv_backend.tail_metrics(true);
-            let vocab_counts = priv_backend.vocab_standalone_counts();
-            privileged_runs.push(build_core_run_report(
-                "privileged_coverage",
-                mode,
-                activity_mode,
-                seed,
-                None,
-                tel.completed,
-                tel.final_clock_secs,
-                tel.steps_executed,
-                &oracle.stage_snapshot,
-                vocab_counts,
-                priv_backend.corpus_snapshot_version(),
-                priv_backend.early_consolidation_serves(),
-                priv_backend.unexpected_idle_when_eligible(),
-                priv_backend.misconfigured_empty_corpus_hits(),
-                tail_metrics,
-                metrics,
-                None,
-                tel.deadlock.map(Into::into),
-            ));
-
-            // Blind imperfect learner run.
-            let regime = regimes[idx % regimes.len()];
-            let mut blind_cfg = CoreRpcSimConfig::blind(seed, mode, activity_mode);
-            blind_cfg.growth_holdback_per_batch = growth_holdback_per_batch;
-            let blind_store = RedbEventStore::in_memory_with_config(StoreConfig {
-                auto_checkpoint_every: 0,
-                ..StoreConfig::default()
-            })?;
-            let mut blind_backend =
-                CoreRpcSimBackend::from_loaded_pack(loaded.clone(), blind_store, blind_cfg)?;
-            let params = BlindLearnerParams {
-                regime,
-                total_days: blind_total_days,
-                ..BlindLearnerParams::default()
-            };
-            let outcome = run_blind_preview_learner(&mut blind_backend, seed, &params);
-            let blind_oracle = blind_backend.oracle_snapshot();
-            let blind_metrics = blind_backend.real_metrics()?;
-            let blind_tail = blind_backend.tail_metrics(false);
-            let blind_vocab = blind_backend.vocab_standalone_counts();
-            let deadlock = outcome.error_or_deadlock.map(|reason| {
-                let blocked = blind_oracle
-                    .all_lp_ids
-                    .iter()
-                    .filter(|id| !blind_oracle.introduced_lps.contains(id))
-                    .map(|id| id.0.clone())
-                    .collect();
-                DeadlockReproducerReport {
-                    schema: "kg-sim-deadlock-repro/v1",
-                    rubric_points: 0,
-                    seed,
-                    failed_at_secs: outcome.final_clock_secs,
-                    reason,
-                    reachable_lps: blind_oracle
-                        .introduced_lps
-                        .iter()
-                        .map(|id| id.0.clone())
-                        .collect(),
-                    blocked_lps: blocked,
-                    diagnoses: Vec::new(),
-                    minimal_commands: Vec::new(),
-                }
+                kind: CoreRpcRunKind::Privileged,
             });
-            blind_runs.push(build_core_run_report(
-                "blind_imperfect_learner",
+        }
+    }
+    for (mode_idx, &mode) in modes.iter().enumerate() {
+        for (seed_idx, &seed) in seeds.iter().enumerate() {
+            let slot_idx = mode_idx * seeds.len() + seed_idx;
+            let regime = regimes[seed_idx % regimes.len()];
+            tasks.push(CoreRpcSuiteTask {
+                slot_idx,
                 mode,
-                activity_mode,
                 seed,
-                Some(regime.as_str().to_string()),
-                outcome.completed && deadlock.is_none(),
-                outcome.final_clock_secs,
-                outcome.behavior.total_turns,
-                &blind_oracle.stage_snapshot,
-                blind_vocab,
-                blind_backend.corpus_snapshot_version(),
-                blind_backend.early_consolidation_serves(),
-                blind_backend.unexpected_idle_when_eligible(),
-                blind_backend.misconfigured_empty_corpus_hits(),
-                blind_tail,
-                blind_metrics,
-                Some(outcome.behavior.into()),
-                deadlock,
-            ));
+                kind: CoreRpcRunKind::Blind(regime),
+            });
+        }
+    }
+
+    let shared_loaded = Arc::new(loaded.clone());
+    let mut privileged_runs = Vec::with_capacity(total_pairs);
+    let mut blind_runs = Vec::with_capacity(total_pairs);
+
+    if jobs == 1 || tasks.len() <= 1 {
+        let mut priv_slots: Vec<Option<CoreRpcRunReport>> = vec![None; total_pairs];
+        let mut blind_slots: Vec<Option<CoreRpcRunReport>> = vec![None; total_pairs];
+        for task in tasks {
+            let report = run_single_core_rpc_task(
+                &shared_loaded,
+                activity_mode,
+                blind_total_days,
+                growth_holdback_per_batch,
+                total_pack_slots,
+                task,
+            )?;
+            match task.kind {
+                CoreRpcRunKind::Privileged => priv_slots[task.slot_idx] = Some(report),
+                CoreRpcRunKind::Blind(_) => blind_slots[task.slot_idx] = Some(report),
+            }
+        }
+        privileged_runs.extend(priv_slots.into_iter().flatten());
+        blind_runs.extend(blind_slots.into_iter().flatten());
+    } else {
+        let thread_count = jobs.min(tasks.len());
+        let priv_slots: Vec<Mutex<Option<Result<CoreRpcRunReport>>>> =
+            (0..total_pairs).map(|_| Mutex::new(None)).collect();
+        let blind_slots: Vec<Mutex<Option<Result<CoreRpcRunReport>>>> =
+            (0..total_pairs).map(|_| Mutex::new(None)).collect();
+        let next_task = AtomicUsize::new(0);
+
+        std::thread::scope(|scope| {
+            for _ in 0..thread_count {
+                scope.spawn(|| loop {
+                    let idx = next_task.fetch_add(1, Ordering::Relaxed);
+                    let Some(&task) = tasks.get(idx) else {
+                        break;
+                    };
+                    let res = run_single_core_rpc_task(
+                        &shared_loaded,
+                        activity_mode,
+                        blind_total_days,
+                        growth_holdback_per_batch,
+                        total_pack_slots,
+                        task,
+                    );
+                    let target = match task.kind {
+                        CoreRpcRunKind::Privileged => &priv_slots[task.slot_idx],
+                        CoreRpcRunKind::Blind(_) => &blind_slots[task.slot_idx],
+                    };
+                    if let Ok(mut guard) = target.lock() {
+                        *guard = Some(res);
+                    }
+                });
+            }
+        });
+
+        for slot in priv_slots {
+            let res = slot
+                .into_inner()
+                .map_err(|_| anyhow!("privileged worker slot lock poisoned"))?
+                .ok_or_else(|| anyhow!("missing privileged worker result"))?;
+            privileged_runs.push(res?);
+        }
+        for slot in blind_slots {
+            let res = slot
+                .into_inner()
+                .map_err(|_| anyhow!("blind worker slot lock poisoned"))?
+                .ok_or_else(|| anyhow!("missing blind worker result"))?;
+            blind_runs.push(res?);
         }
     }
 
