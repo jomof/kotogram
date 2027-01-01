@@ -357,11 +357,14 @@ impl ProfilePedagogy {
         server_timestamp_ms: i64,
         served_seq: u64,
         helped_retry: bool,
+        record_intro_ts: bool,
     ) {
         self.introduced_lps.insert(turn.target_lp.clone());
-        self.first_introduced_ms_by_lp
-            .entry(turn.target_lp.clone())
-            .or_insert(server_timestamp_ms);
+        if record_intro_ts {
+            self.first_introduced_ms_by_lp
+                .entry(turn.target_lp.clone())
+                .or_insert(server_timestamp_ms);
+        }
         self.last_graded_tick_by_lp
             .insert(turn.target_lp.clone(), tick);
         if turn.error_lps.contains(&turn.target_lp) {
@@ -401,15 +404,18 @@ impl ProfilePedagogy {
         turn: &ActivePedagogyTurn,
         tick: ScheduleClockTick,
         server_timestamp_ms: i64,
+        record_intro_ts: bool,
     ) {
         if turn.in_teach_card {
             // Learner abandoned before entering practice; keep LP eligible for full Teach.
             return;
         }
         self.introduced_lps.insert(turn.target_lp.clone());
-        self.first_introduced_ms_by_lp
-            .entry(turn.target_lp.clone())
-            .or_insert(server_timestamp_ms);
+        if record_intro_ts {
+            self.first_introduced_ms_by_lp
+                .entry(turn.target_lp.clone())
+                .or_insert(server_timestamp_ms);
+        }
         self.last_graded_tick_by_lp
             .insert(turn.target_lp.clone(), tick);
         self.record_failure(&turn.target_lp);
@@ -424,14 +430,17 @@ impl ProfilePedagogy {
         tick: ScheduleClockTick,
         server_timestamp_ms: i64,
         served_seq: u64,
+        record_intro_ts: bool,
     ) {
         if turn.in_teach_card {
             return;
         }
         self.introduced_lps.insert(turn.target_lp.clone());
-        self.first_introduced_ms_by_lp
-            .entry(turn.target_lp.clone())
-            .or_insert(server_timestamp_ms);
+        if record_intro_ts {
+            self.first_introduced_ms_by_lp
+                .entry(turn.target_lp.clone())
+                .or_insert(server_timestamp_ms);
+        }
         self.last_graded_tick_by_lp
             .insert(turn.target_lp.clone(), tick);
         let state = self.lapse_state.entry(turn.target_lp.clone()).or_default();
@@ -2182,6 +2191,13 @@ impl CoreSessionEngine {
         }
     }
 
+    fn is_placement_seeded_on_production(snap: &CachedReplaySnapshot, lp_id: &str) -> bool {
+        snap.placement
+            .placed_items
+            .get(lp_id)
+            .is_some_and(|p| p.track_p_seeded)
+    }
+
     fn record_in_scope_intro_ts(&self, snap: &mut CachedReplaySnapshot, lp_id: &str, ts_ms: i64) {
         let Some(&idx) = self.derived_indices.edition_lp_index.get(lp_id) else {
             return;
@@ -2700,6 +2716,9 @@ impl CoreSessionEngine {
                                 }
                             }
                         }
+                        let had_vocab_first_seen = decoded_graded.as_ref().is_some_and(|rec| {
+                            snap.replayed_dual.vocab_first_seen_ms.contains_key(&rec.lp_id)
+                        });
                         let vocab_rating = replay_vocab_into_dual_ingestor_with_meta(
                             std::slice::from_ref(ev),
                             &self.scheduler,
@@ -2722,7 +2741,11 @@ impl CoreSessionEngine {
                                     }
                                 }
                             }
-                            if let Some(&ts) =
+                            if snap.placement.placed_items.contains_key(&rec.lp_id) {
+                                if !had_vocab_first_seen {
+                                    snap.replayed_dual.vocab_first_seen_ms.remove(&rec.lp_id);
+                                }
+                            } else if let Some(&ts) =
                                 snap.replayed_dual.vocab_first_seen_ms.get(&rec.lp_id)
                             {
                                 self.record_in_scope_intro_ts(snap, &rec.lp_id, ts);
@@ -2900,6 +2923,7 @@ impl CoreSessionEngine {
                                                 tier: entry.tier,
                                                 domain: entry.domain,
                                                 band_rank: entry.band_rank,
+                                                track_p_seeded: entry.track_p_eligible,
                                                 verified: entry.tier
                                                     == PlacementEvidenceKind::PlacementDirectPass
                                                     || entry.tier
@@ -3212,20 +3236,25 @@ impl CoreSessionEngine {
                         if let Some(ref turn) = ped_turn
                             && turn.srs_update_eligible
                         {
+                            let record_intro =
+                                !Self::is_placement_seeded_on_production(snap, &turn.target_lp);
                             snap.pedagogy.record_completed(
                                 turn,
                                 tick,
                                 ev.server_timestamp_ms,
                                 snap.pedagogy_served_seq,
                                 helped_retry,
+                                record_intro,
                             );
                             self.mark_known_lp(snap, &turn.target_lp, ev.server_timestamp_ms);
                             self.sync_level_input_for_lp(snap, &turn.target_lp);
-                            self.record_in_scope_intro_ts(
-                                snap,
-                                &turn.target_lp,
-                                ev.server_timestamp_ms,
-                            );
+                            if record_intro {
+                                self.record_in_scope_intro_ts(
+                                    snap,
+                                    &turn.target_lp,
+                                    ev.server_timestamp_ms,
+                                );
+                            }
                             ped_introduced_changed = true;
                         }
                         let (
@@ -3467,24 +3496,33 @@ impl CoreSessionEngine {
                             ped_error_lps.extend(turn.error_lps.iter().cloned());
                         }
                         if turn.srs_update_eligible {
+                            let record_intro =
+                                !Self::is_placement_seeded_on_production(snap, &turn.target_lp);
                             if turn.moved_on {
                                 snap.pedagogy.record_moved_on(
                                     &turn,
                                     tick,
                                     ev.server_timestamp_ms,
                                     snap.pedagogy_served_seq,
+                                    record_intro,
                                 );
                             } else {
-                                snap.pedagogy
-                                    .record_given_up(&turn, tick, ev.server_timestamp_ms);
+                                snap.pedagogy.record_given_up(
+                                    &turn,
+                                    tick,
+                                    ev.server_timestamp_ms,
+                                    record_intro,
+                                );
                             }
                             self.mark_known_lp(snap, &turn.target_lp, ev.server_timestamp_ms);
                             self.sync_level_input_for_lp(snap, &turn.target_lp);
-                            self.record_in_scope_intro_ts(
-                                snap,
-                                &turn.target_lp,
-                                ev.server_timestamp_ms,
-                            );
+                            if record_intro {
+                                self.record_in_scope_intro_ts(
+                                    snap,
+                                    &turn.target_lp,
+                                    ev.server_timestamp_ms,
+                                );
+                            }
                             ped_introduced_changed = !turn.in_teach_card;
                         }
                     }
@@ -4499,9 +4537,16 @@ impl CoreSessionEngine {
                         ) {
                             // Safety guard #2 (`Policy D-guarded`): shield `prod_lapse_ewma`,
                             // `prod_review_count`, and `prod_interday_probe_count` from implicit passes.
-                            out.prod_first_seen_ms
-                                .entry(rec.lp_id.clone())
-                                .or_insert(ev.server_timestamp_ms);
+                            if !snap
+                                .placement
+                                .placed_items
+                                .get(&rec.lp_id)
+                                .is_some_and(|p| p.track_p_seeded)
+                            {
+                                out.prod_first_seen_ms
+                                    .entry(rec.lp_id.clone())
+                                    .or_insert(ev.server_timestamp_ms);
+                            }
                             out.last_prod_tick_by_lp
                                 .entry(rec.lp_id.clone())
                                 .and_modify(|prev| {
@@ -4589,9 +4634,16 @@ impl CoreSessionEngine {
                                 out.last_unaided_correct_tick_by_lp
                                     .insert(rec.lp_id.clone(), tick);
                             }
-                            out.prod_first_seen_ms
-                                .entry(rec.lp_id.clone())
-                                .or_insert(ev.server_timestamp_ms);
+                            if !snap
+                                .placement
+                                .placed_items
+                                .get(&rec.lp_id)
+                                .is_some_and(|p| p.track_p_seeded)
+                            {
+                                out.prod_first_seen_ms
+                                    .entry(rec.lp_id.clone())
+                                    .or_insert(ev.server_timestamp_ms);
+                            }
                             out.last_prod_tick_by_lp
                                 .entry(rec.lp_id.clone())
                                 .and_modify(|prev| {
@@ -4697,7 +4749,9 @@ impl CoreSessionEngine {
         for lp_id in updated_lps {
             self.mark_known_lp(snap, lp_id, ev.server_timestamp_ms);
             self.sync_level_input_for_lp(snap, lp_id);
-            self.record_in_scope_intro_ts(snap, lp_id, ev.server_timestamp_ms);
+            if !Self::is_placement_seeded_on_production(snap, lp_id) {
+                self.record_in_scope_intro_ts(snap, lp_id, ev.server_timestamp_ms);
+            }
         }
         for (domain, band_rank) in trigger_rechecks {
             let candidates: Vec<NeighborRecheckCandidate> = snap
@@ -7520,6 +7574,17 @@ impl CoreSessionEngine {
                 self.level_after_events(snap, session_id, &out_events, server_timestamp_ms);
             let pack_meta = self.pack_meta.get(&active.prompt_id);
             let accepted_done = clean_pass || off_target_inconclusive;
+            let final_feedback_code = if accepted_done {
+                "ATTEMPT_COMPLETED"
+            } else if feedback_code == "ATTEMPT_COMPLETED" {
+                if had_error || has_err_ev {
+                    "ATTEMPT_FAILED"
+                } else {
+                    "ATTEMPT_NOT_ONE_SHOT"
+                }
+            } else {
+                feedback_code
+            };
             let mut v = json!({
                 "session_id": session_id,
                 "session_rev": next_session_rev,
@@ -7530,10 +7595,9 @@ impl CoreSessionEngine {
                 "accepted": accepted_done,
                 "completed": true,
                 "status": "completed",
-                "feedback_code": if accepted_done { "ATTEMPT_COMPLETED" } else { feedback_code },
+                "feedback_code": final_feedback_code,
                 "placed_fragments": lv.placed_fragments,
                 "collapsed_partial": lv.collapsed_partial,
-                "completed_sentence": lv.completed_sentence.unwrap_or_else(|| active.session.render_partial_display()),
                 "more_needed": false,
                 "one_shot_complete": clean_pass,
                 "score_delta": 0,
@@ -7546,6 +7610,18 @@ impl CoreSessionEngine {
                 "symbolic_fixture": is_symbolic,
                 "rubric_points": 0,
             });
+            if accepted_done
+                && let Some(completed_sentence) = lv
+                    .completed_sentence
+                    .or_else(|| {
+                        let partial = active.session.render_partial_display();
+                        (!partial.trim().is_empty()).then_some(partial)
+                    })
+                    .filter(|s| !s.trim().is_empty())
+                && let Some(map) = v.as_object_mut()
+            {
+                map.insert("completed_sentence".to_owned(), json!(completed_sentence));
+            }
             Self::attach_level_transition_fields(
                 &mut v,
                 &before_level,
@@ -7558,6 +7634,9 @@ impl CoreSessionEngine {
             if let Some(meta) = pack_meta
                 && let Some(map) = v.as_object_mut()
             {
+                if !accepted_done {
+                    map.insert("accepted_answer".to_owned(), json!(meta.answer));
+                }
                 if !meta.slot_ruby.is_empty() {
                     map.insert(
                         "placed_fragments_ruby".to_owned(),

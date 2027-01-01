@@ -767,9 +767,14 @@ impl PlacementTrackState {
     }
 
     fn maybe_enter_spot_check(&mut self) {
-        if self.any_pass && self.lo >= self.len / 5 && self.turns < self.budget && self.spot_idx < 2
+        if self.any_pass
+            && self.len > 0
+            && self.lo >= self.len / 5
+            && self.turns < self.budget
+            && self.spot_idx < 2
         {
             self.phase = PlacementPhase::SpotCheck;
+            self.consec_misses = 0;
         } else {
             self.phase = PlacementPhase::Done;
         }
@@ -963,6 +968,10 @@ impl PlacementRunState {
             PLACEMENT_VOCAB_MAX_TURNS.min(remaining)
         } else if self.grammar.passes == 0 {
             1.min(remaining)
+        } else if self.grammar.passes < 2 {
+            // When grammar earned zero stratum credit (`grammar_stratum == 0`), keep
+            // vocab bounded to its normal track budget without starving probes.
+            PLACEMENT_VOCAB_MAX_TURNS.min(remaining)
         } else {
             remaining
         };
@@ -1400,7 +1409,9 @@ impl PlacementRunState {
                 }
             }
         }
-        if self.vocab.passes >= 2 {
+        if (curriculum.grammar_order.is_empty() || self.grammar.passes >= 2)
+            && self.vocab.passes >= 2
+        {
             let v_safe = ((self.vocab.settled_lo() as f64) * PLACEMENT_STRATUM_SAFETY_FACTOR)
                 .floor() as usize;
             for &lp_idx in curriculum.vocab_order.iter().take(v_safe + 1) {
@@ -1459,6 +1470,7 @@ pub(crate) struct PlacedItemMeta {
     pub tier: PlacementEvidenceKind,
     pub domain: PlacementDomain,
     pub band_rank: u8,
+    pub track_p_seeded: bool,
     pub verified: bool,
     pub demoted: bool,
 }
@@ -1758,5 +1770,190 @@ mod tests {
         val.as_object_mut().unwrap().remove("pending_redraw_pos");
         let decoded: PlacementTrackState = serde_json::from_value(val).unwrap();
         assert_eq!(decoded.pending_redraw_pos, None);
+    }
+
+    #[test]
+    fn spot_check_resets_consec_misses_on_entry_and_terminates_on_spot_check_miss() {
+        let (curriculum, vocab) = build_abstain_test_curriculum(100, 1);
+        let mut run = PlacementRunState::new("plc_spot_reset".to_owned(), 3, 100, 0);
+
+        // Pass pos=8, pos=24, pos=56 (lo=56 >= 100/5=20), then miss pos=99 and pos=77 (consec_misses=2).
+        for (expected_pos, outcome) in [
+            (8, PlacementEvidenceKind::PlacementDirectPass),
+            (24, PlacementEvidenceKind::PlacementDirectPass),
+            (56, PlacementEvidenceKind::PlacementDirectPass),
+            (99, PlacementEvidenceKind::PlacementDirectMiss),
+            (77, PlacementEvidenceKind::PlacementDirectMiss),
+        ] {
+            let deal = run.next_probe_spec(&curriculum, &vocab).unwrap();
+            assert_eq!(deal.pos, expected_pos);
+            record_turn(&mut run, &curriculum, &deal, outcome);
+        }
+
+        // Entering SpotCheck after 2 consecutive misses must reset `consec_misses` to 0
+        // and deal actual SpotCheck probes instead of exiting with 0 probes.
+        assert_eq!(run.grammar.phase, PlacementPhase::SpotCheck);
+        assert_eq!(run.grammar.consec_misses, 0);
+
+        let sc1 = run.next_probe_spec(&curriculum, &vocab).unwrap();
+        assert!(sc1.is_spot_check, "first spot check probe must be dealt");
+        record_turn(
+            &mut run,
+            &curriculum,
+            &sc1,
+            PlacementEvidenceKind::PlacementDirectPass,
+        );
+        assert_eq!(run.grammar.spot_idx, 1);
+
+        let sc2 = run.next_probe_spec(&curriculum, &vocab).unwrap();
+        assert!(sc2.is_spot_check, "second spot check probe must be dealt");
+        // Missing a SpotCheck probe clamps `lo` and terminates the track cleanly.
+        record_turn(
+            &mut run,
+            &curriculum,
+            &sc2,
+            PlacementEvidenceKind::PlacementDirectMiss,
+        );
+        assert_eq!(run.grammar.phase, PlacementPhase::Done);
+        assert!(run.grammar.settled_lo() <= sc2.pos);
+    }
+
+    #[test]
+    fn grammar_stratum_zero_bounds_vocab_without_starving_probes_or_inflating_standalone_stratum() {
+        use kg_contracts::{LpKind, VocabItemId, VocabQuizKind};
+        use kg_core::VocabItemSpec;
+
+        let mut prompts = Vec::new();
+        let mut pack_inputs = Vec::new();
+        let mut vocab_specs = Vec::new();
+
+        for i in 0..80 {
+            let lp_str = format!("lp:gram.g_{i:02}");
+            let lp_id = LpId::new(&lp_str).unwrap();
+            let pid_str = format!("st:g_{i:02}/probe");
+            let pid = PromptId::new(&pid_str).unwrap();
+            prompts.push(PromptSpec {
+                prompt_id: pid,
+                fixture_kind: FixtureKind::SymbolicFixture,
+                rubric_points_eligible: false,
+                band: JlptBand::N5,
+                anchor_lp: lp_id.clone(),
+                prompt_token: format!("PG_{i:02}"),
+                required_register: None,
+                slots: vec![SlotSpec {
+                    slot_id: format!("SG_{i:02}"),
+                    label: "slot".to_owned(),
+                    hint_cues: Vec::new(),
+                    variants: vec![SlotVariant {
+                        accepted_token: format!("あ_{i}"),
+                        display_token: format!("あ_{i}"),
+                        register: None,
+                        probed_lps: vec![lp_id.clone()],
+                    }],
+                }],
+            });
+            pack_inputs.push(PlacementPromptInput {
+                prompt_id: pid_str,
+                target_lp: lp_str,
+                domain: Some("grammar".to_owned()),
+                band: Some(JlptBand::N5),
+                role: Some("probe".to_owned()),
+                is_holdout: false,
+                pack_order_idx: i,
+                prereq_any_of: Vec::new(),
+                prereq_lps: Vec::new(),
+                support_lps: Vec::new(),
+            });
+        }
+
+        for j in 0..80 {
+            let lp_str = format!("lp:lex.v_{j:02}");
+            let lp_id = LpId::new(&lp_str).unwrap();
+            vocab_specs.push(VocabItemSpec {
+                vocab_item_id: VocabItemId::new(format!("vocab:v_{j:02}")).unwrap(),
+                lp_id,
+                lp_kind: LpKind::LexemeSense,
+                fixture_kind: FixtureKind::SymbolicFixture,
+                rubric_points_eligible: false,
+                band: if j < 40 { JlptBand::N5 } else { JlptBand::N3 },
+                quiz_kind: VocabQuizKind::MeaningToSurface,
+                prompt_token: format!("PV_{j:02}"),
+                required_register: None,
+                accepted_surfaces: vec![format!("か_{j}")],
+                canonical_display: format!("か_{j}"),
+                canonical_reading: Some(format!("か_{j}")),
+                accepted_readings: vec![format!("か_{j}")],
+                hint_cues: Vec::new(),
+                confusables: Vec::new(),
+                is_holdout: false,
+                is_tail: false,
+                is_root: j == 0,
+            });
+        }
+
+        let catalog = PromptCatalog { prompts };
+        let vocab_catalog = VocabCatalog { items: vocab_specs };
+        let curriculum = PlacementCurriculum::build(&catalog, &vocab_catalog, &pack_inputs);
+        let mut run = PlacementRunState::new("plc_g0_stratum".to_owned(), 9, 80, 80);
+
+        // Pass 1st grammar probe (`pos=8`), then miss next 2 (`passes=1 < 2`, so grammar_stratum==0).
+        let g1 = run.next_probe_spec(&curriculum, &vocab_catalog).unwrap();
+        assert_eq!(g1.track, PlacementTrack::Grammar);
+        record_turn(
+            &mut run,
+            &curriculum,
+            &g1,
+            PlacementEvidenceKind::PlacementDirectPass,
+        );
+        for _ in 0..2 {
+            let g_miss = run.next_probe_spec(&curriculum, &vocab_catalog).unwrap();
+            assert_eq!(g_miss.track, PlacementTrack::Grammar);
+            record_turn(
+                &mut run,
+                &curriculum,
+                &g_miss,
+                PlacementEvidenceKind::PlacementDirectMiss,
+            );
+        }
+        assert_eq!(run.grammar.passes, 1);
+
+        // Vocab must NOT be starved to 1 turn; it keeps its track budget (8) and probes vocab.
+        let v1 = run.next_probe_spec(&curriculum, &vocab_catalog).unwrap();
+        assert_eq!(v1.track, PlacementTrack::Vocab);
+        assert_eq!(run.vocab.budget, PLACEMENT_VOCAB_MAX_TURNS);
+
+        // Pass 4 vocab probes (`pos=8, 24, 56, 79`), triggering SpotCheck on vocab too.
+        let mut cur = v1;
+        let mut vocab_turns = 0usize;
+        while run.track == PlacementTrack::Vocab && !run.is_finished() {
+            vocab_turns += 1;
+            let outcome = if cur.is_spot_check || cur.pos < 60 {
+                PlacementEvidenceKind::PlacementVocabPass
+            } else {
+                PlacementEvidenceKind::PlacementDirectMiss
+            };
+            record_turn(&mut run, &curriculum, &cur, outcome);
+            let Some(next) = run.next_probe_spec(&curriculum, &vocab_catalog) else {
+                break;
+            };
+            cur = next;
+        }
+        assert!(
+            vocab_turns >= 4,
+            "expected vocab probes not to be starved, ran {vocab_turns}"
+        );
+
+        // When grammar earned 0 stratum credit (`grammar.passes < 2`), unconfirmed standalone
+        // vocab must NOT receive bulk PlacementStratumCredit (`items` stays bounded to direct passes).
+        let payload = run.build_completed_payload(&curriculum, "converged");
+        let stratum_count = payload
+            .items
+            .iter()
+            .filter(|e| e.tier == PlacementEvidenceKind::PlacementStratumCredit)
+            .count();
+        assert_eq!(
+            stratum_count, 0,
+            "grammar_stratum==0 must not grant bulk standalone vocab stratum credit: {payload:#?}"
+        );
     }
 }
