@@ -717,16 +717,17 @@ pub struct VocabCadenceMeta {
     pub confusable: VocabConfusableGuard,
 }
 
-/// Returns `true` when `guard` violates the fragile-confusable 48 h spacing window (§4.3 #3).
-pub fn is_blocked_by_confusable_spacing(
+/// Returns the earliest [`ClockTick`] when `guard`'s fragile-confusable 48 h spacing window
+/// expires across all blocking siblings (§4.3 #3), or `None` if no sibling blocks `guard`.
+pub fn confusable_spacing_until(
     config: &InterleaveConfig,
     guard: &VocabConfusableGuard,
     sibling_states: &BTreeMap<String, ConfusableSiblingState>,
-    now: ClockTick,
-) -> bool {
+) -> Option<ClockTick> {
     if config.confusable_spacing_secs <= 0 || guard.sibling_lp_ids.is_empty() {
-        return false;
+        return None;
     }
+    let mut max_until: Option<ClockTick> = None;
     for sib_id in &guard.sibling_lp_ids {
         let Some(st) = sibling_states.get(sib_id) else {
             continue;
@@ -739,12 +740,22 @@ pub fn is_blocked_by_confusable_spacing(
         }
         if matches!(st.status, ConfusableStatus::New | ConfusableStatus::Lapsed)
             && let Some(last) = st.last_seen_at
-            && now.elapsed_secs_since(last) < config.confusable_spacing_secs
         {
-            return true;
+            let until = last.add_secs(config.confusable_spacing_secs);
+            max_until = Some(max_until.map_or(until, |cur| cur.max(until)));
         }
     }
-    false
+    max_until
+}
+
+/// Returns `true` when `guard` violates the fragile-confusable 48 h spacing window (§4.3 #3).
+pub fn is_blocked_by_confusable_spacing(
+    config: &InterleaveConfig,
+    guard: &VocabConfusableGuard,
+    sibling_states: &BTreeMap<String, ConfusableSiblingState>,
+    now: ClockTick,
+) -> bool {
+    confusable_spacing_until(config, guard, sibling_states).is_some_and(|until| now < until)
 }
 
 /// Input snapshot for deterministic automatic vocab interleaving (§4.1–§4.4).
@@ -759,6 +770,9 @@ pub struct InterleaveVocabInput<'a> {
     pub last_deal_was_vocab: bool,
     /// True when at least one contextual sentence prompt is available to deal instead.
     pub sentence_content_available: bool,
+    /// True when available contextual sentences have active work (`DueReview` / `IntroduceNew`),
+    /// rather than only `EarlyConsolidation` fallback.
+    pub sentence_has_active_work: bool,
     /// When `true` and contextual sentences are available, `EarlyConsolidation` defers back
     /// to contextual sentences so only genuinely due or newly eligible Track L LPs interleave.
     pub defer_early_consolidation_to_sentences: bool,
@@ -866,7 +880,8 @@ fn select_interleaved_vocab_action_with_tail_cursor_inner<S: Scheduler + ?Sized>
     selector_config.validate()?;
     interleave_config.validate()?;
 
-    if input.sentence_content_available
+    let active_sentences = input.sentence_content_available && input.sentence_has_active_work;
+    if active_sentences
         && (input.last_deal_was_vocab
             || input.sentences_since_last_vocab < interleave_config.min_sentences_between_vocab)
     {
@@ -889,7 +904,8 @@ fn select_interleaved_vocab_action_with_tail_cursor_inner<S: Scheduler + ?Sized>
         let Some(meta) = input.cadence_by_lp.get(lp_id) else {
             return true;
         };
-        if let Some(last_turn) = meta.last_standalone_turn
+        if active_sentences
+            && let Some(last_turn) = meta.last_standalone_turn
             && input.total_turns_in_session.saturating_sub(last_turn)
                 < interleave_config.min_intervening_turns_same_lp
         {

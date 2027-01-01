@@ -438,6 +438,7 @@ fn select_interleaved_vocab_enforces_cadence_turns_confusable_suppression_and_cu
             total_turns_in_session: 0,
             last_deal_was_vocab: false,
             sentence_content_available: true,
+            sentence_has_active_work: true,
             defer_early_consolidation_to_sentences: true,
             cadence_by_lp: &empty_cadence,
             sibling_states: &empty_sibs,
@@ -468,6 +469,7 @@ fn select_interleaved_vocab_enforces_cadence_turns_confusable_suppression_and_cu
             total_turns_in_session: 3,
             last_deal_was_vocab: true,
             sentence_content_available: true,
+            sentence_has_active_work: true,
             defer_early_consolidation_to_sentences: true,
             cadence_by_lp: &empty_cadence,
             sibling_states: &empty_sibs,
@@ -507,6 +509,7 @@ fn select_interleaved_vocab_enforces_cadence_turns_confusable_suppression_and_cu
             total_turns_in_session: 3, // only 1 intervening turn (turn 3)
             last_deal_was_vocab: false,
             sentence_content_available: true,
+            sentence_has_active_work: true,
             defer_early_consolidation_to_sentences: true,
             cadence_by_lp: &cadence_turns,
             sibling_states: &empty_sibs,
@@ -537,6 +540,7 @@ fn select_interleaved_vocab_enforces_cadence_turns_confusable_suppression_and_cu
             total_turns_in_session: 4, // 2 intervening turns (3 and 4)
             last_deal_was_vocab: false,
             sentence_content_available: true,
+            sentence_has_active_work: true,
             defer_early_consolidation_to_sentences: true,
             cadence_by_lp: &cadence_turns,
             sibling_states: &empty_sibs,
@@ -577,6 +581,7 @@ fn select_interleaved_vocab_enforces_cadence_turns_confusable_suppression_and_cu
             total_turns_in_session: 4,
             last_deal_was_vocab: false,
             sentence_content_available: true,
+            sentence_has_active_work: true,
             defer_early_consolidation_to_sentences: true,
             cadence_by_lp: &empty_cadence,
             sibling_states: &empty_sibs,
@@ -651,6 +656,7 @@ fn select_interleaved_vocab_enforces_cadence_turns_confusable_suppression_and_cu
             total_turns_in_session: 1,
             last_deal_was_vocab: false,
             sentence_content_available: true,
+            sentence_has_active_work: true,
             defer_early_consolidation_to_sentences: true,
             cadence_by_lp: &cadence_conf,
             sibling_states: &sib_states,
@@ -680,6 +686,7 @@ fn select_interleaved_vocab_enforces_cadence_turns_confusable_suppression_and_cu
             total_turns_in_session: 1,
             last_deal_was_vocab: false,
             sentence_content_available: true,
+            sentence_has_active_work: true,
             defer_early_consolidation_to_sentences: true,
             cadence_by_lp: &cadence_conf,
             sibling_states: &sib_states,
@@ -725,6 +732,7 @@ fn select_interleaved_vocab_enforces_cadence_turns_confusable_suppression_and_cu
             total_turns_in_session: 5,
             last_deal_was_vocab: false,
             sentence_content_available: true,
+            sentence_has_active_work: true,
             defer_early_consolidation_to_sentences: true,
             cadence_by_lp: &empty_cadence,
             sibling_states: &empty_sibs,
@@ -737,4 +745,167 @@ fn select_interleaved_vocab_enforces_cadence_turns_confusable_suppression_and_cu
         Some(InterleaveSkipReason::EarlyConsolidationDeferred)
     );
     assert_eq!(debt_blocked.selection.as_ref().unwrap().damping.new_cap, 0);
+}
+
+#[test]
+fn early_consolidation_sentences_never_starve_due_vocab_or_bypass_confusable_guard() {
+    use std::collections::{BTreeMap, BTreeSet};
+
+    use kg_schedule::{
+        ConfusableSiblingState, ConfusableStatus, DEFAULT_CONFUSABLE_SPACING_SECS,
+        DEFAULT_T_MIN_SAME_DAY_SECS, InterleaveConfig, InterleaveSkipReason, InterleaveVocabInput,
+        VocabCadenceMeta, VocabConfusableGuard, confusable_spacing_until,
+        select_interleaved_vocab_action,
+    };
+
+    let fsrs = Fsrs7::new(DEFAULT_DESIRED_RETENTION).unwrap();
+    let scfg = SelectorConfig::default();
+    let icfg = InterleaveConfig::default();
+    let mut dual = DualTrackIngestor::new();
+    let t0 = ClockTick::from_secs(1_700_000_000);
+    let lp_due = "sym.lp.v.n5.due";
+    let lp_sib = "sym.lp.v.n5.sib";
+
+    dual.ingest_vocab(
+        &fsrs,
+        &VocabEvidenceEvent {
+            opportunity_id: "v_due_0".to_string(),
+            lp_id: lp_due.to_string(),
+            kind: VocabEvidenceKind::VocabStandaloneRecall,
+            tick: t0,
+        },
+    )
+    .unwrap();
+    let rec = dual.standalone_record(lp_due).unwrap();
+    let now_due = rec.raw_due_at.add_secs(600);
+    let active = [ActiveLp {
+        lp_id: lp_due.to_string(),
+        state: rec.state,
+        last_review_at: rec.last_review_at,
+        raw_due_at: rec.raw_due_at,
+        next_eligible_at: rec.next_eligible_at,
+        utility: 1.0,
+    }];
+    let budget_capped = DebtBudget {
+        projected_7d_debt_min: 1.0,
+        daily_budget_min: 15.0,
+        recent_lapse_rate: 0.05,
+        new_base_override: Some(0),
+    };
+    let cursor = TailFairnessCursor::new();
+
+    // 1. When sentences only have EarlyConsolidation (`sentence_has_active_work = false`),
+    //    due vocab must still be dealt even with `last_deal_was_vocab = true` and `< 2`
+    //    intervening session turns (once `t_min_same_day_secs` has elapsed).
+    let mut cadence_due = BTreeMap::new();
+    cadence_due.insert(
+        lp_due.to_string(),
+        VocabCadenceMeta {
+            last_standalone_turn: Some(5),
+            last_touched_at: Some(
+                now_due.add_secs(-(DEFAULT_T_MIN_SAME_DAY_SECS + 10)),
+            ),
+            confusable: VocabConfusableGuard::default(),
+        },
+    );
+    let due_decision = select_interleaved_vocab_action(
+        &fsrs,
+        &scfg,
+        &icfg,
+        &dual,
+        &InterleaveVocabInput {
+            selection: VocabSelectionInput {
+                now: now_due,
+                approved_vocab_count: 1,
+                active_vocab_lps: &active,
+                eligible_new_vocab_lps: &[],
+                combined_debt_budget: budget_capped,
+                combined_new_introduced_today: 0,
+                suppress_recent_production: true,
+                contextual_tail_cursor: cursor,
+            },
+            sentences_since_last_vocab: 0,
+            total_turns_in_session: 5,
+            last_deal_was_vocab: true,
+            sentence_content_available: true,
+            sentence_has_active_work: false,
+            defer_early_consolidation_to_sentences: true,
+            cadence_by_lp: &cadence_due,
+            sibling_states: &BTreeMap::new(),
+        },
+    )
+    .unwrap();
+    assert!(due_decision.deal_vocab);
+    assert_eq!(
+        due_decision.selection.as_ref().unwrap().action,
+        ScheduledAction::DueReview {
+            lp_id: lp_due.to_string(),
+            backlog_recovery: false,
+            stop_cue: false,
+        }
+    );
+
+    // 2. When the only due vocab is blocked by 48h confusable spacing and sentences exist
+    //    (`sentence_content_available = true`, even if `sentence_has_active_work = false`),
+    //    `confusable_spacing_until` reports the exact unblock tick and interleaving returns
+    //    `NoEligibleVocab` instead of bypassing confusable spacing.
+    let sib_seen = now_due.add_secs(-3600);
+    let guard = VocabConfusableGuard {
+        sibling_lp_ids: BTreeSet::from([lp_sib.to_string()]),
+        is_contrast_disambiguation: false,
+        self_delayed_recalls: 0,
+    };
+    let mut sib_states = BTreeMap::new();
+    sib_states.insert(
+        lp_sib.to_string(),
+        ConfusableSiblingState {
+            status: ConfusableStatus::Lapsed,
+            last_seen_at: Some(sib_seen),
+            delayed_unaided_correct: 0,
+        },
+    );
+    assert_eq!(
+        confusable_spacing_until(&icfg, &guard, &sib_states),
+        Some(sib_seen.add_secs(DEFAULT_CONFUSABLE_SPACING_SECS))
+    );
+
+    let mut cadence_conf = BTreeMap::new();
+    cadence_conf.insert(
+        lp_due.to_string(),
+        VocabCadenceMeta {
+            last_standalone_turn: None,
+            last_touched_at: Some(t0),
+            confusable: guard,
+        },
+    );
+    let blocked = select_interleaved_vocab_action(
+        &fsrs,
+        &scfg,
+        &icfg,
+        &dual,
+        &InterleaveVocabInput {
+            selection: VocabSelectionInput {
+                now: now_due,
+                approved_vocab_count: 1,
+                active_vocab_lps: &active,
+                eligible_new_vocab_lps: &[],
+                combined_debt_budget: budget_capped,
+                combined_new_introduced_today: 0,
+                suppress_recent_production: true,
+                contextual_tail_cursor: cursor,
+            },
+            sentences_since_last_vocab: 2,
+            total_turns_in_session: 5,
+            last_deal_was_vocab: false,
+            sentence_content_available: true,
+            sentence_has_active_work: false,
+            defer_early_consolidation_to_sentences: true,
+            cadence_by_lp: &cadence_conf,
+            sibling_states: &sib_states,
+        },
+    )
+    .unwrap();
+    assert!(!blocked.deal_vocab);
+    assert_eq!(blocked.skip_reason, Some(InterleaveSkipReason::NoEligibleVocab));
+    assert!(blocked.blocked_by_confusable.contains(lp_due));
 }

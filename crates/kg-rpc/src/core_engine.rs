@@ -33,8 +33,8 @@ use kg_schedule::{
     NeighborRecheckCandidate, PLACEMENT_INCIDENTAL_VERIFY_MIN_AGE_SECS, PlacementEvidenceKind,
     Rating, ScheduledAction, Scheduler, SelectorConfig, StabilitySnapshot, TailFairnessCursor,
     VocabCadenceMeta, VocabConfusableGuard, VocabSelectionInput, build_placed_lp_record,
-    compute_level_breakdown, is_blocked_by_confusable_spacing, project_7d_debt_minutes_iter,
-    select_action_with_tie_ranks, select_interleaved_vocab_action_with_tail_cursor_and_tie_ranks,
+    compute_level_breakdown, confusable_spacing_until, is_blocked_by_confusable_spacing,
+    project_7d_debt_minutes_iter, select_action_with_tie_ranks, select_interleaved_vocab_action_with_tail_cursor_and_tie_ranks,
     select_neighbor_rechecks, select_vocab_action_with_tail_cursor_and_tie_ranks,
 };
 use kg_store::{
@@ -1253,6 +1253,7 @@ struct DerivedEngineIndices {
     prompt_idx_by_id: HashMap<String, usize>,
     pack_prompts_by_idx: Vec<Option<PackPromptIndexMeta>>,
     vocab_symmetric_confusables: BTreeMap<String, BTreeSet<String>>,
+    vocab_contrast_disambiguation_lps: HashSet<String>,
     in_scope_lps: HashSet<String>,
     initial_eligible_pack_prompt_count: usize,
     initial_eligible_by_anchor_no_prereq: Vec<bool>,
@@ -1367,6 +1368,7 @@ fn build_derived_engine_indices(
 
     let eligible_vocab = vocab_catalog.eligible_items();
     let mut vocab_symmetric_confusables: BTreeMap<String, BTreeSet<String>> = BTreeMap::new();
+    let mut vocab_contrast_disambiguation_lps: HashSet<String> = HashSet::new();
     let mut in_scope_lps: HashSet<String> =
         HashSet::with_capacity(catalog_anchors.len() + eligible_vocab.len());
     for anchor in catalog_anchors {
@@ -1375,6 +1377,9 @@ fn build_derived_engine_indices(
     for spec in &eligible_vocab {
         let a = spec.lp_id.as_str();
         in_scope_lps.insert(a.to_owned());
+        if spec.quiz_kind == VocabQuizKind::ConfusableDisambiguation {
+            vocab_contrast_disambiguation_lps.insert(a.to_owned());
+        }
         for conf in &spec.confusables {
             let b = conf.sibling_lp_id.as_str();
             if a == b {
@@ -1437,6 +1442,7 @@ fn build_derived_engine_indices(
         prompt_idx_by_id,
         pack_prompts_by_idx,
         vocab_symmetric_confusables,
+        vocab_contrast_disambiguation_lps,
         in_scope_lps,
         initial_eligible_pack_prompt_count,
         initial_eligible_by_anchor_no_prereq,
@@ -5223,12 +5229,176 @@ impl CoreSessionEngine {
                 || self.has_eligible_pack_sentence_for_lp(snap, lp_id, known_mask, false))
     }
 
+    fn vocab_last_touched_tick(
+        &self,
+        snap: &CachedReplaySnapshot,
+        last_vocab_dealt_ms_by_lp: &BTreeMap<String, i64>,
+        lp_id: &str,
+    ) -> Option<ScheduleClockTick> {
+        let last_dealt_tick = last_vocab_dealt_ms_by_lp
+            .get(lp_id)
+            .map(|ms| ScheduleClockTick::from_millis_floor(*ms));
+        let last_ctx_tick = self
+            .is_pack_backed()
+            .then(|| snap.pedagogy.last_graded_tick_by_lp.get(lp_id).copied())
+            .flatten();
+        let last_prod_tick = snap.replayed_dual.last_prod_tick_by_lp.get(lp_id).copied();
+        [last_dealt_tick, last_ctx_tick, last_prod_tick]
+            .into_iter()
+            .flatten()
+            .max()
+    }
+
+    fn vocab_sibling_state(
+        &self,
+        snap: &CachedReplaySnapshot,
+        last_vocab_dealt_ms_by_lp: &BTreeMap<String, i64>,
+        sib: &str,
+    ) -> ConfusableSiblingState {
+        let dual = &snap.replayed_dual.dual;
+        let pedagogy = self.is_pack_backed().then_some(&snap.pedagogy);
+        let last_seen_at = [
+            last_vocab_dealt_ms_by_lp
+                .get(sib)
+                .map(|ms| ScheduleClockTick::from_millis_floor(*ms)),
+            dual.standalone_record(sib).map(|r| r.last_review_at),
+            dual.production_record(sib).map(|r| r.last_review_at),
+            pedagogy.and_then(|p| p.last_graded_tick_by_lp.get(sib).copied()),
+        ]
+        .into_iter()
+        .flatten()
+        .max();
+        let delayed = snap
+            .replayed_dual
+            .delayed_recalls_by_lp
+            .get(sib)
+            .copied()
+            .unwrap_or(0);
+        let is_lapsed = dual.dual_state(sib).consecutive_vocab_lapses > 0
+            || pedagogy
+                .and_then(|p| p.lapse_state.get(sib))
+                .is_some_and(|s| s.consecutive_failures > 0)
+            || dual
+                .standalone_record(sib)
+                .is_some_and(|r| r.unaided_error_count > 0 && r.last_interval_days < 1.0);
+        let status = if is_lapsed {
+            ConfusableStatus::Lapsed
+        } else if delayed >= self.interleave_config.min_contrast_delayed_recalls {
+            ConfusableStatus::Stable
+        } else {
+            ConfusableStatus::New
+        };
+        ConfusableSiblingState {
+            status,
+            last_seen_at,
+            delayed_unaided_correct: delayed,
+        }
+    }
+
+    fn vocab_confusable_guard(
+        &self,
+        snap: &CachedReplaySnapshot,
+        lp_id: &str,
+    ) -> VocabConfusableGuard {
+        let sibling_lp_ids = self
+            .derived_indices
+            .vocab_symmetric_confusables
+            .get(lp_id)
+            .cloned()
+            .unwrap_or_default();
+        let is_contrast_disambiguation = self
+            .derived_indices
+            .vocab_contrast_disambiguation_lps
+            .contains(lp_id);
+        let self_delayed_recalls = snap
+            .replayed_dual
+            .delayed_recalls_by_lp
+            .get(lp_id)
+            .copied()
+            .unwrap_or(0);
+        VocabConfusableGuard {
+            sibling_lp_ids,
+            is_contrast_disambiguation,
+            self_delayed_recalls,
+        }
+    }
+
+    fn vocab_confusable_blocked_until(
+        &self,
+        snap: &CachedReplaySnapshot,
+        last_vocab_dealt_ms_by_lp: &BTreeMap<String, i64>,
+        lp_id: &str,
+    ) -> Option<ScheduleClockTick> {
+        let guard = self.vocab_confusable_guard(snap, lp_id);
+        if self.interleave_config.confusable_spacing_secs <= 0 || guard.sibling_lp_ids.is_empty() {
+            return None;
+        }
+        let mut sibling_states = BTreeMap::new();
+        for sib in &guard.sibling_lp_ids {
+            sibling_states.insert(
+                sib.clone(),
+                self.vocab_sibling_state(snap, last_vocab_dealt_ms_by_lp, sib),
+            );
+        }
+        confusable_spacing_until(&self.interleave_config, &guard, &sibling_states)
+    }
+
+    fn vocab_standalone_has_unblocked_candidate(
+        &self,
+        snap: &CachedReplaySnapshot,
+        now: ScheduleClockTick,
+    ) -> bool {
+        let dual = &snap.replayed_dual.dual;
+        let pedagogy = self.is_pack_backed().then_some(&snap.pedagogy);
+        let today = now.as_secs().div_euclid(MS_PER_DAY / 1_000);
+        let budget = self.combined_debt_budget(
+            snap,
+            now,
+            SessionMode::Practice,
+            snap.daily_new_boost_for_day(today),
+            snap.daily_new_boost_floor_for_day(today),
+        );
+        let damping = self.selector_config.debt.evaluate(&budget);
+        let intake_paused = damping.new_cap == 0 || damping.backlog_recovery;
+        let mut seen_lps = BTreeSet::new();
+        for spec in self.vocab_catalog.eligible_items() {
+            let lp_id = spec.lp_id.as_str();
+            if !seen_lps.insert(lp_id) {
+                continue;
+            }
+            let has_standalone = dual.standalone_record(lp_id).is_some();
+            if !has_standalone {
+                let is_introduced = dual.production_record(lp_id).is_some()
+                    || pedagogy.is_some_and(|p| p.introduced_lps.contains(lp_id));
+                if intake_paused && !is_introduced {
+                    continue;
+                }
+                if snap
+                    .placement
+                    .placed_items
+                    .get(lp_id)
+                    .is_some_and(|pmeta| !pmeta.demoted)
+                {
+                    continue;
+                }
+            }
+            let blocked = self
+                .vocab_confusable_blocked_until(snap, &snap.vocab_replay.last_vocab_dealt_ms_by_lp, lp_id)
+                .is_some_and(|until| now < until);
+            if !blocked {
+                return true;
+            }
+        }
+        false
+    }
+
     fn is_track_l_record_dealable(
         &self,
         snap: &CachedReplaySnapshot,
         lp_id: &str,
         now: ScheduleClockTick,
         suppress_recent_production: bool,
+        respect_confusable_spacing: bool,
     ) -> bool {
         let dual = &snap.replayed_dual.dual;
         let Some(rec) = dual.standalone_record(lp_id) else {
@@ -5243,28 +5413,25 @@ impl CoreSessionEngine {
         {
             return false;
         }
-        if suppress_recent_production {
-            if dual.is_suppressed_by_recent_production(lp_id, now) {
-                return false;
-            }
-            let last_dealt_tick = snap
-                .vocab_replay
-                .last_vocab_dealt_ms_by_lp
-                .get(lp_id)
-                .map(|ms| ScheduleClockTick::from_millis_floor(*ms));
-            let last_ctx_tick = self
-                .is_pack_backed()
-                .then(|| snap.pedagogy.last_graded_tick_by_lp.get(lp_id).copied())
-                .flatten();
-            let last_prod_tick = snap.replayed_dual.last_prod_tick_by_lp.get(lp_id).copied();
-            if let Some(touched) = [last_dealt_tick, last_ctx_tick, last_prod_tick]
-                .into_iter()
-                .flatten()
-                .max()
-                && now.elapsed_secs_since(touched) < self.selector_config.t_min_same_day_secs
-            {
-                return false;
-            }
+        if let Some(touched) =
+            self.vocab_last_touched_tick(snap, &snap.vocab_replay.last_vocab_dealt_ms_by_lp, lp_id)
+            && now.elapsed_secs_since(touched) < self.selector_config.t_min_same_day_secs
+        {
+            return false;
+        }
+        if suppress_recent_production && dual.is_suppressed_by_recent_production(lp_id, now) {
+            return false;
+        }
+        if respect_confusable_spacing
+            && self
+                .vocab_confusable_blocked_until(
+                    snap,
+                    &snap.vocab_replay.last_vocab_dealt_ms_by_lp,
+                    lp_id,
+                )
+                .is_some_and(|until| now < until)
+        {
+            return false;
         }
         true
     }
@@ -5316,11 +5483,22 @@ impl CoreSessionEngine {
             return 0;
         }
         let suppress_recent_production = effective_mode == StudyActivityMode::MixedInterleaved;
+        let respect_confusable_spacing = if effective_mode == StudyActivityMode::MixedInterleaved {
+            true
+        } else {
+            self.vocab_standalone_has_unblocked_candidate(snap, now)
+        };
         let dual = &snap.replayed_dual.dual;
         dual.standalone_records()
             .keys()
             .filter(|lp_id| {
-                self.is_track_l_record_dealable(snap, lp_id, now, suppress_recent_production)
+                self.is_track_l_record_dealable(
+                    snap,
+                    lp_id,
+                    now,
+                    suppress_recent_production,
+                    respect_confusable_spacing,
+                )
             })
             .count()
     }
@@ -5470,30 +5648,21 @@ impl CoreSessionEngine {
                 .raw_due_at
                 .max(rec.next_eligible_at)
                 .max(rec.last_review_at.add_secs(self.selector_config.t_min_same_day_secs));
+            if let Some(touched) =
+                self.vocab_last_touched_tick(snap, &snap.vocab_replay.last_vocab_dealt_ms_by_lp, lp_id)
+            {
+                eligible = eligible.max(touched.add_secs(self.selector_config.t_min_same_day_secs));
+            }
             if suppress_recent_production {
                 if let Some(until) = dual.recent_production_suppression_until(lp_id) {
                     eligible = eligible.max(until);
                 }
-                let last_dealt_tick = snap
-                    .vocab_replay
-                    .last_vocab_dealt_ms_by_lp
-                    .get(lp_id.as_str())
-                    .map(|ms| ScheduleClockTick::from_millis_floor(*ms));
-                let last_ctx_tick = self
-                    .is_pack_backed()
-                    .then(|| snap.pedagogy.last_graded_tick_by_lp.get(lp_id.as_str()).copied())
-                    .flatten();
-                let last_prod_tick = snap
-                    .replayed_dual
-                    .last_prod_tick_by_lp
-                    .get(lp_id.as_str())
-                    .copied();
-                if let Some(touched) = [last_dealt_tick, last_ctx_tick, last_prod_tick]
-                    .into_iter()
-                    .flatten()
-                    .max()
-                {
-                    eligible = eligible.max(touched.add_secs(self.selector_config.t_min_same_day_secs));
+                if let Some(until) = self.vocab_confusable_blocked_until(
+                    snap,
+                    &snap.vocab_replay.last_vocab_dealt_ms_by_lp,
+                    lp_id,
+                ) {
+                    eligible = eligible.max(until);
                 }
             }
             if now >= eligible {
@@ -6890,14 +7059,12 @@ impl CoreSessionEngine {
         } else {
             None
         };
-        let sentence_available = if effective_mode == StudyActivityMode::MixedInterleaved
-            && self.is_pack_backed()
-            && !excluded_lps.is_empty()
-        {
-            cached_pack_selection.is_some()
-        } else {
-            raw_sentence_available
-        };
+        let sentence_available =
+            if effective_mode == StudyActivityMode::MixedInterleaved && self.is_pack_backed() {
+                cached_pack_selection.is_some()
+            } else {
+                raw_sentence_available
+            };
         let sentence_has_active_work = if effective_mode == StudyActivityMode::MixedInterleaved
             && self.is_pack_backed()
             && sentence_available
@@ -6967,8 +7134,6 @@ impl CoreSessionEngine {
             );
         }
 
-        let symmetric_confusables = &self.derived_indices.vocab_symmetric_confusables;
-
         let mut active_vocab_lps = Vec::new();
         let mut eligible_new_vocab_lps = Vec::new();
         let mut vocab_tie_ranks: BTreeMap<String, usize> = BTreeMap::new();
@@ -6980,43 +7145,17 @@ impl CoreSessionEngine {
             let min_rot = group.iter().map(|(r, _)| *r).min().unwrap_or(0);
             vocab_tie_ranks.insert((*lp_id).to_owned(), min_rot);
             let last_turn = vocab_sess.last_vocab_turn_by_lp.get(*lp_id).copied();
-            let last_dealt_tick = last_vocab_dealt_ms_by_lp
-                .get(*lp_id)
-                .map(|ms| ScheduleClockTick::from_millis_floor(*ms));
-            let last_ctx_tick = pedagogy
-                .as_ref()
-                .and_then(|p| p.last_graded_tick_by_lp.get(*lp_id).copied());
-            let last_prod_tick = replayed_dual.last_prod_tick_by_lp.get(*lp_id).copied();
-            let last_touched_at = [last_dealt_tick, last_ctx_tick, last_prod_tick]
-                .into_iter()
-                .flatten()
-                .max();
-
-            let sibling_lp_ids = symmetric_confusables
-                .get(*lp_id)
-                .cloned()
-                .unwrap_or_default();
-            for sib in &sibling_lp_ids {
+            let last_touched_at = self.vocab_last_touched_tick(snap, last_vocab_dealt_ms_by_lp, lp_id);
+            let confusable = self.vocab_confusable_guard(snap, lp_id);
+            for sib in &confusable.sibling_lp_ids {
                 referenced_siblings.insert(sib.clone());
             }
-            let is_contrast_disambiguation = group
-                .iter()
-                .any(|(_, spec)| spec.quiz_kind == VocabQuizKind::ConfusableDisambiguation);
-            let self_delayed_recalls = replayed_dual
-                .delayed_recalls_by_lp
-                .get(*lp_id)
-                .copied()
-                .unwrap_or(0);
             cadence_by_lp.insert(
                 (*lp_id).to_owned(),
                 VocabCadenceMeta {
                     last_standalone_turn: last_turn,
                     last_touched_at,
-                    confusable: VocabConfusableGuard {
-                        sibling_lp_ids,
-                        is_contrast_disambiguation,
-                        self_delayed_recalls,
-                    },
+                    confusable,
                 },
             );
 
@@ -7066,46 +7205,9 @@ impl CoreSessionEngine {
 
         let mut sibling_states: BTreeMap<String, ConfusableSiblingState> = BTreeMap::new();
         for sib in &referenced_siblings {
-            let last_seen_at = [
-                last_vocab_dealt_ms_by_lp
-                    .get(sib)
-                    .map(|ms| ScheduleClockTick::from_millis_floor(*ms)),
-                dual.standalone_record(sib).map(|r| r.last_review_at),
-                dual.production_record(sib).map(|r| r.last_review_at),
-                pedagogy
-                    .as_ref()
-                    .and_then(|p| p.last_graded_tick_by_lp.get(sib).copied()),
-            ]
-            .into_iter()
-            .flatten()
-            .max();
-            let delayed = replayed_dual
-                .delayed_recalls_by_lp
-                .get(sib)
-                .copied()
-                .unwrap_or(0);
-            let is_lapsed = dual.dual_state(sib).consecutive_vocab_lapses > 0
-                || pedagogy
-                    .as_ref()
-                    .and_then(|p| p.lapse_state.get(sib))
-                    .is_some_and(|s| s.consecutive_failures > 0)
-                || dual
-                    .standalone_record(sib)
-                    .is_some_and(|r| r.unaided_error_count > 0 && r.last_interval_days < 1.0);
-            let status = if is_lapsed {
-                ConfusableStatus::Lapsed
-            } else if delayed >= self.interleave_config.min_contrast_delayed_recalls {
-                ConfusableStatus::Stable
-            } else {
-                ConfusableStatus::New
-            };
             sibling_states.insert(
                 sib.clone(),
-                ConfusableSiblingState {
-                    status,
-                    last_seen_at,
-                    delayed_unaided_correct: delayed,
-                },
+                self.vocab_sibling_state(snap, last_vocab_dealt_ms_by_lp, sib),
             );
         }
 
@@ -7298,7 +7400,8 @@ impl CoreSessionEngine {
                             sentences_since_last_vocab: vocab_sess.sentences_since_last_vocab,
                             total_turns_in_session: vocab_sess.total_deals_in_session,
                             last_deal_was_vocab: vocab_sess.last_deal_was_vocab,
-                            sentence_content_available: sentence_has_active_work,
+                            sentence_content_available: sentence_available,
+                            sentence_has_active_work,
                             defer_early_consolidation_to_sentences: true,
                             cadence_by_lp: &cadence_by_lp,
                             sibling_states: &sibling_states,

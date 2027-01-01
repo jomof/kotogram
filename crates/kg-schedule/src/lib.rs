@@ -163,7 +163,7 @@ pub use vocab::{
     DEFAULT_REINFORCEMENT_LAPSE_THRESHOLD, DEFAULT_VOCAB_EXPECTED_ACTIVE_SECS, DualTrackIngestor,
     InterleaveConfig, InterleaveSkipReason, InterleaveVocabDecision, InterleaveVocabInput,
     VocabCadenceMeta, VocabConfusableGuard, VocabDualMemoryState, VocabEvidenceEvent,
-    VocabIngestionOutcome, VocabSelectionInput, VocabSelectionResult,
+    VocabIngestionOutcome, VocabSelectionInput, VocabSelectionResult, confusable_spacing_until,
     is_blocked_by_confusable_spacing, partition_datasets_by_channel,
     partition_observations_by_channel, select_interleaved_vocab_action,
     select_interleaved_vocab_action_with_tail_cursor,

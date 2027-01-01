@@ -5,8 +5,8 @@ use kg_contracts::JlptBand;
 use kg_rpc::{
     AuthContext, CoreSessionEngine, FixedClock, JSONRPC_VERSION, JsonRpcRequest, JsonRpcResponse,
     METHOD_ADMIN_SRS_INSPECTOR, METHOD_ATTEMPT_SUBMIT, METHOD_PLACEMENT_START,
-    METHOD_PROFILE_SUMMARY, METHOD_SESSION_GIVE_UP, METHOD_SESSION_NEXT, PREVIEW_PACK_SCHEMA,
-    RpcDispatcher, SessionEngine,
+    METHOD_PROFILE_SUMMARY, METHOD_SESSION_GIVE_UP, METHOD_SESSION_NEXT, METHOD_SESSION_SET_MODE,
+    PREVIEW_PACK_SCHEMA, RpcDispatcher, SessionEngine,
 };
 use kg_store::{
     CommitInput, EventStore, EvidenceKind, LearnerEventPayload, LpEvidenceRecord, RedbEventStore,
@@ -712,4 +712,306 @@ fn anomaly_4_unpromptable_placement_and_suppressed_vocab_do_not_inflate_due_or_t
         !prompt_str.starts_with("BLK_"),
         "placement should prefer promptable items over unstaged-support BLK_* items, got {prompt_str}"
     );
+}
+
+#[test]
+fn day8_confusable_blocked_due_vocab_never_traps_due_count_or_starves_dealable_due() {
+    let mut items = Vec::new();
+    let mut utilities = serde_json::Map::new();
+    utilities.insert("lp:gram.only".to_owned(), json!(1.0));
+    items.push(make_single_slot_item(
+        "st:gram.only/probe",
+        "lp:gram.only",
+        "Only sentence",
+        "あ",
+        &[],
+        &[],
+        JlptBand::N5,
+    ));
+    for (lp, util, surf) in [
+        ("lp:lex.house", 0.9, "いえ"),
+        ("lp:lex.other", 0.8, "ほん"),
+        ("lp:lex.home", 0.7, "うち"),
+    ] {
+        utilities.insert(lp.to_owned(), json!(util));
+        items.push(make_single_slot_item(
+            &format!("st:{lp}/probe"),
+            lp,
+            surf,
+            surf,
+            &[],
+            &[],
+            JlptBand::N5,
+        ));
+    }
+
+    let make_vocab = |id: &str, lp: &str, cue: &str, surf: &str, conf: Value| {
+        json!({
+            "vocab_item_id": id,
+            "lp_id": lp,
+            "lp_kind": "lexeme_sense",
+            "fixture_kind": "production",
+            "rubric_points_eligible": false,
+            "band": JlptBand::N5,
+            "quiz_kind": "meaning_to_surface",
+            "prompt_token": cue,
+            "accepted_surfaces": [surf],
+            "canonical_display": surf,
+            "canonical_reading": surf,
+            "accepted_readings": [surf],
+            "hint_cues": [],
+            "confusables": conf,
+            "is_holdout": false,
+            "is_root": true
+        })
+    };
+
+    let pack = json!({
+        "schema": PREVIEW_PACK_SCHEMA,
+        "author": "symbolic_fixture",
+        "rubric_points": 0,
+        "labels": labels_json(),
+        "items": items,
+        "vocab_items": [
+            make_vocab(
+                "vocab:house",
+                "lp:lex.house",
+                "House",
+                "いえ",
+                json!([{
+                    "sibling_lp_id": "lp:lex.home",
+                    "relation": "confusable",
+                    "accepted_surfaces": ["うち"]
+                }])
+            ),
+            make_vocab(
+                "vocab:home",
+                "lp:lex.home",
+                "Home",
+                "うち",
+                json!([{
+                    "sibling_lp_id": "lp:lex.house",
+                    "relation": "near_synonym",
+                    "accepted_surfaces": ["いえ"]
+                }])
+            ),
+            make_vocab("vocab:other", "lp:lex.other", "Book", "ほん", json!([])),
+        ],
+        "lp_utilities": utilities
+    });
+    let bytes = serde_json::to_vec(&pack).unwrap();
+    let tmp = TempDir::new().unwrap();
+    let db_path = tmp.path().join("day8_softlock.redb");
+    let t0 = 1_700_000_000_000i64;
+    let auth = AuthContext::new("day8-learner");
+    let mut rev = 0u64;
+    let mut id = 1u64;
+
+    let mut call_at = |ts: i64, method: &str, mut params: Value| -> Value {
+        let d = RpcDispatcher::new(
+            RedbEventStore::open(&db_path).unwrap(),
+            CoreSessionEngine::from_preview_pack_bytes(&bytes).unwrap(),
+            FixedClock::new(ts),
+        );
+        params["request_id"] = json!(Uuid::new_v4());
+        params["session_rev"] = json!(rev);
+        params["session_id"] = json!("s1");
+        let res = call(&d, &auth, id, method, params).result.unwrap();
+        id += 1;
+        rev += 1;
+        res
+    };
+
+    // 1. Day 1: Teach & pass all 4 sentence LPs in sentence_production mode.
+    call_at(
+        t0,
+        METHOD_SESSION_SET_MODE,
+        json!({ "activity_mode": "sentence_production" }),
+    );
+    let answer_for_prompt = |prompt_en: &str| -> &'static str {
+        match prompt_en {
+            "Only sentence" => "あ",
+            "いえ" => "いえ",
+            "ほん" => "ほん",
+            "うち" => "うち",
+            other => panic!("unexpected sentence prompt: {other}"),
+        }
+    };
+    for _ in 0..4 {
+        let n = call_at(t0, METHOD_SESSION_NEXT, json!({}));
+        let p = n["prompt"]["prompt"].as_str().unwrap().to_owned();
+        call_at(t0, METHOD_ATTEMPT_SUBMIT, json!({}));
+        let ok = call_at(
+            t0,
+            METHOD_ATTEMPT_SUBMIT,
+            json!({ "input": answer_for_prompt(&p) }),
+        );
+        assert_eq!(ok["completed"], true);
+    }
+
+    // 2. t0 + 1.0d: 1st unaided review of all 4 sentences (due ~ t0 + 4.44d).
+    let t_mid1 = t0 + DAY_MS;
+    for _ in 0..4 {
+        let n = call_at(t_mid1, METHOD_SESSION_NEXT, json!({}));
+        let p = n["prompt"]["prompt"].as_str().unwrap().to_owned();
+        let ok = call_at(
+            t_mid1,
+            METHOD_ATTEMPT_SUBMIT,
+            json!({ "input": answer_for_prompt(&p) }),
+        );
+        assert_eq!(ok["completed"], true);
+    }
+
+    // 3. t0 + 3.5d (60h > 48h after t_mid1): Review lp:lex.house standalone -> due ~ t0 + 7.4..8.3d.
+    let t_house = t0 + 3 * DAY_MS + 12 * 3_600_000;
+    let v1 = call_at(
+        t_house,
+        METHOD_SESSION_NEXT,
+        json!({ "activity_override": "vocab_standalone" }),
+    );
+    assert_eq!(v1["prompt"]["cue_code"], "House");
+    call_at(t_house, METHOD_ATTEMPT_SUBMIT, json!({ "input": "いえ" }));
+
+    // 4. t0 + 4.5d: 2nd unaided review of all 4 due sentences (pushes Track P due past t0 + 14d;
+    //    lp:lex.house contextual suppression expires at ~ t0 + 6.46d).
+    let t_mid = t0 + 4 * DAY_MS + 12 * 3_600_000;
+    for _ in 0..4 {
+        let n = call_at(t_mid, METHOD_SESSION_NEXT, json!({}));
+        let p = n["prompt"]["prompt"].as_str().unwrap().to_owned();
+        let ok = call_at(
+            t_mid,
+            METHOD_ATTEMPT_SUBMIT,
+            json!({ "input": answer_for_prompt(&p) }),
+        );
+        assert_eq!(ok["completed"], true);
+    }
+
+    // 4. t0 + 6.6d (50.4h > 48h after t_mid so lp:lex.house doesn't block lp:lex.home, and before
+    //    lp:lex.house becomes due at ~7.4..8.3d): Review lp:lex.other standalone (due > 10d,
+    //    keeping `filtered_active` non-empty) and recall lp:lex.home standalone once ->
+    //    lp:lex.home has `status = New` (`delayed_recalls < 2`) and is not due until ~ t0 + 10d,
+    //    so 48h confusable spacing blocks lp:lex.house until t0 + 8.6d!
+    let t_lapse = t0 + 6 * DAY_MS + 14 * 3_600_000;
+    let v2 = call_at(
+        t_lapse,
+        METHOD_SESSION_NEXT,
+        json!({ "activity_override": "vocab_standalone" }),
+    );
+    assert_eq!(v2["prompt"]["cue_code"], "Book");
+    call_at(t_lapse, METHOD_ATTEMPT_SUBMIT, json!({ "input": "ほん" }));
+    let v3 = call_at(
+        t_lapse + 10_000,
+        METHOD_SESSION_NEXT,
+        json!({ "activity_override": "vocab_standalone" }),
+    );
+    assert_eq!(v3["prompt"]["cue_code"], "Home");
+    let ok_home = call_at(
+        t_lapse + 10_000,
+        METHOD_ATTEMPT_SUBMIT,
+        json!({ "input": "うち" }),
+    );
+    assert_eq!(ok_home["completed"], true);
+
+    // Switch to mixed_interleaved at t0 + 8.4d (44h after t_lapse < 48h):
+    // lp:lex.house is overdue (> 8.3d) and its Track P suppression expired (> 6.46d),
+    // lp:lex.other & lp:lex.home are not due yet (> 10d), all sentences are not due yet (> 14d),
+    // yet 48h confusable spacing from t_lapse blocks lp:lex.house!
+    let t_day8 = t0 + 8 * DAY_MS + 10 * 3_600_000;
+    call_at(
+        t_day8,
+        METHOD_SESSION_SET_MODE,
+        json!({ "activity_mode": "mixed_interleaved" }),
+    );
+
+    let d_day8 = RpcDispatcher::new(
+        RedbEventStore::open(&db_path).unwrap(),
+        CoreSessionEngine::from_preview_pack_bytes(&bytes).unwrap(),
+        FixedClock::new(t_day8),
+    )
+    .with_admin_inspector(true);
+
+    let sum8 = call(&d_day8, &auth, 100, METHOD_PROFILE_SUMMARY, json!({}))
+        .result
+        .unwrap();
+    assert_eq!(sum8["scheduler"]["due_lp_count"], 0);
+    assert_eq!(
+        sum8["vocab_due_count"], 0,
+        "confusable-blocked lp:lex.house must not inflate vocab_due_count: {sum8}"
+    );
+    assert!(
+        sum8["pacing"]["next_due_at_ms"].as_i64().is_some(),
+        "next_due_at_ms must point to future cooldown/confusable expiry instead of null: {sum8}"
+    );
+
+    let insp8 = call(
+        &d_day8,
+        &auth,
+        101,
+        METHOD_ADMIN_SRS_INSPECTOR,
+        json!({ "session_id": "s1" }),
+    )
+    .result
+    .unwrap();
+    assert_eq!(insp8["counts"]["due_vocab"], 0);
+
+    // Also verify VocabStandalone mode honors last_touched_at + confusable parity in due_vocab.
+    call_at(
+        t_day8,
+        METHOD_SESSION_SET_MODE,
+        json!({ "activity_mode": "vocab_standalone" }),
+    );
+    let insp8_vs = call(
+        &d_day8,
+        &auth,
+        102,
+        METHOD_ADMIN_SRS_INSPECTOR,
+        json!({ "session_id": "s1" }),
+    )
+    .result
+    .unwrap();
+    assert_eq!(insp8_vs["counts"]["due_vocab"], 0);
+    call_at(
+        t_day8,
+        METHOD_SESSION_SET_MODE,
+        json!({ "activity_mode": "mixed_interleaved" }),
+    );
+
+    // 6. Advance +50h (past 48h confusable spacing from t_day8): BOTH lp:lex.house and
+    //    lp:lex.home are dealable due vocab items (`vocab_due_count > 0`), and `session.next`
+    //    MUST deal them as `vocab_standalone` `DueReview` rather than `EarlyConsolidation`!
+    let t_after_48h = t_day8 + 50 * 3_600_000;
+    let d_after = RpcDispatcher::new(
+        RedbEventStore::open(&db_path).unwrap(),
+        CoreSessionEngine::from_preview_pack_bytes(&bytes).unwrap(),
+        FixedClock::new(t_after_48h),
+    )
+    .with_admin_inspector(true);
+
+    let sum_after = call(&d_after, &auth, 200, METHOD_PROFILE_SUMMARY, json!({}))
+        .result
+        .unwrap();
+    assert!(
+        sum_after["vocab_due_count"].as_u64().unwrap() > 0,
+        "expected dealable due vocab after 48h confusable spacing expires: {sum_after}"
+    );
+
+    let deal = call(
+        &d_after,
+        &auth,
+        201,
+        METHOD_SESSION_NEXT,
+        json!({
+            "request_id": Uuid::new_v4(),
+            "session_rev": rev,
+            "session_id": "s1"
+        }),
+    )
+    .result
+    .unwrap();
+    assert_eq!(
+        deal["activity_channel"], "vocab_standalone",
+        "session.next must deal due vocab instead of EarlyConsolidation sentence when dealable_due_vocab_count > 0: {deal}"
+    );
+    assert_eq!(deal["deal_mode"], "review");
+    assert_eq!(deal["pacing"]["early_consolidation"], false);
 }
