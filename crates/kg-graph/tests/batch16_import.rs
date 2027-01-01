@@ -146,7 +146,7 @@ fn batch16_staged_pack_dispositions_and_d13_renames_are_valid_and_cycle_free() {
             content_sha_cache.insert(name, sha256_hex(&fs::read(&cp).expect("read content")));
         }
     }
-    assert_eq!(graph_cache.len(), 85);
+    assert_eq!(graph_cache.len(), 86);
 
     let b = "batch16";
     let g_path = root.join("data/staged/batch16/lp-graph.json");
@@ -423,7 +423,7 @@ fn batch16_staged_pack_dispositions_and_d13_renames_are_valid_and_cycle_free() {
             .external_scaffolds
             .extend(g.external_scaffolds.iter().cloned());
         for (lid, node) in &g.nodes {
-            if pack != b {
+            if pack != b && pack != "keystone-bypass-wave1" {
                 assert!(
                     !b16_lps.contains(lid.as_str()),
                     "batch16 LP {lid} collides with {pack}"
@@ -444,9 +444,9 @@ fn batch16_staged_pack_dispositions_and_d13_renames_are_valid_and_cycle_free() {
             merged.prompts.insert(pid.clone(), prompt.clone());
         }
     }
-    assert_eq!(raw_lps, 2601);
+    assert_eq!(raw_lps, 2640);
     assert_eq!(unique_lps.len(), 2583);
-    assert_eq!(prompt_owners.len(), 10_362);
+    assert_eq!(prompt_owners.len(), 10_401);
     assert!(detect_draft_cycles(&merged).is_empty());
     let merged_report = audit_graph(&merged, &strict_cfg);
     assert!(merged_report.draft_structural_cycles.is_empty());

@@ -233,7 +233,7 @@ fn wave5_g23_staged_packs_dispositions_promotions_and_crosswalk5_are_valid_and_c
             content_sha_cache.insert(name, sha256_hex(&fs::read(&cp).expect("read content")));
         }
     }
-    assert_eq!(graph_cache.len(), 85);
+    assert_eq!(graph_cache.len(), 86);
 
     let mut total_waiver_files = 0_usize;
     let mut total_waiver_rows = 0_usize;
@@ -610,7 +610,7 @@ fn wave5_g23_staged_packs_dispositions_promotions_and_crosswalk5_are_valid_and_c
             .extend(g.external_scaffolds.iter().cloned());
         let is_g23 = GATE23_SPECS.iter().any(|s| s.batch == pack);
         for (lid, node) in &g.nodes {
-            if !is_g23 {
+            if !is_g23 && pack != "keystone-bypass-wave1" {
                 assert!(
                     !g23_lps.contains(lid.as_str()),
                     "Gate 23 LP {lid} collides with {pack}"
@@ -637,9 +637,9 @@ fn wave5_g23_staged_packs_dispositions_promotions_and_crosswalk5_are_valid_and_c
             "merged graph missing CROSSWALK_5 target {new_id}"
         );
     }
-    assert_eq!(raw_lps, 2601);
+    assert_eq!(raw_lps, 2640);
     assert_eq!(unique_lps.len(), 2583);
-    assert_eq!(prompt_owners.len(), 10_362);
+    assert_eq!(prompt_owners.len(), 10_401);
     assert!(detect_draft_cycles(&merged).is_empty());
     let merged_report = audit_graph(&merged, &strict_cfg);
     assert!(merged_report.draft_structural_cycles.is_empty());

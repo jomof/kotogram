@@ -7030,7 +7030,7 @@ mod uniform_edition_tests {
     }
 
     #[test]
-    fn live_data_staged_compiles_uniform_v1_1_0_across_85_packs() {
+    fn live_data_staged_compiles_uniform_v1_1_0_across_86_packs() {
         let root = repo_root();
         assert_eq!(
             sha256_hex(&fs::read(root.join("data/staged/bridge-b/content.json")).unwrap()),
@@ -7048,15 +7048,15 @@ mod uniform_edition_tests {
                 prose_ruby_path: None,
             },
         )
-        .expect("compile live uniform v1.1.0 85-pack data/staged");
+        .expect("compile live uniform v1.1.0 86-pack data/staged");
         assert_eq!(artifact.summary.edition_id, "v1.1.0");
         assert!(artifact.summary.rubric_eligible);
-        assert_eq!(artifact.summary.pack_count, 85);
+        assert_eq!(artifact.summary.pack_count, 86);
         assert_eq!(artifact.summary.unique_lp_count, 2583);
-        assert_eq!(artifact.summary.item_count, 10362);
+        assert_eq!(artifact.summary.item_count, 10401);
         assert_eq!(
             artifact.summary.pack_sha256,
-            "9c877f157746acb9493baf50133b1a68aa914e90cbdeb6eb0e0c90d32ae06804"
+            "386c7987de6e742feba1e05513177a0f4de035e931c57489f36ed7b54282359d"
         );
     }
 }

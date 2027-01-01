@@ -664,6 +664,14 @@
         "vocab_domain_nodes": 0
       },
       {
+        "pack_id": "keystone-bypass-wave1",
+        "lp_graph_ref": "data/staged/keystone-bypass-wave1/lp-graph.json",
+        "lp_graph_sha256": "7ffc87988fbc6d45ab1e33d49c4d9e1858add8b6ebc39255123a2b373f0db936",
+        "total_nodes": 39,
+        "grammar_domain_nodes": 21,
+        "vocab_domain_nodes": 18
+      },
+      {
         "pack_id": "morph-bridge",
         "lp_graph_ref": "data/staged/morph-bridge/lp-graph.json",
         "lp_graph_sha256": "dbbb4da0a05e421bddb477f5b5e344e1f52d9fa7c3d7428b75ab473ac108f745",
@@ -849,7 +857,7 @@
       }
     ],
     "unique_total_nodes": 2583,
-    "cross_pack_overlap_nodes": 18,
+    "cross_pack_overlap_nodes": 57,
     "grammar_domain_total": 1269,
     "grammar_by_kind": {
       "grammar": 941,
@@ -873,7 +881,7 @@
     "staged_unique_morph_cells": 243,
     "staged_unique_legacy_sha256s": 942,
     "id_reconciliation_pending_count": 1,
-    "note": "Ratified v1.1.0 staging inventory across 85 approved packs (2583 unique LPs, 0 quarantined legacy files)."
+    "note": "Ratified v1.1.0 staging inventory across 86 approved packs (2583 unique LPs, 0 quarantined legacy files)."
   },
   "obligations": [
     {

@@ -367,7 +367,7 @@ fn wave6_g26_packs_crosswalk_wave6_morph_support_and_54pack_graph_are_valid() {
             content_sha_cache.insert(name, sha256_hex(&fs::read(&cp).expect("read content")));
         }
     }
-    assert_eq!(graph_cache.len(), 85);
+    assert_eq!(graph_cache.len(), 86);
 
     // Bridge-b must stay 100% byte-identical (zero Wave 6 held patches applied).
     assert_eq!(
@@ -907,7 +907,7 @@ fn wave6_g26_packs_crosswalk_wave6_morph_support_and_54pack_graph_are_valid() {
             .extend(g.external_scaffolds.iter().cloned());
         let is_g26 = GATE26_SPECS.iter().any(|s| s.pack == pack);
         for (lid, node) in &g.nodes {
-            if !is_g26 {
+            if !is_g26 && pack != "keystone-bypass-wave1" {
                 assert!(
                     !g26_lps.contains(lid.as_str()),
                     "Gate 26 LP {lid} collides with {pack}"
@@ -934,9 +934,9 @@ fn wave6_g26_packs_crosswalk_wave6_morph_support_and_54pack_graph_are_valid() {
             "merged graph missing G26_CROSSWALK target {new_id}"
         );
     }
-    assert_eq!(raw_lps, 2601);
+    assert_eq!(raw_lps, 2640);
     assert_eq!(unique_lps.len(), 2583);
-    assert_eq!(prompt_owners.len(), 10362);
+    assert_eq!(prompt_owners.len(), 10401);
     assert!(detect_draft_cycles(&merged).is_empty());
     let merged_report = audit_graph(&merged, &strict_cfg);
     assert!(merged_report.draft_structural_cycles.is_empty());

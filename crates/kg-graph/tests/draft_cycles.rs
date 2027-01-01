@@ -52,6 +52,51 @@ const ATOMIC_ROOTS_V2_PLANNED_OVERLAPS: &[(&str, &str)] = &[
     ("lp:lex.yomu.read", "p2a"),
 ];
 
+/// The 39 planned D51 `keystone-bypass-wave1` sentence-pooling LP overlaps
+/// (canonical node definitions match the listed home pack verbatim; `bypass_1`
+/// prompts are pooled alongside the home pack prompts).
+const KEYSTONE_BYPASS_WAVE1_PLANNED_OVERLAPS: &[(&str, &str)] = &[
+    ("lp:gram.ga.stative-object", "batch15"),
+    ("lp:lex.tonari.next-to", "batch38"),
+    ("lp:morph.i-adj.adv-ku", "batch7"),
+    ("lp:gram.te-kudasai.polite-request", "batch36"),
+    ("lp:gram.de.means-instrument", "batch11"),
+    ("lp:lex.kore.this-thing", "batch2"),
+    ("lp:morph.dict.godan", "batch1"),
+    ("lp:lex.omoi.heavy", "vocab-wave2"),
+    ("lp:gram.wa.contrastive", "batch8"),
+    ("lp:gram.made.continuous-endpoint", "batch11"),
+    ("lp:gram.e.direction", "batch38"),
+    ("lp:gram.te.casual-request", "batch0"),
+    ("lp:lex.ookii.big", "vocab-wave2"),
+    ("lp:lex.suru.time-passes", "d22-orphans"),
+    ("lp:lex.noru.board", "vocab-wave4"),
+    ("lp:lex.ato.another-amount", "batch36"),
+    ("lp:lex.au.meet", "vocab-wave3"),
+    ("lp:lex.mou.one-more", "batch42"),
+    ("lp:lex.ki-ni-suru.mind", "batch21"),
+    ("lp:lex.naka.inside", "batch41"),
+    ("lp:morph.plain-neg-past.nakatta", "batch33"),
+    ("lp:lex.suru.cost", "batch9"),
+    ("lp:lex.suru.play-sport", "batch9"),
+    ("lp:gram.ni-suru.decide-on", "batch3"),
+    ("lp:morph.polite-vol.mashou", "batch41"),
+    ("lp:lex.mieru.be-visible", "batch11"),
+    ("lp:gram.de.cause-reason", "batch11"),
+    ("lp:lex.hitori-de.alone", "batch6"),
+    ("lp:lex.mae.front", "batch41"),
+    ("lp:gram.kara.because", "batch4"),
+    ("lp:gram.ni.purpose", "batch22"),
+    ("lp:lex.motto.more", "batch5"),
+    ("lp:lex.deru.come-out", "vocab-wave3"),
+    ("lp:gram.to.and", "batch9"),
+    ("lp:morph.copula-desu.past", "d31-morph-split"),
+    ("lp:gram.volitional-ka.shall-we", "batch23"),
+    ("lp:morph.i-adj.kunai-negative", "batch0"),
+    ("lp:morph.chain.desiderative-tai", "batch13"),
+    ("lp:gram.te-mo-ii.permission", "batch22"),
+];
+
 fn repo_root() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR"))
         .parent()
@@ -267,6 +312,7 @@ fn build_merged_staged_graph(packs: &BTreeMap<String, LpGraph>, policy: OverlapP
     let overlap_map: BTreeMap<&str, &str> = BATCH0_PLANNED_OVERLAPS
         .iter()
         .chain(ATOMIC_ROOTS_V2_PLANNED_OVERLAPS.iter())
+        .chain(KEYSTONE_BYPASS_WAVE1_PLANNED_OVERLAPS.iter())
         .copied()
         .collect();
     let mut merged = LpGraph::new("v1.1.0", FixtureOrigin::EditionContent);
@@ -847,10 +893,12 @@ fn all_staged_packs_individually_and_merged_have_zero_draft_cycles() {
         packs.insert(pack.clone(), graph);
     }
 
-    // The 4 planned Batch 0 overlaps and 14 atomic-roots-v2 overlaps reduce the unique LP count;
-    // prompt IDs never collide.
-    let expected_unique_lps =
-        total_per_pack_lps - BATCH0_PLANNED_OVERLAPS.len() - ATOMIC_ROOTS_V2_PLANNED_OVERLAPS.len();
+    // The 4 planned Batch 0 overlaps, 14 atomic-roots-v2 overlaps, and 39
+    // keystone-bypass-wave1 overlaps reduce the unique LP count; prompt IDs never collide.
+    let expected_unique_lps = total_per_pack_lps
+        - BATCH0_PLANNED_OVERLAPS.len()
+        - ATOMIC_ROOTS_V2_PLANNED_OVERLAPS.len()
+        - KEYSTONE_BYPASS_WAVE1_PLANNED_OVERLAPS.len();
     assert!(
         expected_unique_lps >= MIN_UNIQUE_STAGED_LPS,
         "unexpected staged unique LP drop: got {expected_unique_lps}, expected >= {MIN_UNIQUE_STAGED_LPS}"

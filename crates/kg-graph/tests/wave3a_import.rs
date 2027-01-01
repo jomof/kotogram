@@ -215,7 +215,7 @@ fn wave3a_staged_packs_and_dispositions_are_valid_verbatim_and_countersigned() {
             content_sha_cache.insert(name, sha256_hex(&fs::read(&cp).expect("read content")));
         }
     }
-    assert_eq!(graph_cache.len(), 85);
+    assert_eq!(graph_cache.len(), 86);
 
     let mut total_waiver_files = 0_usize;
     let mut total_waiver_rows = 0_usize;
@@ -512,7 +512,7 @@ fn wave3a_staged_packs_and_dispositions_are_valid_verbatim_and_countersigned() {
             .extend(g.external_scaffolds.iter().cloned());
         let is_w3a = WAVE3A_SPECS.iter().any(|s| s.batch == pack);
         for (lid, node) in &g.nodes {
-            if !is_w3a {
+            if !is_w3a && pack != "keystone-bypass-wave1" {
                 assert!(
                     !wave3a_lps.contains(lid.as_str()),
                     "Wave 3A LP {lid} collides with {pack}"
@@ -533,9 +533,9 @@ fn wave3a_staged_packs_and_dispositions_are_valid_verbatim_and_countersigned() {
             merged.prompts.insert(pid.clone(), prompt.clone());
         }
     }
-    assert_eq!(raw_lps, 2601);
+    assert_eq!(raw_lps, 2640);
     assert_eq!(unique_lps.len(), 2583);
-    assert_eq!(prompt_owners.len(), 10_362);
+    assert_eq!(prompt_owners.len(), 10_401);
     assert!(detect_draft_cycles(&merged).is_empty());
     let merged_report = audit_graph(&merged, &strict_cfg);
     assert!(merged_report.draft_structural_cycles.is_empty());
