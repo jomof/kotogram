@@ -660,3 +660,148 @@ fn rejects_wrong_kanji_homophones_wrong_inflections_and_preserves_contrast_near_
         res_nm.outcome
     );
 }
+
+#[test]
+fn suru_verbs_and_grammatical_suffixes_never_over_match_base_nouns() {
+    let denwa_lp = kg_contracts::LpId::new("lp:lex.denwa.phone").unwrap();
+    let denwa_suru_spec = VocabMatchSpec {
+        quiz_kind: VocabQuizKind::MeaningToSurface,
+        accepted_surfaces: vec![
+            "電話する".to_owned(),
+            "電話して".to_owned(),
+            "電話し".to_owned(),
+            "でんわする".to_owned(),
+            "でんわして".to_owned(),
+            "でんわし".to_owned(),
+        ],
+        accepted_readings: vec![
+            "でんわし".to_owned(),
+            "でんわして".to_owned(),
+            "でんわする".to_owned(),
+        ],
+        confusables: vec![VocabConfusableRef {
+            sibling_lp_id: denwa_lp.clone(),
+            accepted_surfaces: vec!["電話".to_owned(), "でんわ".to_owned()],
+        }],
+    };
+    assert_eq!(
+        grade_vocab_input(&denwa_suru_spec, "電話する"),
+        VocabGradeOutcome::Matched
+    );
+    assert_eq!(
+        grade_vocab_input(&denwa_suru_spec, "電話"),
+        VocabGradeOutcome::ConfusableNearMiss {
+            sibling_lp_id: denwa_lp.clone(),
+        }
+    );
+    assert_eq!(
+        grade_vocab_input(&denwa_suru_spec, "でんわ"),
+        VocabGradeOutcome::ConfusableNearMiss {
+            sibling_lp_id: denwa_lp,
+        }
+    );
+
+    let pairs = [
+        ("勉強する", "べんきょうする", "勉強し", "べんきょうし", "勉強", "lp:lex.benkyou"),
+        ("心配する", "しんぱいする", "心配し", "しんぱいし", "心配", "lp:lex.shinpai"),
+        ("仕事する", "しごとする", "仕事し", "しごとし", "仕事", "lp:lex.shigoto"),
+        ("約束する", "やくそくする", "約束し", "やくそくし", "約束", "lp:lex.yakusoku"),
+        ("提出する", "ていしゅつする", "提出し", "ていしゅつし", "提出", "lp:lex.teishutsu"),
+        ("外出する", "がいしゅつする", "外出し", "がいしゅつし", "外出", "lp:lex.gaishutsu"),
+        ("解消する", "かいしょうする", "解消し", "かいしょうし", "解消", "lp:lex.kaishou"),
+    ];
+    for (lemma, r_lemma, stem, r_stem, noun, sib) in pairs {
+        let sib_lp = kg_contracts::LpId::new(sib).unwrap();
+        let verb_spec = VocabMatchSpec {
+            quiz_kind: VocabQuizKind::MeaningToSurface,
+            accepted_surfaces: vec![
+                lemma.to_owned(),
+                stem.to_owned(),
+                r_lemma.to_owned(),
+                r_stem.to_owned(),
+            ],
+            accepted_readings: vec![r_stem.to_owned(), r_lemma.to_owned()],
+            confusables: vec![VocabConfusableRef {
+                sibling_lp_id: sib_lp.clone(),
+                accepted_surfaces: vec![noun.to_owned()],
+            }],
+        };
+        assert_eq!(
+            grade_vocab_input(&verb_spec, noun),
+            VocabGradeOutcome::ConfusableNearMiss {
+                sibling_lp_id: sib_lp,
+            },
+            "noun {noun:?} must classify as ConfusableNearMiss against {lemma:?}"
+        );
+
+        let noun_spec = VocabMatchSpec {
+            quiz_kind: VocabQuizKind::MeaningToSurface,
+            accepted_surfaces: vec![noun.to_owned()],
+            accepted_readings: Vec::new(),
+            confusables: Vec::new(),
+        };
+        for suffixed in [lemma, stem, &format!("{noun}な"), &format!("{noun}的"), &format!("{noun}だ"), &format!("{noun}です"), &format!("{noun}で")] {
+            assert_eq!(
+                grade_vocab_input(&noun_spec, suffixed),
+                VocabGradeOutcome::Unmatched,
+                "{suffixed:?} must NOT match noun {noun:?}"
+            );
+        }
+    }
+
+    // Sentence lattice: missing `し` in `病院に電話しました` or `レポートを提出しました` must NOT complete.
+    for (verb_stem, verb_reading, noun_attempt) in [
+        ("電話し", "でんわし", "電話ました"),
+        ("提出し", "ていしゅつし", "提出ました"),
+        ("外出し", "がいしゅつし", "外出ました"),
+    ] {
+        let lat = simple_lattice(
+            "test:suru_stem_guard",
+            vec![
+                mk_slot(
+                    "s0",
+                    0,
+                    vec![mk_real("r0", &[verb_reading, verb_stem], verb_reading, None, &["lp:lex.x"])],
+                ),
+                mk_slot(
+                    "s1",
+                    1,
+                    vec![mk_real("r1", &["ました"], "ました", Some(Register::Polite), &["lp:morph.mashita"])],
+                ),
+            ],
+        );
+        let mut sess = GradeSession::new(lat).unwrap();
+        let res = sess.submit(noun_attempt);
+        assert_eq!(
+            res.status,
+            SessionStatus::InProgress,
+            "incomplete {noun_attempt:?} must NOT complete {verb_stem}ました"
+        );
+    }
+
+    // Non-okurigana nouns ending in kana matching kanji kun'yomi must NOT accept extra kana.
+    let non_okuri_cases = [
+        (&["しあい", "試合"][..], "しあい", "試合い"),
+        (&["ぐあい", "具合"], "ぐあい", "具合い"),
+        (&["ばあい", "場合"], "ばあい", "場合い"),
+        (&["ばんぐみ", "番組"], "ばんぐみ", "番組み"),
+        (&["かどで", "門出"], "かどで", "門出で"),
+        (&["はなします", "話します"], "はなします", "話ます"),
+    ];
+    for (targets, display, bad) in non_okuri_cases {
+        let lat = simple_lattice(
+            "test:non_okuri_guard",
+            vec![mk_slot(
+                "s0",
+                0,
+                vec![mk_real("r0", targets, display, None, &["lp:lex.x"])],
+            )],
+        );
+        let mut sess = GradeSession::new(lat).unwrap();
+        assert_eq!(
+            sess.submit(bad).status,
+            SessionStatus::InProgress,
+            "{bad:?} must NOT match {targets:?}"
+        );
+    }
+}

@@ -712,4 +712,65 @@ fn vocab_orthography_variants_match_in_core_with_reading_guard() {
         grade_vocab_input(&iriguchi_reading, "いりぐち"),
         VocabGradeOutcome::Matched
     );
+
+    // `電話` vs `電話する` (and similar N vs Nする / Nな / N的 pairs) must classify as near-miss / reject.
+    use kg_core::VocabConfusable;
+    let confusable_pairs = [
+        ("vocab:lex.denwa-suru", "lp:lex.denwa-suru", "電話する", "電話し", "でんわする", "でんわし", "lp:lex.denwa", "電話", "でんわ"),
+        ("vocab:lex.benkyou-suru", "lp:lex.benkyou-suru", "勉強する", "勉強し", "べんきょうする", "べんきょうし", "lp:lex.benkyou", "勉強", "べんきょう"),
+        ("vocab:lex.shinpai-suru", "lp:lex.shinpai-suru", "心配する", "心配し", "しんぱいする", "しんぱいし", "lp:lex.shinpai", "心配", "しんぱい"),
+        ("vocab:lex.shigoto-suru", "lp:lex.shigoto-suru", "仕事する", "仕事し", "しごとする", "しごとし", "lp:lex.shigoto", "仕事", "しごと"),
+        ("vocab:lex.yakusoku-suru", "lp:lex.yakusoku-suru", "約束する", "約束し", "やくそくする", "やくそくし", "lp:lex.yakusoku", "約束", "やくそく"),
+    ];
+    for (vid, lid, lemma, stem, r_lemma, r_stem, sib_lid, noun, r_noun) in confusable_pairs {
+        let sib_id = LpId::new(sib_lid).unwrap();
+        let spec = VocabItemSpec {
+            vocab_item_id: VocabItemId::new(vid).unwrap(),
+            lp_id: LpId::new(lid).unwrap(),
+            lp_kind: LpKind::LexemeSense,
+            fixture_kind: FixtureKind::Production,
+            rubric_points_eligible: false,
+            band: JlptBand::N5,
+            quiz_kind: VocabQuizKind::MeaningToSurface,
+            prompt_token: "Action".to_string(),
+            required_register: None,
+            accepted_surfaces: vec![
+                lemma.to_string(),
+                stem.to_string(),
+                r_lemma.to_string(),
+                r_stem.to_string(),
+            ],
+            canonical_display: lemma.to_string(),
+            canonical_reading: Some(r_lemma.to_string()),
+            accepted_readings: vec![r_stem.to_string(), r_lemma.to_string()],
+            hint_cues: Vec::new(),
+            confusables: vec![VocabConfusable {
+                sibling_lp_id: sib_id.clone(),
+                relation: "morphological_syncretism".to_string(),
+                accepted_surfaces: vec![noun.to_string(), r_noun.to_string()],
+            }],
+            is_holdout: false,
+            is_root: true,
+            is_tail: false,
+        };
+        assert_eq!(grade_vocab_input(&spec, lemma), VocabGradeOutcome::Matched);
+        assert_eq!(
+            grade_vocab_input(&spec, noun),
+            VocabGradeOutcome::ConfusableNearMiss {
+                sibling_lp_id: sib_id.clone(),
+            }
+        );
+        assert_eq!(
+            grade_vocab_input(&spec, r_noun),
+            VocabGradeOutcome::ConfusableNearMiss {
+                sibling_lp_id: sib_id,
+            }
+        );
+        for non_match in [format!("{noun}な"), format!("{noun}的"), format!("{noun}だ")] {
+            assert_eq!(
+                grade_vocab_input(&spec, &non_match),
+                VocabGradeOutcome::Unmatched
+            );
+        }
+    }
 }

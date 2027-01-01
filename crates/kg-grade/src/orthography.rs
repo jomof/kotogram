@@ -435,6 +435,8 @@ const KANJI_COMPONENT_GROUPS: &[(&str, &[&str])] = &[
     ("てつづき", &["手続き", "手続"]),
     ("ふりこみ", &["振り込み", "振込み", "振込"]),
     ("とどけで", &["届け出", "届出"]),
+    ("もうしで", &["申し出", "申出"]),
+    ("とりくみ", &["取り組み", "取組み", "取組"]),
     ("きりかえ", &["切り替え", "切替え", "切替"]),
     ("とりかえ", &["取り替え", "取替え", "取替"]),
     ("かきこみ", &["書き込み", "書込み", "書込"]),
@@ -465,10 +467,6 @@ const KANJI_COMPONENT_GROUPS: &[(&str, &[&str])] = &[
 /// Exact-token equivalences that must apply ONLY to whole words / stems (never as
 /// blind kana substrings inside unrelated words such as `男ども` containing `こども`).
 const WHOLE_WORD_KANJI_GROUPS: &[(&str, &[&str])] = &[
-    ("かたづけ", &["片付け", "片付"]),
-    ("くみたて", &["組み立て", "組立"]),
-    ("はなし", &["話", "話し"]),
-    ("ひかり", &["光", "光り"]),
     ("こども", &["子ども", "子供", "こども"]),
     ("こどもたち", &["子どもたち", "子供たち", "子ども達", "子供達", "こどもたち"]),
     ("ともだち", &["友達", "友だち", "ともだち"]),
@@ -919,26 +917,57 @@ fn internal_okurigana_options(k: char) -> &'static [&'static str] {
     }
 }
 
-/// Allowed trailing nominal okurigana strings on the final kanji of a compound noun.
-/// Excludes finite verb endings (`る`, `う`, `く`, `す`, `た`, `て`, `ない`) so
-/// `申し込み` <-> `申込` never falsely accepts `申し込む`.
-fn trailing_nominal_okurigana_options(k: char) -> &'static [&'static str] {
+/// Allowed trailing nominal okurigana strings on the final kanji of a kun'yomi
+/// compound noun, paired with the required kun'yomi `(stem + okurigana)` suffixes on
+/// the compound's reading (before any trailing particle).
+/// Excludes finite verb endings, `する`-verb stems (`電話し`, `外出し`, `提出し`,
+/// `解消し`), and non-okurigana suffixes (`で`, `な`, `の`, `的`) so `申し込み` <-> `申込`
+/// never falsely accepts `申し込む`, and `電話` never falsely matches `電話し`.
+fn trailing_nominal_okurigana_specs(k: char) -> &'static [(&'static str, &'static [&'static str])] {
     match k {
-        '付' | '届' | '分' | '負' | '逃' | '投' | '挙' | '揚' | '上' | '下' | '助' | '忘' => &["け", "げ"],
-        '越' | '出' | '返' | '直' | '渡' | '話' | '貸' | '押' | '差' | '消' => &["し", "で"],
-        '込' | '頼' | '休' | '飲' | '積' | '組' | '住' | '読' => &["み"],
-        '切' | '取' | '終' | '始' | '送' | '割' | '戻' | '光' | '帰' | '走' | '入' | '売' | '作'
-        | '振' | '折' | '飾' | '吊' | '隣' => &["り", "れ"],
-        '扱' | '払' | '合' | '祝' | '迷' | '戦' | '願' | '使' | '買' | '言' => &["い", "わせ"],
-        '換' | '替' | '構' | '答' | '考' | '教' | '迎' | '数' | '増' => &["え"],
-        '離' | '別' | '倒' | '荒' => &["れ"],
-        '続' | '引' | '書' | '歩' | '働' | '動' | '聞' | '置' | '行' | '空' | '吹' => &["き"],
-        '立' | '待' | '持' | '落' | '勝' | '打' => &["ち"],
-        '選' | '遊' | '並' | '呼' | '飛' => &["び"],
-        '騒' | '急' | '泳' | '防' => &["ぎ"],
-        '締' | '止' | '詰' | '決' | '集' | '進' => &["め"],
+        '付' => &[("け", &["つけ", "づけ"])],
+        '上' => &[("げ", &["あげ"])],
+        '下' => &[("げ", &["さげ"])],
+        '越' => &[("し", &["こし", "ごし"])],
+        '出' => &[("し", &["だし", "ざし"])],
+        '返' => &[("し", &["かえし", "がえし"])],
+        '直' => &[("し", &["なおし"])],
+        '渡' => &[("し", &["わたし"])],
+        '貸' => &[("し", &["かし", "がし"])],
+        '押' => &[("し", &["おし"])],
+        '消' => &[("し", &["けし", "げし"])],
+        '込' => &[("み", &["こみ", "ごみ"])],
+        '組' => &[("み", &["くみ"])],
+        '切' => &[("り", &["きり", "ぎり"]), ("れ", &["きれ", "ぎれ"])],
+        '取' => &[("り", &["とり", "どり"])],
+        '送' => &[("り", &["おくり"])],
+        '帰' => &[("り", &["かえり", "がえり"])],
+        '入' => &[("り", &["いり", "はいり"]), ("れ", &["いれ"])],
+        '売' => &[("り", &["うり"])],
+        '扱' => &[("い", &["あつかい"])],
+        '払' => &[("い", &["はらい", "ばらい"])],
+        '合' => &[("わせ", &["あわせ"])],
+        '換' | '替' => &[("え", &["かえ", "がえ"])],
+        '続' => &[("き", &["つづき", "づき"])],
+        '引' => &[("き", &["ひき", "びき"])],
+        '書' => &[("き", &["かき", "がき"])],
+        '行' => &[("き", &["ゆき", "いき"])],
+        '詰' => &[("め", &["つめ", "づめ"])],
         _ => &[],
     }
+}
+
+fn trailing_nominal_okurigana_reading_matches(
+    reading_canon: &str,
+    particle_tail: &str,
+    required_suffixes: &[&str],
+) -> bool {
+    let Some(stem_reading) = reading_canon.strip_suffix(particle_tail) else {
+        return false;
+    };
+    required_suffixes
+        .iter()
+        .any(|suf| stem_reading.ends_with(suf))
 }
 
 struct KanjiSkeleton {
@@ -1028,10 +1057,45 @@ fn reading_aligns_with_gaps(
 }
 
 fn is_noun_boundary_tail(tail: &str) -> bool {
-    tail.is_empty()
-        || tail.starts_with([
-            'は', 'が', 'を', 'に', 'へ', 'と', 'で', 'も', 'の', 'や', 'か', 'よ', 'ね', 'だ',
-        ])
+    matches!(
+        tail,
+        "" | "は"
+            | "が"
+            | "を"
+            | "に"
+            | "へ"
+            | "と"
+            | "で"
+            | "も"
+            | "の"
+            | "や"
+            | "か"
+            | "よ"
+            | "ね"
+            | "だ"
+            | "です"
+            | "でした"
+            | "だった"
+            | "だよ"
+            | "だね"
+            | "ですよ"
+            | "ですね"
+            | "ですか"
+            | "から"
+            | "まで"
+            | "より"
+            | "には"
+            | "では"
+            | "とは"
+            | "にも"
+            | "でも"
+            | "とも"
+            | "への"
+            | "での"
+            | "との"
+            | "からの"
+            | "までの"
+    )
 }
 
 fn match_okurigana_prefix_one(
@@ -1101,7 +1165,14 @@ fn match_okurigana_prefix_one(
     if tight_compound_end {
         // Variant 3: learner inserted nominal okurigana right before `t_tail` (e.g. `受付` -> `受け付け`, `受付は` -> `受け付けは`).
         if is_noun_boundary_tail(t_tail) {
-            for &ok in trailing_nominal_okurigana_options(k_last) {
+            for &(ok, req_suffixes) in trailing_nominal_okurigana_specs(k_last) {
+                if !trailing_nominal_okurigana_reading_matches(
+                    reading_canon,
+                    t_tail,
+                    req_suffixes,
+                ) {
+                    continue;
+                }
                 if let Some(after_ok) = rest_tail.strip_prefix(ok) {
                     if after_ok.starts_with(t_tail) {
                         let end = pos + ok.len() + t_tail.len();
@@ -1122,9 +1193,16 @@ fn match_okurigana_prefix_one(
         }
 
         // Variant 2: `t_tail` starts with nominal okurigana that learner omitted (e.g. `申し込み` -> `申込`).
-        for &ok in trailing_nominal_okurigana_options(k_last) {
+        for &(ok, req_suffixes) in trailing_nominal_okurigana_specs(k_last) {
             if let Some(after_ok) = t_tail.strip_prefix(ok) {
-                if is_noun_boundary_tail(after_ok) && rest_tail.starts_with(after_ok) {
+                if is_noun_boundary_tail(after_ok)
+                    && rest_tail.starts_with(after_ok)
+                    && trailing_nominal_okurigana_reading_matches(
+                        reading_canon,
+                        after_ok,
+                        req_suffixes,
+                    )
+                {
                     let end = pos + after_ok.len();
                     aligned_gaps.push("");
                     if reading_aligns_with_gaps(
