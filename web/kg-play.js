@@ -15,6 +15,12 @@ const CSS = `
   --kg-placed: color-mix(in oklab, light-dark(#0a6b36, #6fdc9a) 70%, var(--kg-fg));
   --kg-also: color-mix(in oklab, light-dark(#5a36b0, #c4b0ff) 75%, var(--kg-fg));
   --kg-differs: color-mix(in oklab, light-dark(#7a4b00, #f2c063) 70%, var(--kg-fg));
+  --kg-gold: var(--kg-differs);
+  --kg-gold-bg: color-mix(in oklab, var(--kg-gold) 14%, var(--kg-bg));
+  --kg-silver: color-mix(in oklab, var(--kg-gold) 30%, var(--kg-text-2));
+  --kg-silver-bg: color-mix(in oklab, var(--kg-silver) 9%, var(--kg-bg));
+  --kg-pale: color-mix(in oklab, var(--kg-gold) 60%, light-dark(var(--kg-bg), var(--kg-fg)));
+  --kg-amber: color-mix(in oklab, var(--kg-gold) 86%, var(--kg-placed));
   --kg-missing: color-mix(in oklab, light-dark(#b3261e, #ff9d8f) 80%, var(--kg-fg));
   --kg-new-bg: color-mix(in oklab, light-dark(#0a6b36, #6fdc9a) 16%, var(--kg-bg));
   --kg-new-edge: color-mix(in oklab, light-dark(#0a6b36, #6fdc9a) 60%, var(--kg-bg));
@@ -41,8 +47,10 @@ const CSS = `
   --kg-hairline: color-mix(in oklab, var(--kg-fg) 20%, var(--kg-bg));
 }
 :host([data-surface="bg"]) { --kg-surface: var(--kg-bg); }
-:host([data-action-fg="fg"]) button.main { color: var(--kg-fg); }
-:host([data-action-fg="bg"]) button.main { color: var(--kg-bg); }
+:host([data-action-fg="fg"]) button.main,
+:host([data-action-fg="fg"]) .sound-btn[aria-pressed="true"] { color: var(--kg-fg); }
+:host([data-action-fg="bg"]) button.main,
+:host([data-action-fg="bg"]) .sound-btn[aria-pressed="true"] { color: var(--kg-bg); }
 *, *::before, *::after { box-sizing: border-box; }
 .root {
   all: initial;
@@ -85,12 +93,43 @@ const CSS = `
 .head {
   display: flex;
   flex-wrap: wrap;
-  align-items: baseline;
-  gap: .25em 1em;
+  align-items: center;
+  gap: .25em .75em;
   color: var(--kg-text-2);
   font-size: .875em;
 }
-.meta { display: flex; flex-wrap: wrap; gap: .25em 1em; }
+.meta { display: flex; flex-wrap: wrap; align-items: baseline; gap: .25em 1em; }
+.sound-btn {
+  min-height: max(44px, 2.75em);
+  min-width: max(44px, 2.75em);
+  display: inline-flex;
+  align-items: center;
+  gap: .375em;
+  padding: .25em .75em;
+  font-size: 1em;
+  font-weight: 700;
+  border: 2px solid currentColor;
+  border-radius: 1em;
+  white-space: nowrap;
+}
+.sound-btn svg {
+  flex: none;
+  width: 1.125em;
+  height: 1.125em;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.sound-btn .cone { fill: currentColor; }
+.sound-btn[aria-pressed="false"] .waves,
+.sound-btn[aria-pressed="true"] .cross { display: none; }
+.sound-btn[aria-pressed="true"] {
+  color: var(--kg-action-fg);
+  background: var(--kg-action);
+  border-color: var(--kg-action);
+}
 .tally {
   position: relative;
   margin-inline-start: auto;
@@ -106,7 +145,24 @@ const CSS = `
 .sync-status[data-sync="offline"] { color: var(--kg-differs); }
 /* After the label, never inside .level: that is a grid, where a separator would take its own row. */
 .sync-status::after { content: "·" / ""; margin-inline-start: .5em; color: var(--kg-text-2); font-size: 1.143em; }
-.level { position: relative; display: inline-grid; gap: .125em; border-radius: 4px; cursor: help; }
+.level {
+  position: relative;
+  display: inline-grid;
+  gap: .125em;
+  border-radius: 4px;
+  cursor: help;
+  transition: color 140ms, background-color 140ms, box-shadow 140ms;
+}
+.level[data-calm] {
+  color: var(--kg-gold);
+  background: var(--kg-gold-bg);
+  box-shadow: 0 0 0 4px var(--kg-gold-bg);
+}
+.level[data-calm="light"] {
+  color: var(--kg-silver);
+  background: var(--kg-silver-bg);
+  box-shadow: 0 0 0 4px var(--kg-silver-bg);
+}
 .level:not([hidden]) + .score::before { content: "·" / ""; margin-inline-end: .5em; }
 .level-bar {
   appearance: none;
@@ -127,6 +183,7 @@ const CSS = `
   font-weight: 600;
   background: var(--kg-new-bg);
   box-shadow: 0 0 0 .25em var(--kg-new-bg), 0 0 .75em .25em var(--kg-new-edge);
+  transition: none;
 }
 /* Hangs under the level so nothing below it moves. Stays rendered when empty: it is a live region. */
 .level-up { position: absolute; z-index: 1; top: calc(100% + .5em); right: 0; pointer-events: none; }
@@ -281,7 +338,9 @@ h2 .target-reading {
   overflow-wrap: anywhere;
 }
 .hints li [lang="ja"] { color: var(--kg-fg); }
-.fb { min-height: 1.5em; overflow-wrap: anywhere; }
+.fb { min-height: 3em; overflow-wrap: anywhere; }
+.fb.echo-note { min-height: 1.5em; }
+.fb [lang="ja"] { font-size: 1em; line-height: inherit; }
 .fb[data-tone="placed"] { color: var(--kg-placed); }
 .fb[data-tone="also"] { color: var(--kg-also); }
 .also { display: flex; flex-wrap: wrap; align-items: baseline; gap: .375em .5em; }
@@ -317,18 +376,49 @@ input[aria-invalid="true"] { border-color: var(--kg-differs); }
   min-height: 1.5em;
   overflow-wrap: anywhere;
 }
-.under { display: flex; align-items: baseline; gap: 1em; }
-.under:has(> .typed[hidden] + .credit[hidden]) { display: none; }
+.under { display: flex; flex-wrap: wrap; align-items: flex-start; gap: .375em .75em; }
+.under:has(> .typed[hidden] + .chips[hidden] + .credit[hidden]) { display: none; }
+.under:has(> .chips:not([hidden])) .typed:empty { display: none; }
 .under:has(> .typed:empty) { align-items: start; }
 .under .typed { flex: 1; min-width: 0; }
+.chips {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .375em;
+  list-style: none;
+  padding: 0;
+}
+.chip {
+  padding: .125em .625em;
+  border-radius: 1em;
+  font-size: .875em;
+  line-height: 1.7;
+  color: var(--kg-text-2);
+  border: 1px solid var(--kg-hairline);
+}
+.chip [lang="ja"] { font-size: 1.07em; line-height: 1.5; }
+.chip.gold, .pill {
+  color: var(--kg-gold);
+  background: var(--kg-gold-bg);
+  border: 1px solid var(--kg-gold);
+  font-weight: 600;
+}
+.chip.gold { font-size: .9375em; }
+.chip.soon { border-style: dashed; border-color: var(--kg-edge); }
+.chips .rest { font-size: .875em; color: var(--kg-text-2); }
 .credit {
   flex: none;
   margin-inline-start: auto;
   color: var(--kg-text-2);
   font-size: .875em;
+  line-height: 2;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
+.credit[data-tone="gold"] { color: var(--kg-gold); font-weight: 600; }
 .draft {
   display: grid;
   gap: .25em;
@@ -367,6 +457,66 @@ button:disabled {
 }
 :focus-visible { outline: 3px solid var(--kg-focus); outline-offset: 2px; }
 .actions { display: flex; flex-wrap: wrap; gap: .5em; }
+.fx { position: absolute; inset: 0; pointer-events: none; z-index: 3; }
+.fx > * { position: absolute; left: 0; top: 0; will-change: transform, opacity; }
+.pill {
+  padding: .125em .75em;
+  border-radius: 1em;
+  font-size: 1.125em;
+  line-height: 1.5;
+  white-space: nowrap;
+}
+.pill [lang="ja"] { font-size: 1em; line-height: 1.5; }
+.pill.soft {
+  padding: .0625em .625em;
+  font-size: .9375em;
+  font-weight: 500;
+  border-color: color-mix(in oklab, var(--kg-gold) 50%, var(--kg-bg));
+}
+.pill.rich { overflow: hidden; background: color-mix(in oklab, var(--kg-gold) 22%, var(--kg-bg)); }
+.pill.rich::after {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 45%;
+  background: linear-gradient(100deg, transparent, color-mix(in oklab, light-dark(#ffffff, #fff1cf) 70%, transparent), transparent);
+  transform: translateX(-110%);
+  animation: kg-glint 280ms ease-in-out 60ms 2;
+}
+@keyframes kg-glint { to { transform: translateX(240%); } }
+.pill.light {
+  z-index: -1;
+  padding: .0625em .625em;
+  font-size: .875em;
+  font-weight: 500;
+  color: var(--kg-silver);
+  background: var(--kg-silver-bg);
+  border-color: color-mix(in oklab, var(--kg-silver) 45%, var(--kg-bg));
+}
+.ring { width: 52px; height: 52px; border: 2px solid var(--kg-gold); border-radius: 50%; opacity: 0; }
+.ring.bold { border-width: 3px; }
+.spark { width: 6px; height: 6px; border-radius: 50%; background: var(--kg-gold); opacity: 0; }
+.spark.s4 { width: 4px; height: 4px; }
+.spark.s5 { width: 5px; height: 5px; }
+.spark.s6 { width: 6px; height: 6px; }
+.spark.s7 { width: 7px; height: 7px; }
+.spark.s8 { width: 8px; height: 8px; }
+.spark.pale, .pop.pale { background: var(--kg-pale); }
+.spark.amber { background: var(--kg-amber); }
+.pop {
+  width: 11px;
+  height: 11px;
+  background: var(--kg-gold);
+  opacity: 0;
+  clip-path: polygon(50% 0, 60% 40%, 100% 50%, 60% 60%, 50% 100%, 40% 60%, 0 50%, 40% 40%);
+}
+.glow {
+  width: 112px;
+  height: 112px;
+  border-radius: 50%;
+  opacity: 0;
+  background: radial-gradient(closest-side, color-mix(in oklab, var(--kg-gold) 12%, transparent) 20%, color-mix(in oklab, var(--kg-gold) 55%, transparent) 48%, transparent);
+}
 .panel {
   border-top: 1px solid var(--kg-hairline);
   padding-top: .75em;
@@ -470,7 +620,8 @@ button:disabled {
   .burst i { animation: kg-burst 1.1s cubic-bezier(.15, .6, .4, 1) var(--wait) both; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .burst { display: none; }
+  .burst, .fx { display: none; }
+  .level { transition: none; }
 }
 @keyframes kg-in { from { transform: translateY(-3px); } }
 @keyframes kg-fade { from { opacity: 0; } }
@@ -483,6 +634,7 @@ button:disabled {
 }
 @media (forced-colors: active) {
   button.main { border-color: ButtonText; }
+  .sound-btn[aria-pressed="true"] { border-color: ButtonText; }
   .level-bar { border: 1px solid CanvasText; height: 5px; }
   .level-bar::-webkit-progress-bar { background: Canvas; }
   .level-bar::-webkit-progress-value { forced-color-adjust: none; background: Highlight; }
@@ -586,6 +738,78 @@ const LEVEL_UP_BEAT_MS = 1800;
 const LEVEL_UP_NOTE_MS = 2400;
 const SPARK_COUNT = 20;
 const MAX_LEVEL = 100;
+
+// Turn reward motion and Tray clink synthesis (D49 / D50, approved v6 at 0.5x speed = 840 ms).
+const REWARD_FLIGHT_LAND_MS = 680;
+const REWARD_FLIGHT_END_MS = 840;
+const REWARD_ARC_STEPS = 24;
+const REWARD_ARC_BEND = Object.freeze([0.28, 0.42, 0.14]);
+const REWARD_STAGGER_MS = 90;
+const REWARD_PULSE_MS = 260;
+const REWARD_BURST_MS = 550;
+const REWARD_CALM_MS = 400;
+const REWARD_EDGE_PX = 8;
+const REWARD_LADDER = Object.freeze({
+  1: Object.freeze({ pill: 'pill soft', pulse: 1.06, level: 0.7, shimmer: 0.6 }),
+  2: Object.freeze({ pill: 'pill rich', pulse: 1.12, level: 1, shimmer: 1 }),
+  3: Object.freeze({ pill: 'pill rich', pulse: 1.15, level: 1, shimmer: 1.3 }),
+});
+const REWARD_SUPPORT_PULSE = 1.04;
+const REWARD_WAVES = Object.freeze([
+  Object.freeze({ count: 8, turn: 12, reach: 68, drop: 20, delay: 0, ms: 950 }),
+  Object.freeze({ count: 6, turn: 38, reach: 44, drop: 14, delay: 110, ms: 850 }),
+]);
+const REWARD_SPARK_REACH = Object.freeze([1, 0.8, 0.92, 0.74]);
+const REWARD_SPARK_SIZE = Object.freeze([7, 5, 6, 4, 8]);
+const REWARD_SPARK_TINT = Object.freeze(['spark', 'spark pale', 'spark amber']);
+const REWARD_POPS = Object.freeze([
+  [20, 50, 120],
+  [160, 46, 135],
+  [75, 40, 150],
+  [120, 56, 165],
+  [325, 38, 180],
+]);
+const AUDIO_MASTER_GAIN = 1.1;
+const AUDIO_LEAD_S = 0.005;
+const AUDIO_NOISE_S = 1;
+const AUDIO_FADE_S = 0.02;
+const AUDIO_PREVIEW_GAP_S = 0.28;
+const AUDIO_PILL_TUNE = Object.freeze([1, 1.09, 0.95]);
+const TRAY_SOUND = Object.freeze({
+  noise: Object.freeze([
+    ['bandpass', 2800, 4, 0.3, 0.03],
+    ['bandpass', 4600, 14, 0.42, 0.045],
+    ['bandpass', 6800, 8, 0.38, 0.018],
+  ]),
+  modes: Object.freeze([
+    [2600, 0.07, 0.14],
+    [3822, 0.075, 0.12],
+    [5538, 0.06, 0.1],
+    [7514, 0.04, 0.08],
+    [9646, 0.02, 0.06],
+  ]),
+  spread: 0.06,
+  fall: Object.freeze([0.052, 0.82]),
+  coins: Object.freeze([3, 6, 8]),
+  flicks: 1,
+});
+const SOUND_PREFS_KEY = 'kotogram:prefs:v1';
+
+const rewardGainsOf = (data) =>
+  Array.isArray(data?.changes) ? data.changes.filter((item) => item.tier !== 'back_soon') : [];
+const rewardIsMain = (item) => item.role === 'target';
+const rewardStepOf = (data, item) =>
+  item.durable_promoted ? 3 : data.card === 'one_shot' && rewardIsMain(item) ? 2 : 1;
+const rewardTopStep = (data) => Math.max(0, ...rewardGainsOf(data).map((item) => rewardStepOf(data, item)));
+const rewardRingItem = (data) => {
+  const top = rewardTopStep(data);
+  return top < 2 ? null : rewardGainsOf(data).find((item) => rewardStepOf(data, item) === top) ?? null;
+};
+const rewardPauseMs = (data) =>
+  Array.isArray(data?.changes) &&
+  data.changes.some((item) => item.durable_promoted || item.reason === 'lapse_prior_try')
+    ? LEVEL_UP_BEAT_MS
+    : COMPLETE_BEAT_MS;
 
 // How many extra new items one press of the pace button asks for.
 const BOOST_DELTA = 5;
@@ -2145,6 +2369,20 @@ export class KgPlay extends HTMLElement {
   // True from a correct answer until the next item arrives, or until advancing is cancelled.
   #advancing = false;
   #advanceTimer = null;
+  #turnReward = null;
+  #turnRewardRendered = false;
+  #closedAtMs = 0;
+  #closedCardSeq = 0;
+  #pendingRewardTarget = null;
+  #fxTimers = new Set();
+  #fxAnimations = new Set();
+  #tintTimer = 0;
+  #ruler = null;
+  #soundOn = false;
+  #soundPrefLoaded = false;
+  #audio = null;
+  #audioVoices = new Set();
+  #rngState = 0x6d2b79f5;
   #liveKeys = new Map();
   #inputEngine = new KgInputEngine();
   #engineActive = false;
@@ -2306,6 +2544,7 @@ export class KgPlay extends HTMLElement {
     this.#mo = null;
     this.#connectionGen += 1;
     this.#cancelAdvance();
+    this.#clearMotion();
     this.#clearFlushTimers();
     this.#clearLevelUp();
     // The reply to a request sent before this point is ignored, so nothing else clears busy.
@@ -2418,6 +2657,29 @@ export class KgPlay extends HTMLElement {
     n.channel = el('span', { className: 'channel' });
     n.count = el('span');
     n.meta = el('div', { className: 'meta' }, n.kind, n.channel, n.count);
+    const svgNs = 'http://www.w3.org/2000/svg';
+    const svgEl = (tag, attrs) => {
+      const node =
+        typeof document.createElementNS === 'function'
+          ? document.createElementNS(svgNs, tag)
+          : document.createElement(tag);
+      for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, v);
+      return node;
+    };
+    const speakerIcon = svgEl('svg', { viewBox: '0 0 24 24', 'aria-hidden': 'true' });
+    speakerIcon.append(
+      svgEl('path', { class: 'cone', d: 'M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z' }),
+      svgEl('path', { class: 'waves', d: 'M15.5 9a4.2 4.2 0 0 1 0 6M18.3 6.2a8.2 8.2 0 0 1 0 11.6' }),
+      svgEl('path', { class: 'cross', d: 'M16 9.5l5 5M21 9.5l-5 5' })
+    );
+    n.soundState = el('span', { 'aria-hidden': 'true', textContent: 'Off' });
+    n.sound = el(
+      'button',
+      { type: 'button', className: 'sound-btn', part: 'sound', 'aria-pressed': 'false' },
+      speakerIcon,
+      el('span', { textContent: 'Sound' }),
+      n.soundState
+    );
     n.delta = el('span', { className: 'delta' });
     n.levelText = el('span');
     n.levelBar = el('progress', { className: 'level-bar', max: 10000, value: 0, 'aria-hidden': 'true' });
@@ -2441,7 +2703,7 @@ export class KgPlay extends HTMLElement {
     );
     n.tally = el('div', { className: 'tally', part: 'score' }, n.sync, n.delta, n.level, n.score, n.levelUp);
     n.tip = el('div', { id: 'tip', className: 'tip', role: 'tooltip', hidden: true });
-    n.head = el('div', { className: 'head' }, n.meta, n.tally);
+    n.head = el('div', { className: 'head' }, n.meta, n.sound, n.tally);
     n.notice = el('p', { className: 'notice', part: 'notice', 'aria-live': 'polite' });
     // Focus stays in the input between items, so new prompts are announced from these nodes.
     n.prompt = el('h2', { id: 'prompt', part: 'prompt', 'aria-live': 'polite' });
@@ -2493,11 +2755,12 @@ export class KgPlay extends HTMLElement {
       'aria-describedby': 'typed',
     });
     n.typed = el('p', { id: 'typed', className: 'typed' });
+    n.chips = el('ul', { className: 'chips', part: 'chips', 'aria-label': 'What changed', hidden: true });
     n.credit = el('span', { className: 'credit', part: 'credit', 'aria-hidden': 'true', hidden: true });
-    n.under = el('div', { className: 'under' }, n.typed, n.credit);
+    n.under = el('div', { className: 'under' }, n.typed, n.chips, n.credit);
     // Stays rendered when empty: it is a live region.
     n.creditSr = el('span', { className: 'sr credit-sr', 'aria-live': 'polite' });
-    n.echoNote = el('p', { className: 'fb', 'aria-live': 'polite', hidden: true });
+    n.echoNote = el('p', { className: 'fb echo-note', 'aria-live': 'polite', hidden: true });
     n.label = el('label', { htmlFor: 'in', textContent: ANSWER_LABEL });
     n.entry = el(
       'div',
@@ -2561,6 +2824,7 @@ export class KgPlay extends HTMLElement {
       n.offerNote,
       el('div', { className: 'panel-actions' }, n.offerStart, n.offerDismiss)
     );
+    n.fx = el('div', { className: 'fx', 'aria-hidden': 'true' });
     n.section = el(
       'section',
       { className: 'root', 'aria-labelledby': 'prompt' },
@@ -2590,9 +2854,15 @@ export class KgPlay extends HTMLElement {
       n.check,
       n.offer,
       n.pacing,
-      n.tip
+      n.tip,
+      n.fx
     );
     this.#root.append(n.section);
+
+    n.sound.addEventListener('click', () => this.#toggleSound());
+    for (const type of ['click', 'keydown']) {
+      n.section.addEventListener(type, () => this.#wakeAudio(), true);
+    }
 
     // `pointermove`, unlike `pointerover`, does not fire when a word appears under a resting pointer.
     n.section.addEventListener('pointermove', (event) => {
@@ -2604,12 +2874,16 @@ export class KgPlay extends HTMLElement {
     n.section.addEventListener('keydown', (event) => {
       if (event.key === 'Escape' && this.#tipAnchor) {
         this.#hideTip();
-      } else if (event.key === 'Enter' && !event.repeat && event.target.closest('.gloss')) {
+      } else if (event.key === 'Enter' && !event.repeat && event.target.closest('.gloss, .level')) {
+        this.#clearMotion();
         this.#advanceNow();
       }
     });
 
-    n.next.addEventListener('click', () => void this.#handleNext(true));
+    n.next.addEventListener('click', () => {
+      this.#clearMotion();
+      void this.#handleNext(true);
+    });
     n.resume.addEventListener('click', () => void this.#handleResumeClick());
     n.hint.addEventListener('click', () => void this.#handleHintRequest());
     n.show.addEventListener('click', () => void this.#handleGiveUp());
@@ -2629,6 +2903,7 @@ export class KgPlay extends HTMLElement {
 
     n.input.addEventListener('compositionstart', () => {
       this.#composing = true;
+      this.#clearMotion();
       this.#advanceNow();
     });
     n.input.addEventListener('compositionend', () => {
@@ -2638,11 +2913,13 @@ export class KgPlay extends HTMLElement {
       this.#renderTyped();
     });
     n.input.addEventListener('paste', (event) => {
+      this.#clearMotion();
       this.#setEchoNote('');
       this.#handlePasteEvent(event);
       this.#advanceNow();
     });
     n.input.addEventListener('input', (event) => {
+      this.#clearMotion();
       if (this.#openPanel === 'menu') {
         this.#openPanel = null;
         this.#renderPanel();
@@ -2652,11 +2929,15 @@ export class KgPlay extends HTMLElement {
       this.#advanceNow();
     });
     n.input.addEventListener('keydown', (event) => {
+      if (['Shift', 'Control', 'Alt', 'Meta', 'Tab'].includes(event.key)) return;
+      if (event.key === 'Enter' && event.repeat) return;
+      if (this.#advancing || event.key !== 'Enter') this.#clearMotion();
       if (event.key !== 'Enter') return;
       if (this.#composing || event.isComposing || event.keyCode === 229 || event.repeat) return;
       if (event.ctrlKey || event.metaKey || event.altKey) return;
       event.preventDefault();
       if (this.#advancing) {
+        this.#clearMotion();
         this.#advanceNow();
         return;
       }
@@ -2942,6 +3223,10 @@ export class KgPlay extends HTMLElement {
   #resetDisconnected() {
     this.#endEcho();
     this.#cancelAdvance();
+    this.#clearMotion();
+    this.#turnReward = null;
+    this.#turnRewardRendered = false;
+    this.#pendingRewardTarget = null;
     this.#clearFlushTimers();
     this.#outboxCtrl = new BatchOutboxController(this.#sessionId);
     this.#activeBatchCard = null;
@@ -3044,10 +3329,14 @@ export class KgPlay extends HTMLElement {
     return this.#retryState?.method === 'attempt.submit' && this.#retryState.key === 'finalize';
   }
 
-  #startAdvance(compare = false) {
+  #startAdvance(compare = false, rewardPause = COMPLETE_BEAT_MS) {
     this.#cancelAdvance();
     this.#advancing = true;
-    this.#scheduleAdvance(this.#levelUpText || compare ? LEVEL_UP_BEAT_MS : COMPLETE_BEAT_MS);
+    const ms = Math.max(
+      this.#levelUpText || compare ? LEVEL_UP_BEAT_MS : COMPLETE_BEAT_MS,
+      rewardPause
+    );
+    this.#scheduleAdvance(ms);
   }
 
   #scheduleAdvance(delay) {
@@ -3068,8 +3357,8 @@ export class KgPlay extends HTMLElement {
     } else if (anchor !== this.#tipAnchor) {
       this.#hideTip();
       this.#tipAnchor = anchor;
-      // Reading a word holds the finished sentence; Enter and typing still move on.
-      if (this.#advancing && anchor.matches('.gloss')) clearTimeout(this.#advanceTimer);
+      // Reading a word or Lv holds the finished sentence; Enter and typing still move on.
+      if (this.#advancing && anchor.matches('.gloss, .level')) clearTimeout(this.#advanceTimer);
       this.#placeTip();
     }
   }
@@ -3082,7 +3371,7 @@ export class KgPlay extends HTMLElement {
     this.#n.tip.hidden = true;
     this.#n.tip.removeAttribute('data-align');
     this.#n.tip.removeAttribute('data-flip');
-    if (this.#advancing && anchor.isConnected && anchor.matches('.gloss')) {
+    if (this.#advancing && anchor.isConnected && anchor.matches('.gloss, .level')) {
       this.#scheduleAdvance(COMPLETE_BEAT_MS);
     }
   }
@@ -3150,11 +3439,14 @@ export class KgPlay extends HTMLElement {
     const level = this.#level;
     n.level.hidden = level === null;
     // A tab stop only on a finished item, so Tab still goes straight to the input on an open one.
-    n.level.tabIndex = this.#phase === 'complete' && !this.#advancing ? 0 : -1;
+    n.level.tabIndex = this.#phase === 'complete' ? 0 : -1;
     if (level) {
       const bps = level.level >= MAX_LEVEL ? 10000 : Math.max(0, Math.min(10000, Number(level.level_progress_bps) || 0));
       const percent = bps / 100;
       const notes = levelNotes(level);
+      if (this.#phase === 'complete' && this.#turnReward?.detail) {
+        notes.push(this.#turnReward.detail);
+      }
       n.levelText.textContent = `Lv ${level.level}`;
       n.levelBar.value = bps;
       n.level.setAttribute('aria-valuenow', String(Math.floor(percent)));
@@ -3423,6 +3715,7 @@ export class KgPlay extends HTMLElement {
           await this.#persistOutbox();
           if (gen !== this.#connectionGen) return false;
           this.#syncProgress(result);
+          this.#applyFlushTurnReward(result);
           this.#renderServerProgressHead();
         } catch {
           if (gen !== this.#connectionGen) return false;
@@ -3631,6 +3924,9 @@ export class KgPlay extends HTMLElement {
   }
 
   #openBatchCard(card, { keepTyped = false } = {}) {
+    this.#turnReward = null;
+    this.#turnRewardRendered = false;
+    this.#pendingRewardTarget = null;
     this.#activeBatchCard = card;
     this.#cardBatchMeta = {
       batchId: this.#outboxCtrl.batchId,
@@ -3714,6 +4010,15 @@ export class KgPlay extends HTMLElement {
           const saved = await this.#outboxStore.load(this.#outboxScopeKey());
           if (gen !== this.#connectionGen) return;
           if (saved) this.#outboxCtrl.hydrate(saved);
+          if (!this.#soundPrefLoaded) {
+            this.#soundPrefLoaded = true;
+            const prefs = await this.#outboxStore.load(SOUND_PREFS_KEY);
+            if (gen !== this.#connectionGen) return;
+            if (prefs && prefs.soundOn === true && !this.#soundOn) {
+              this.#soundOn = true;
+              this.#renderSoundButton();
+            }
+          }
           this.#outboxMemoryOnly = false;
         } catch {
           if (gen !== this.#connectionGen) return;
@@ -3890,6 +4195,9 @@ export class KgPlay extends HTMLElement {
 
   #applyNewPrompt(result, prompt, feedbackCode) {
     this.#endEcho();
+    this.#turnReward = null;
+    this.#turnRewardRendered = false;
+    this.#pendingRewardTarget = null;
     this.#syncActivityMeta(result, prompt);
     this.#syncProgress(result);
     this.#scoreDelta = 0;
@@ -4757,6 +5065,7 @@ export class KgPlay extends HTMLElement {
   }
 
   #applyAttemptResult(result, submittedInput) {
+    const launchPoint = this.#typedPoint();
     this.#syncProgress(result);
     if (Number.isFinite(result.session_rev)) {
       this.#sessionRev = result.session_rev;
@@ -4947,7 +5256,8 @@ export class KgPlay extends HTMLElement {
       this.#enterComplete(
         result,
         result.given_up === true ? 'shown' : 'complete',
-        submittedInput
+        submittedInput,
+        launchPoint
       );
       return false;
     }
@@ -4960,6 +5270,14 @@ export class KgPlay extends HTMLElement {
     this.#render({ updateFeedback: !deferFeedback });
     if (!deferFeedback) {
       this.#n.input.focus();
+      if (
+        !this.#checkTurn &&
+        (result.accepted === true || code === 'placed' || code === 'SLOT_FILLED') &&
+        code !== 'ACCEPTED_OFF_TARGET' &&
+        code !== 'BEGIN_PRACTICE'
+      ) {
+        this.#playAcceptedPart(submittedInput || this.#newlyPlacedText, launchPoint);
+      }
     }
     return deferFeedback;
   }
@@ -5015,7 +5333,7 @@ export class KgPlay extends HTMLElement {
     }
   }
 
-  #enterComplete(result, closedAs, submittedInput = '') {
+  #enterComplete(result, closedAs, submittedInput = '', launchPoint = null) {
     const wasComplete = this.#phase === 'complete';
     // A check closes a question on its first wrong answer, and also marks down a sentence that was
     // finished in pieces, so `completed` alone does not mean the answer was right.
@@ -5028,6 +5346,32 @@ export class KgPlay extends HTMLElement {
     this.#n.section.setAttribute('aria-busy', 'false');
     this.#phase = 'complete';
     this.#openPanel = null;
+    const reward =
+      closedAs !== 'challenged' && !this.#checkTurn && isPlainObject(result.turn_reward)
+        ? result.turn_reward
+        : null;
+    this.#turnReward = reward;
+    this.#turnRewardRendered = false;
+    this.#closedAtMs = Date.now();
+    this.#closedCardSeq += 1;
+    if (
+      closedAs !== 'challenged' &&
+      !this.#checkTurn &&
+      !reward &&
+      this.#outboxCtrl.mode === 'wasm_batch' &&
+      this.#cardBatchMeta
+    ) {
+      this.#pendingRewardTarget = {
+        seq: this.#closedCardSeq,
+        batchId: this.#cardBatchMeta.batchId,
+        cardIdx: this.#cardBatchMeta.cardIdx,
+        promptId: this.#cardBatchMeta.promptId,
+        from: launchPoint,
+        closedAt: this.#closedAtMs,
+      };
+    } else {
+      this.#pendingRewardTarget = null;
+    }
     // Only a correct answer moves on by itself; `Shown.` waits so the answer can be read.
     const autoAdvance = feedbackCode === 'complete';
     const compare = this.#offTarget.length > 0;
@@ -5035,7 +5379,7 @@ export class KgPlay extends HTMLElement {
       this.#n.input.value = '';
       this.#resetInputEngine();
       this.#typed = '';
-      this.#startAdvance(compare);
+      this.#startAdvance(compare, reward ? rewardPauseMs(reward) : COMPLETE_BEAT_MS);
     }
     this.#setFeedback(feedbackCode, autoAdvance && compare ? "That's the one." : '');
     this.#preservedDraft = missed ? submittedInput : '';
@@ -5088,6 +5432,9 @@ export class KgPlay extends HTMLElement {
       if (this.#echoTargets) this.#clearInput();
     }
     this.#render();
+    if (reward && !wasComplete) {
+      this.#playTurnReward(reward, launchPoint ?? this.#typedPoint());
+    }
     if (autoAdvance || this.#echoTargets) {
       this.#n.input.focus();
     } else {
@@ -5732,6 +6079,9 @@ export class KgPlay extends HTMLElement {
   /** The server has closed the item. If the next one fails to load, `Next` can retry. */
   #leaveTurn(feedbackCode = 'none') {
     this.#endEcho();
+    this.#turnReward = null;
+    this.#turnRewardRendered = false;
+    this.#pendingRewardTarget = null;
     this.#checkTurn = false;
     this.#phase = 'complete';
     this.#resetOffTarget(null);
@@ -6128,11 +6478,613 @@ export class KgPlay extends HTMLElement {
 
   #renderCredit() {
     const { credit, creditSr } = this.#n;
+    const reward = this.#phase === 'complete' ? this.#turnReward : null;
+    if (reward && !this.#checkTurn) {
+      if (reward.card === 'one_shot') {
+        credit.hidden = false;
+        credit.textContent = 'In one go';
+        credit.dataset.tone = 'gold';
+      } else if (reward.card === 'clean_partial') {
+        credit.hidden = false;
+        credit.textContent = CREDIT_COPY[PARTIAL_CREDIT_BPS].text;
+        delete credit.dataset.tone;
+      } else {
+        credit.hidden = true;
+        credit.textContent = '';
+        delete credit.dataset.tone;
+      }
+      this.#renderLive(creditSr, '', () => []);
+      return;
+    }
+    delete credit.dataset.tone;
     const open = !this.#checkTurn && (this.#canAnswer() || this.#advancing);
     const copy = open ? CREDIT_COPY[this.#creditBps] : undefined;
     credit.hidden = !copy;
     credit.textContent = copy ? copy.text : '';
     this.#renderLive(creditSr, copy ? copy.text : '', () => (copy ? [copy.accessibleText] : []));
+  }
+
+  #withLabelNodes(text, label) {
+    const at = label ? text.indexOf(label) : -1;
+    if (at < 0) return [text];
+    return [
+      text.slice(0, at),
+      this.#el('span', { lang: 'ja', textContent: label }),
+      text.slice(at + label.length),
+    ].filter((part) => part !== '');
+  }
+
+  #renderChips() {
+    const { chips } = this.#n;
+    const reward = this.#phase === 'complete' ? this.#turnReward : null;
+    const items = Array.isArray(reward?.changes) ? reward.changes : [];
+    const more = Number(reward?.more_supporting) || 0;
+    const show = !this.#checkTurn && reward !== null && (items.length > 0 || more > 0);
+    chips.hidden = !show;
+    if (!show) {
+      chips.replaceChildren();
+      this.#turnRewardRendered = false;
+      return;
+    }
+    const animateIn = !this.#turnRewardRendered && !this.#isReduced();
+    this.#turnRewardRendered = true;
+    const nodes = items.map((item) => {
+      const kind = item.tier === 'back_soon' ? 'soon' : rewardIsMain(item) ? 'gold' : '';
+      return this.#el('li', { className: `chip ${kind}`.trim() }, ...this.#withLabelNodes(item.text, item.label));
+    });
+    if (more > 0) {
+      nodes.push(this.#el('li', { className: 'rest', textContent: `+${more} more` }));
+    }
+    chips.replaceChildren(...nodes);
+    if (animateIn) {
+      for (const chip of chips.children) {
+        if (!chip.classList.contains('gold')) {
+          this.#animate(chip, [{ opacity: 0 }, { opacity: 1 }], { duration: 160, delay: 80, fill: 'backwards' });
+        }
+      }
+    }
+  }
+
+  #isReduced() {
+    return typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  }
+
+  #laterFx(ms, run) {
+    const id = setTimeout(() => {
+      this.#fxTimers.delete(id);
+      run();
+    }, ms);
+    this.#fxTimers.add(id);
+    return id;
+  }
+
+  #animate(node, frames, options) {
+    if (typeof node?.animate !== 'function') {
+      if (options.remove) node.remove?.();
+      return null;
+    }
+    const animation = node.animate(frames, options);
+    this.#fxAnimations.add(animation);
+    animation.onfinish = () => {
+      if (options.remove) node.remove();
+      this.#fxAnimations.delete(animation);
+    };
+    return animation;
+  }
+
+  #clearMotion() {
+    for (const id of this.#fxTimers) clearTimeout(id);
+    this.#fxTimers.clear();
+    this.#tintTimer = 0;
+    this.#dropSound();
+    for (const animation of this.#fxAnimations) animation.cancel();
+    this.#fxAnimations.clear();
+    this.#n.fx?.replaceChildren();
+    this.#n.level?.removeAttribute('data-calm');
+  }
+
+  #nextRand() {
+    let x = this.#rngState | 0 || 0x6d2b79f5;
+    x ^= x << 13;
+    x ^= x >>> 17;
+    x ^= x << 5;
+    this.#rngState = x;
+    return (x >>> 0) / 4294967296;
+  }
+
+  #vary(amount) {
+    return 1 + (this.#nextRand() * 2 - 1) * amount;
+  }
+
+  #audioOut() {
+    return this.#audio && this.#audio.ctx.state === 'running' ? this.#audio : null;
+  }
+
+  #openBus(audio) {
+    audio.bus = audio.ctx.createGain();
+    audio.bus.connect(audio.out);
+  }
+
+  #dropSound() {
+    const audio = this.#audio;
+    if (!audio || !this.#audioVoices.size) return;
+    const now = audio.ctx.currentTime;
+    audio.bus.gain.setValueAtTime(1, now);
+    audio.bus.gain.linearRampToValueAtTime(0, now + AUDIO_FADE_S);
+    for (const source of this.#audioVoices) {
+      try {
+        source.stop(now + AUDIO_FADE_S);
+      } catch {}
+    }
+    this.#audioVoices.clear();
+    this.#openBus(audio);
+  }
+
+  #startVoice(source, envelope, at, seconds, offset) {
+    this.#audioVoices.add(source);
+    source.onended = () => {
+      this.#audioVoices.delete(source);
+      try {
+        envelope.disconnect();
+      } catch {}
+    };
+    if (offset === undefined) source.start(at);
+    else source.start(at, offset);
+    source.stop(at + seconds + 0.004);
+  }
+
+  #strike(ctx, at, level, seconds, attack = 0.0006) {
+    const envelope = ctx.createGain();
+    envelope.gain.value = 0;
+    envelope.gain.setValueAtTime(0, at);
+    envelope.gain.linearRampToValueAtTime(level, at + attack);
+    envelope.gain.exponentialRampToValueAtTime(Math.max(0.0001, level * 0.01), at + seconds);
+    envelope.gain.linearRampToValueAtTime(0, at + seconds + 0.003);
+    return envelope;
+  }
+
+  #hiss(audio, at, [type, frequency, q, level, seconds]) {
+    const { ctx, bus, noise } = audio;
+    const source = ctx.createBufferSource();
+    const filter = ctx.createBiquadFilter();
+    const half = ctx.sampleRate / 2;
+    const width = type === 'bandpass' ? (Math.PI / 2) * frequency / q : half - frequency;
+    const envelope = this.#strike(ctx, at, level * Math.sqrt(half / Math.max(1, width)), seconds);
+    source.buffer = noise;
+    filter.type = type;
+    filter.Q.value = q;
+    filter.frequency.setValueAtTime(frequency, at);
+    source.connect(filter).connect(envelope).connect(bus);
+    this.#startVoice(source, envelope, at, seconds, this.#nextRand() * AUDIO_NOISE_S / 2);
+  }
+
+  #clack(audio, at, level, tune = 1) {
+    const pitch = tune * this.#vary(TRAY_SOUND.spread);
+    for (const [type, frequency, q, share, seconds] of TRAY_SOUND.noise) {
+      this.#hiss(audio, at, [type, frequency * pitch, q, share * level, seconds * this.#vary(0.15)]);
+    }
+    for (const [frequency, share, seconds] of TRAY_SOUND.modes) {
+      const osc = audio.ctx.createOscillator();
+      const envelope = this.#strike(audio.ctx, at, share * level, seconds);
+      osc.frequency.value = frequency * pitch;
+      osc.connect(envelope).connect(audio.bus);
+      this.#startVoice(osc, envelope, at, seconds);
+    }
+  }
+
+  #playKa(level = 1, { tune = 1, flicks } = {}) {
+    if (!this.#soundOn) return;
+    const audio = this.#audioOut();
+    if (!audio) return;
+    const at = audio.ctx.currentTime + AUDIO_LEAD_S;
+    const count = flicks || TRAY_SOUND.flicks;
+    for (let i = 0; i < count; i += 1) {
+      this.#clack(audio, at + i * 0.024, level * (i ? 0.7 : 0.85), tune * (i ? 1.18 : 1.08));
+    }
+  }
+
+  #playChing(coins, { level = 1, tune = 1, delay = 0 } = {}) {
+    if (!this.#soundOn) return;
+    const audio = this.#audioOut();
+    if (!audio) return;
+    let at = audio.ctx.currentTime + AUDIO_LEAD_S + delay;
+    let [gap, shrink] = TRAY_SOUND.fall;
+    for (let i = 0; i < coins; i += 1) {
+      this.#clack(audio, at, level * 0.88 ** i * (i ? this.#vary(0.2) : 1), tune);
+      at += gap * this.#vary(0.22);
+      gap *= shrink;
+    }
+  }
+
+  #playLanding(step, delay = 0) {
+    const { level } = REWARD_LADDER[step];
+    this.#playChing(TRAY_SOUND.coins[step - 1], { level, delay });
+  }
+
+  #openAudio() {
+    const Context = globalThis.AudioContext || globalThis.webkitAudioContext;
+    if (!Context) return null;
+    if (typeof crypto !== 'undefined' && typeof crypto.getRandomValues === 'function') {
+      const buf = new Uint32Array(1);
+      crypto.getRandomValues(buf);
+      if (buf[0] !== 0) this.#rngState = buf[0];
+    }
+    const ctx = new Context({ latencyHint: 'interactive' });
+    const out = ctx.createGain();
+    out.gain.value = AUDIO_MASTER_GAIN;
+    const limiter = ctx.createDynamicsCompressor();
+    limiter.threshold.value = -10;
+    limiter.knee.value = 8;
+    limiter.ratio.value = 6;
+    limiter.attack.value = 0.002;
+    limiter.release.value = 0.08;
+    const halve = ctx.createGain();
+    halve.gain.value = 0.5;
+    const ceiling = ctx.createWaveShaper();
+    ceiling.curve = Float32Array.from({ length: 2049 }, (_, i) => 0.96 * Math.tanh(((i / 1024 - 1) * 2) / 0.96));
+    out.connect(limiter).connect(halve).connect(ceiling).connect(ctx.destination);
+    const noise = ctx.createBuffer(1, Math.floor(ctx.sampleRate * AUDIO_NOISE_S), ctx.sampleRate);
+    const data = noise.getChannelData(0);
+    for (let i = 0; i < data.length; i += 1) data[i] = this.#nextRand() * 2 - 1;
+    const audio = { ctx, out, noise };
+    this.#openBus(audio);
+    return audio;
+  }
+
+  #renderSoundButton() {
+    const { sound, soundState } = this.#n;
+    if (!sound || !soundState) return;
+    sound.setAttribute('aria-pressed', String(this.#soundOn));
+    soundState.textContent = this.#soundOn ? 'On' : 'Off';
+  }
+
+  #saveSoundPref() {
+    if (!this.#outboxStore || typeof this.#outboxStore.save !== 'function') return;
+    void this.#outboxStore.save(SOUND_PREFS_KEY, { soundOn: this.#soundOn }).catch(() => {});
+  }
+
+  #previewSound() {
+    const audio = this.#audio;
+    if (!audio) return;
+    const asked = performance.now();
+    audio.ctx
+      .resume()
+      .then(() => {
+        if (this.#audio !== audio || performance.now() - asked > 1000) return;
+        this.#dropSound();
+        this.#playKa();
+        this.#playLanding(2, AUDIO_PREVIEW_GAP_S);
+      })
+      .catch(() => {});
+  }
+
+  #toggleSound() {
+    if (this.#soundOn) {
+      const audio = this.#audio;
+      this.#dropSound();
+      this.#soundOn = false;
+      this.#audio = null;
+      this.#audioVoices.clear();
+      this.#renderSoundButton();
+      this.#saveSoundPref();
+      if (audio) setTimeout(() => void audio.ctx.close?.(), AUDIO_FADE_S * 1000 + 40);
+      return;
+    }
+    this.#soundOn = true;
+    const audio = this.#openAudio();
+    this.#audio = audio;
+    this.#renderSoundButton();
+    this.#saveSoundPref();
+    if (audio) this.#previewSound();
+  }
+
+  #wakeAudio() {
+    if (!this.#soundOn) return;
+    if (!this.#audio) {
+      this.#audio = this.#openAudio();
+    }
+    if (this.#audio && this.#audio.ctx.state !== 'running') {
+      this.#audio.ctx.resume().catch(() => {});
+    }
+  }
+
+  #centerOf(node) {
+    const { section } = this.#n;
+    if (!node?.getClientRects?.().length || !section?.getClientRects?.().length) return null;
+    const box = section.getBoundingClientRect();
+    const rect = node.getBoundingClientRect();
+    return {
+      x: rect.left + rect.width / 2 - box.left - section.clientLeft,
+      y: rect.top + rect.height / 2 - box.top - section.clientTop,
+    };
+  }
+
+  #typedPoint() {
+    const { input, section } = this.#n;
+    if (!input?.getClientRects?.().length || !section?.getClientRects?.().length) return null;
+    const style = getComputedStyle(input);
+    const px = (name) => parseFloat(style[name]) || 0;
+    if (!this.#ruler && typeof document !== 'undefined') {
+      this.#ruler = document.createElement('canvas').getContext('2d');
+    }
+    const box = section.getBoundingClientRect();
+    const rect = input.getBoundingClientRect();
+    const left = rect.left + px('borderLeftWidth') + px('paddingLeft');
+    const right = rect.right - px('borderRightWidth') - px('paddingRight');
+    const clamp = (x) => Math.min(right, Math.max(left, x));
+    const start = left - input.scrollLeft;
+    let textWidth = 0;
+    if (this.#ruler && input.value) {
+      this.#ruler.font = `${style.fontStyle} ${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
+      textWidth = this.#ruler.measureText(input.value).width;
+    }
+    const end = start + textWidth;
+    return {
+      x: (clamp(start) + clamp(end)) / 2 - box.left - section.clientLeft,
+      y: rect.top + rect.height / 2 - box.top - section.clientTop,
+    };
+  }
+
+  #placeFx(node) {
+    this.#n.fx.append(node);
+    return node;
+  }
+
+  #arcFrames(from, to, halfWidth, bend) {
+    const { section } = this.#n;
+    const dx = to.x - from.x;
+    const dy = to.y - from.y;
+    const side = dx < 0 ? -1 : 1;
+    const edge = halfWidth + 6;
+    const maxW = Math.max(edge, section.clientWidth - edge);
+    const bendX = Math.min(maxW, Math.max(edge, from.x + dx / 2 + dy * bend * side)) - from.x;
+    const bendY = Math.max(dy, dy / 2 - dx * bend * side);
+    const landing = REWARD_FLIGHT_LAND_MS / REWARD_FLIGHT_END_MS;
+    const frames = [];
+    for (let i = 0; i <= REWARD_ARC_STEPS; i += 1) {
+      const t = i / REWARD_ARC_STEPS;
+      const p = (Math.sin((t * Math.PI) / 2) ** 2 + 1 - (1 - t) ** 2) / 2;
+      const x = 2 * (1 - p) * p * bendX + p * p * dx;
+      const y = 2 * (1 - p) * p * bendY + p * p * dy;
+      const scale = t < 0.2 ? 0.94 + 0.5 * t : 1.04 - (0.24 * (t - 0.2)) / 0.8;
+      frames.push({
+        offset: t * landing,
+        transform: `translate(${(from.x + x).toFixed(2)}px, ${(from.y + y).toFixed(2)}px) translate(-50%, -50%) scale(${scale.toFixed(3)})`,
+        opacity: 1,
+      });
+    }
+    frames.push({
+      offset: 1,
+      transform: `translate(${(from.x + dx).toFixed(2)}px, ${(from.y + dy).toFixed(2)}px) translate(-50%, -50%) scale(.7)`,
+      opacity: 0,
+    });
+    return frames;
+  }
+
+  #launchPill(label, from, className, bend, onLand) {
+    const to = this.#centerOf(this.#n.level);
+    if (!from || !to) return;
+    const pill = this.#placeFx(
+      this.#el('span', { className }, this.#el('span', { lang: 'ja', textContent: label }))
+    );
+    const frames = this.#arcFrames(from, to, (pill.offsetWidth || 40) / 2, bend);
+    this.#animate(pill, frames, { duration: REWARD_FLIGHT_END_MS, fill: 'forwards', remove: true });
+    this.#laterFx(REWARD_FLIGHT_LAND_MS, onLand);
+  }
+
+  #tintLevel(tone) {
+    const { level } = this.#n;
+    if (!level) return;
+    if (level.dataset.calm !== 'gold') level.dataset.calm = tone;
+    clearTimeout(this.#tintTimer);
+    this.#fxTimers.delete(this.#tintTimer);
+    this.#tintTimer = this.#laterFx(REWARD_CALM_MS, () => level.removeAttribute('data-calm'));
+  }
+
+  #pulseLevel(scale) {
+    this.#animate(
+      this.#n.level,
+      [
+        { transform: 'scale(1)', easing: 'ease-out' },
+        { transform: `scale(${scale})`, offset: 0.4, easing: 'ease-in-out' },
+        { transform: 'scale(1)' },
+      ],
+      { duration: REWARD_PULSE_MS, composite: 'add' }
+    );
+  }
+
+  #ringFx(at, className, scale, options) {
+    const base = `translate(${at.x.toFixed(2)}px, ${at.y.toFixed(2)}px) translate(-50%, -50%)`;
+    this.#animate(
+      this.#placeFx(this.#el('span', { className })),
+      [
+        { transform: `${base} scale(.5)`, opacity: 1 },
+        { transform: `${base} scale(${scale})`, opacity: 0 },
+      ],
+      { easing: 'ease-out', remove: true, ...options }
+    );
+  }
+
+  #aimFx(at, degrees, distance, reach) {
+    const angle = (degrees * Math.PI) / 180;
+    const x = Math.cos(angle) * distance;
+    const y = Math.sin(angle) * distance;
+    const fit = (room) => Math.min(1, Math.max(0, room - REWARD_EDGE_PX) / reach);
+    return {
+      x: x * fit(x < 0 ? at.x : this.#n.section.clientWidth - at.x),
+      y: y < 0 ? y * fit(at.y) : y,
+    };
+  }
+
+  #sparkFrames(at, { x, y }, drop) {
+    return Array.from({ length: 11 }, (_, i) => {
+      const t = i / 10;
+      const out = 0.3 + 0.7 * (1 - (1 - t) ** 3);
+      const sx = at.x + x * out;
+      const sy = at.y + y * out + drop * t * t;
+      return {
+        offset: t,
+        transform: `translate(${sx.toFixed(2)}px, ${sy.toFixed(2)}px) translate(-50%, -50%) scale(${(1 - 0.6 * t * t).toFixed(3)})`,
+        opacity: Number(Math.min(1, (1 - t) / 0.4).toFixed(3)),
+      };
+    });
+  }
+
+  #fireworkFx(at) {
+    const base = `translate(${at.x.toFixed(2)}px, ${at.y.toFixed(2)}px) translate(-50%, -50%)`;
+    this.#animate(
+      this.#placeFx(this.#el('span', { className: 'glow' })),
+      [
+        { transform: `${base} scale(.4)`, opacity: 0 },
+        { transform: `${base} scale(1)`, opacity: 1, offset: 0.25 },
+        { transform: `${base} scale(1.25)`, opacity: 0 },
+      ],
+      { duration: 600, easing: 'ease-out', remove: true }
+    );
+    this.#ringFx(at, 'ring bold', 1.9, { duration: 650 });
+    this.#ringFx(at, 'ring', 1.5, { duration: 650, delay: 110 });
+    let nth = 0;
+    for (const { count, turn, reach, drop, delay, ms } of REWARD_WAVES) {
+      for (let i = 0; i < count; i += 1, nth += 1) {
+        const sizeClass = `s${REWARD_SPARK_SIZE[nth % REWARD_SPARK_SIZE.length]}`;
+        const tintClass = REWARD_SPARK_TINT[nth % REWARD_SPARK_TINT.length];
+        const spark = this.#placeFx(this.#el('span', { className: `${tintClass} ${sizeClass}` }));
+        const target = this.#aimFx(
+          at,
+          turn + (i * 360) / count,
+          reach * REWARD_SPARK_REACH[i % REWARD_SPARK_REACH.length],
+          reach
+        );
+        this.#animate(spark, this.#sparkFrames(at, target, drop), { duration: ms, delay, remove: true });
+      }
+    }
+    REWARD_POPS.forEach(([degrees, distance, delay], i) => {
+      const { x, y } = this.#aimFx(at, degrees, distance, distance);
+      const move = `translate(${(at.x + x).toFixed(2)}px, ${(at.y + y + 6).toFixed(2)}px) translate(-50%, -50%)`;
+      this.#animate(
+        this.#placeFx(this.#el('span', { className: i % 2 ? 'pop pale' : 'pop' })),
+        [
+          { transform: `${move} scale(0)`, opacity: 0 },
+          { transform: `${move} scale(1.1) rotate(20deg)`, opacity: 1, offset: 0.25 },
+          { transform: `${move} scale(.5) rotate(35deg)`, opacity: 0.35, offset: 0.5 },
+          { transform: `${move} scale(.9) rotate(50deg)`, opacity: 1, offset: 0.7 },
+          { transform: `${move} scale(0) rotate(70deg)`, opacity: 0 },
+        ],
+        { duration: 640, delay, remove: true }
+      );
+    });
+  }
+
+  #burstFx(at, step) {
+    if (!at) return;
+    if (step === 3) {
+      this.#fireworkFx(at);
+      return;
+    }
+    this.#ringFx(at, 'ring bold', 1.6, { duration: REWARD_BURST_MS });
+    for (let i = 0; i < 6; i += 1) {
+      const angle = ((i * 60 + 30) * Math.PI) / 180;
+      const x = Math.cos(angle) * 42;
+      const y = Math.sin(angle) * 30;
+      this.#animate(
+        this.#placeFx(this.#el('span', { className: 'spark' })),
+        [
+          {
+            transform: `translate(${(at.x + x * 0.35).toFixed(2)}px, ${(at.y + y * 0.35).toFixed(2)}px) translate(-50%, -50%) scale(1)`,
+            opacity: 1,
+          },
+          { opacity: 1, offset: 0.5 },
+          {
+            transform: `translate(${(at.x + x).toFixed(2)}px, ${(at.y + y).toFixed(2)}px) translate(-50%, -50%) scale(.5)`,
+            opacity: 0,
+          },
+        ],
+        { duration: REWARD_BURST_MS, easing: 'ease-out', remove: true }
+      );
+    }
+  }
+
+  #flyOne(data, item, from, i) {
+    const main = rewardIsMain(item);
+    const step = rewardStepOf(data, item);
+    const tune = AUDIO_PILL_TUNE[i % AUDIO_PILL_TUNE.length];
+    this.#playKa(main ? 1 : 0.5, { tune });
+    this.#launchPill(
+      item.label,
+      from,
+      main ? REWARD_LADDER[step].pill : 'pill light',
+      REWARD_ARC_BEND[i % REWARD_ARC_BEND.length],
+      () => {
+        if (main || step === 3) this.#playLanding(step);
+        else this.#playChing(item.tier === 'nudged' ? 1 : 3, { level: item.tier === 'nudged' ? 0.4 : 0.55, tune });
+        if (item === rewardRingItem(data)) this.#burstFx(this.#centerOf(this.#n.level), step);
+        this.#tintLevel(main || step === 3 ? 'gold' : 'light');
+        this.#pulseLevel(main || step === 3 ? REWARD_LADDER[step].pulse : REWARD_SUPPORT_PULSE);
+      }
+    );
+  }
+
+  #playAcceptedPart(label, from) {
+    const text = (label || '').trim();
+    if (!text) return;
+    if (this.#isReduced() || !from || !this.#centerOf(this.#n.level)) {
+      this.#playKa(0.6, { flicks: 1 });
+      this.#tintLevel('light');
+      return;
+    }
+    this.#playKa(0.6, { flicks: 1 });
+    this.#launchPill(text, from, 'pill light', REWARD_ARC_BEND[0], () => this.#tintLevel('light'));
+  }
+
+  #playTurnReward(data, from) {
+    const gains = rewardGainsOf(data);
+    if (!gains.length) return;
+    if (this.#isReduced()) {
+      this.#tintLevel('gold');
+      this.#playChing(rewardTopStep(data), { level: 0.8 });
+      return;
+    }
+    const launchFrom = from ?? this.#centerOf(this.#n.input) ?? this.#centerOf(this.#n.sofar);
+    if (!launchFrom || !this.#centerOf(this.#n.level)) return;
+    gains.forEach((item, i) => {
+      if (i === 0) this.#flyOne(data, item, launchFrom, i);
+      else this.#laterFx(i * REWARD_STAGGER_MS, () => this.#flyOne(data, item, launchFrom, i));
+    });
+  }
+
+  #applyFlushTurnReward(flushResult) {
+    const target = this.#pendingRewardTarget;
+    if (!target || this.#phase !== 'complete') return;
+    const results = Array.isArray(flushResult?.action_results) ? flushResult.action_results : [];
+    const matched = results.find(
+      (r) =>
+        r &&
+        r.skipped_duplicate !== true &&
+        r.batch_id === target.batchId &&
+        r.card_idx === target.cardIdx &&
+        r.prompt_id === target.promptId &&
+        isPlainObject(r.view) &&
+        r.view.turn_reward !== undefined
+    );
+    if (!matched) return;
+    this.#pendingRewardTarget = null;
+    const reward = isPlainObject(matched.view.turn_reward) ? matched.view.turn_reward : null;
+    if (!reward) return;
+    this.#turnReward = reward;
+    this.#turnRewardRendered = false;
+    if (
+      this.#advancing &&
+      rewardPauseMs(reward) > COMPLETE_BEAT_MS &&
+      !this.#levelUpText &&
+      !this.#offTarget.length &&
+      !this.#tipAnchor?.matches('.gloss, .level')
+    ) {
+      const elapsed = Math.max(0, Date.now() - target.closedAt);
+      const remaining = Math.max(0, LEVEL_UP_BEAT_MS - elapsed);
+      this.#scheduleAdvance(remaining);
+    }
+    this.#render({ updateFeedback: this.#feedbackCode !== 'practiced' });
+    this.#playTurnReward(reward, target.from);
   }
 
   #renderDraft() {
@@ -6717,20 +7669,48 @@ export class KgPlay extends HTMLElement {
 
     if (updateFeedback) {
       const [tone, defaultText] = FEEDBACK[this.#feedbackCode] ?? FEEDBACK.none;
-      n.fb.dataset.tone = tone;
-      if (this.#feedbackRubyOverride) {
-        n.fb.replaceChildren(...this.#rubyNodes(this.#feedbackRubyOverride));
+      const useReward =
+        complete &&
+        this.#turnReward &&
+        !this.#checkTurn &&
+        (this.#feedbackCode === 'complete' ||
+          this.#feedbackCode === 'shown' ||
+          this.#feedbackCode === 'moved_on');
+      if (useReward) {
+        const reward = this.#turnReward;
+        n.fb.dataset.tone =
+          reward.card === 'shown' || reward.card === 'moved_on' || reward.card === 'set_aside'
+            ? ''
+            : 'placed';
+        const firstLabel = reward.changes?.[0]?.label ?? '';
+        n.fb.replaceChildren(...this.#withLabelNodes(reward.summary, firstLabel));
       } else {
-        n.fb.textContent = this.#feedbackTextOverride || defaultText;
+        n.fb.dataset.tone = tone;
+        if (this.#feedbackRubyOverride) {
+          n.fb.replaceChildren(...this.#rubyNodes(this.#feedbackRubyOverride));
+        } else {
+          n.fb.textContent = this.#feedbackTextOverride || defaultText;
+        }
       }
     }
 
     const echoing = complete && this.#echoTargets !== null;
-    n.entry.hidden = !showItem && !echoing;
+    const hasUnderContent =
+      complete &&
+      this.#turnReward &&
+      !this.#checkTurn &&
+      ((this.#turnReward.changes?.length ?? 0) > 0 ||
+        (this.#turnReward.more_supporting ?? 0) > 0 ||
+        this.#turnReward.card === 'one_shot' ||
+        this.#turnReward.card === 'clean_partial');
+    n.entry.hidden = !showItem && !echoing && !hasUnderContent;
+    n.label.hidden = !showItem && !echoing;
+    n.input.hidden = !showItem && !echoing;
     n.label.textContent = echoing ? ECHO_LABEL : check ? CHECK_ANSWER_LABEL : ANSWER_LABEL;
     n.input.setAttribute('aria-describedby', echoing ? 'answer typed' : 'typed');
     n.echoNote.hidden = !echoing;
     this.#renderTyped();
+    this.#renderChips();
     this.#renderCredit();
     this.#renderDraft();
 

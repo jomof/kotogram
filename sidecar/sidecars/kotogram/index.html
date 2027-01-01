@@ -735,8 +735,10 @@
           if (!state || typeof state !== 'object' || Array.isArray(state)) throw new TypeError('state must be object');
           const bad = findForbiddenOutboxField(state);
           if (bad !== null) throw new Error(`Forbidden outbox field rejected: ${bad}`);
-          pendingOutboxCount = Array.isArray(state.outbox) ? state.outbox.length : 0;
-          if (pendingOutboxCount === 0) queueInspector();
+          if (Array.isArray(state.outbox)) {
+            pendingOutboxCount = state.outbox.length;
+            if (pendingOutboxCount === 0) queueInspector();
+          }
           const idb = getIdb();
           if (!idb) return null;
           return withStore(idb, 'readwrite', (s) => s.put(structuredClone(state), scopeKey));

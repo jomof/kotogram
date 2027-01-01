@@ -10,6 +10,7 @@ pub mod placement;
 pub mod protocol;
 pub mod stdio;
 pub mod trust;
+pub mod turn_reward;
 pub(crate) mod vocab_rpc;
 
 pub use core_engine::{
@@ -26,6 +27,7 @@ pub use pack::{
     load_preview_pack, merge_ruby_segments, near_miss_hint_leaks_answer, parse_preview_pack_bytes,
     sha256_hex, split_ruby_segments,
 };
+pub use turn_reward::{TurnReward, TurnRewardChange, project_turn_reward_from_last_question_json};
 pub use protocol::{
     AdminClockAdvanceParams, AdminSrsInspectorParams, ClientCapabilities, ClientGradingMode,
     ERR_IDEMPOTENCY_PAYLOAD_MISMATCH, ERR_INTERNAL, ERR_INVALID_PARAMS, ERR_INVALID_REQUEST,

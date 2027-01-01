@@ -54,6 +54,7 @@ use crate::guidance::{
     CueKind, Guidance, GuidanceView, WalkCue, WalkCueKind, build_guidance,
     is_last_open_target_slot, walk_guidance,
 };
+use crate::turn_reward::{TurnRewardLpInput, project_turn_reward_inner, truncate_chars};
 use crate::pack::{
     AnswerGlossPart, LoadedPreviewPack, PackLoadError, PreviewPackLabels, RubySegment,
     SelfTeachExample, TeachExampleParts, load_preview_pack, parse_preview_pack_bytes,
@@ -3204,6 +3205,7 @@ impl CoreSessionEngine {
                         snap.turn_start_level_by_session.remove(sid);
                         let ped_turn = snap.pedagogy_active_by_session.remove(sid);
                         let completed_turn = snap.score_turns_by_session.remove(sid);
+                        let sentence_session = completed_turn.as_ref().map(|t| t.session.clone());
                         let helped_retry = completed_turn
                             .as_ref()
                             .is_some_and(|t| t.hints_used > 0 || t.cue_step >= 2);
@@ -3382,6 +3384,8 @@ impl CoreSessionEngine {
                             ev.server_timestamp_ms,
                             tick,
                             &closure_records,
+                            sentence_session.as_ref(),
+                            false,
                         );
                     } else {
                         if !evidence.is_empty() || ped_introduced_changed {
@@ -3485,6 +3489,7 @@ impl CoreSessionEngine {
                         }
                     }
                     let mut closure_records = effective_evidence.to_vec();
+                    let mut give_up_session: Option<GradeSession> = None;
                     if let Some(mut turn) = snap.score_turns_by_session.remove(sid) {
                         was_moved_on |= turn.moved_on;
                         let target_lp = self.pack_meta.get(prompt_id).map(|m| m.target_lp.as_str());
@@ -3503,6 +3508,7 @@ impl CoreSessionEngine {
                                 StoreEvidenceKind::UnaidedError,
                             );
                         }
+                        give_up_session = Some(turn.session);
                     }
                     if srs_eligible {
                         for err_lp in &ped_error_lps {
@@ -3566,6 +3572,8 @@ impl CoreSessionEngine {
                         ev.server_timestamp_ms,
                         tick,
                         &closure_records,
+                        give_up_session.as_ref(),
+                        !was_moved_on,
                     );
                 }
                 LearnerEventPayload::FeedbackSubmitted {
@@ -3599,7 +3607,7 @@ impl CoreSessionEngine {
                         None,
                         false,
                     );
-                    let mut closed_abstain: Option<Vec<LpEvidenceRecord>> = None;
+                    let mut closed_abstain: Option<(Vec<LpEvidenceRecord>, GradeSession)> = None;
                     if kind == FeedbackKind::UnseenAltChallenge.as_str() {
                         snap.turn_start_level_by_session.remove(sid);
                         if let Some(turn) = snap.pedagogy_active_by_session.get_mut(sid) {
@@ -3620,8 +3628,10 @@ impl CoreSessionEngine {
                         {
                             if let Some(mut turn) = snap.score_turns_by_session.remove(sid) {
                                 let _ = turn.session.challenge_unseen_alt(None);
-                                closed_abstain =
-                                    Some(evidence_map_to_records(turn.session.evidence()));
+                                closed_abstain = Some((
+                                    evidence_map_to_records(turn.session.evidence()),
+                                    turn.session,
+                                ));
                             }
                             if let Some(deal) = snap.active_deal_by_session.remove(sid) {
                                 snap.update_recent_deal(deal.deal_seq, |entry| {
@@ -3634,7 +3644,7 @@ impl CoreSessionEngine {
                     if !evidence.is_empty() || snap.cached_level_stale {
                         self.refresh_high_water_level(snap);
                     }
-                    if let Some(closure_records) = closed_abstain {
+                    if let Some((closure_records, abstain_session)) = closed_abstain {
                         self.finalize_sentence_question_diff(
                             snap,
                             sid,
@@ -3646,6 +3656,8 @@ impl CoreSessionEngine {
                             ev.server_timestamp_ms,
                             tick,
                             &closure_records,
+                            Some(&abstain_session),
+                            false,
                         );
                     }
                 }
@@ -7336,6 +7348,9 @@ impl CoreSessionEngine {
                 &after_level,
                 comp.is_some(),
             );
+            if let Some(map) = view.as_object_mut() {
+                map.insert("turn_reward".to_owned(), Value::Null);
+            }
             return Ok(EngineOutput {
                 content_edition: edition_str,
                 events: out_events,
@@ -7537,6 +7552,9 @@ impl CoreSessionEngine {
                 &after_level,
                 comp.is_some(),
             );
+            if let Some(map) = v.as_object_mut() {
+                map.insert("turn_reward".to_owned(), Value::Null);
+            }
             if let Some(meta) = pack_meta
                 && let Some(map) = v.as_object_mut()
             {
@@ -7688,6 +7706,9 @@ impl CoreSessionEngine {
             Self::attach_level_transition_fields(&mut view, &before_level, &after_level, true);
         } else {
             Self::attach_level_fields(&mut view, &after_level);
+        }
+        if let Some(map) = view.as_object_mut() {
+            map.insert("turn_reward".to_owned(), Value::Null);
         }
         if deal.is_vocab_standalone {
             if let Ok(vid) = VocabItemId::new(&deal.prompt_or_vocab_id)
@@ -9287,6 +9308,16 @@ impl CoreSessionEngine {
                         &after_level,
                         completed,
                     );
+                    if completed {
+                        self.attach_turn_reward_for_closed_card(
+                            snap,
+                            session_id,
+                            &out.events,
+                            &active_vocab.vocab_item_id,
+                            server_timestamp_ms,
+                            &mut out.view,
+                        );
+                    }
                     return Ok(out);
                 }
                 if vocab_sess.last_deal_was_vocab {
@@ -9737,7 +9768,7 @@ impl CoreSessionEngine {
                             StoreEvidenceKind::UnaidedError,
                         );
                     }
-                    let closure_evidence = self.build_closure_evidence(pack_meta, raw_closure);
+                    let closure_evidence = self.build_closure_evidence(raw_closure);
                     let new_score = snap
                         .total_score
                         .saturating_add(u64::from(metrics.effective_score));
@@ -9867,6 +9898,16 @@ impl CoreSessionEngine {
                     &after_level,
                     completed,
                 );
+                if completed {
+                    self.attach_turn_reward_for_closed_card(
+                        snap,
+                        session_id,
+                        &out_events,
+                        &active.prompt_id,
+                        server_timestamp_ms,
+                        &mut view,
+                    );
+                }
 
                 Ok(EngineOutput {
                     content_edition: edition_str,
@@ -10185,6 +10226,14 @@ impl CoreSessionEngine {
                         map.insert("reteach".to_owned(), json!(false));
                     }
                     Self::attach_level_fields(&mut out.view, &after_level);
+                    self.attach_turn_reward_for_closed_card(
+                        snap,
+                        session_id,
+                        &out.events,
+                        &active_vocab.vocab_item_id,
+                        server_timestamp_ms,
+                        &mut out.view,
+                    );
                     return Ok(out);
                 }
                 if vocab_sess.last_deal_was_vocab {
@@ -10262,7 +10311,7 @@ impl CoreSessionEngine {
                         );
                     }
                 }
-                let closure_evidence = self.build_closure_evidence(pack_meta, raw_closure);
+                let closure_evidence = self.build_closure_evidence(raw_closure);
 
                 let out_events = if is_move_on {
                     vec![
@@ -10340,6 +10389,14 @@ impl CoreSessionEngine {
                 let after_level =
                     self.level_after_events(snap, session_id, &out_events, server_timestamp_ms);
                 Self::attach_level_fields(&mut view, &after_level);
+                self.attach_turn_reward_for_closed_card(
+                    snap,
+                    session_id,
+                    &out_events,
+                    &active.prompt_id,
+                    server_timestamp_ms,
+                    &mut view,
+                );
 
                 Ok(EngineOutput {
                     content_edition: edition_str,
@@ -10426,6 +10483,9 @@ impl CoreSessionEngine {
                             true,
                         );
                     }
+                    if abstained && let Some(map) = view.as_object_mut() {
+                        map.insert("turn_reward".to_owned(), Value::Null);
+                    }
                     return Ok(EngineOutput {
                         content_edition: edition_str,
                         events: out_events,
@@ -10479,7 +10539,7 @@ impl CoreSessionEngine {
                     && let Some(ref active_vocab) = vocab_sess.active
                     && active_vocab.turn_id == *tid
                 {
-                    return handle_vocab_feedback(
+                    let mut out = handle_vocab_feedback(
                         &self.vocab_catalog,
                         &edition_str,
                         session_id,
@@ -10489,7 +10549,18 @@ impl CoreSessionEngine {
                         *kind,
                         next_session_rev,
                         server_timestamp_ms,
-                    );
+                    )?;
+                    if out.view.get("abstained").and_then(Value::as_bool) == Some(true) {
+                        self.attach_turn_reward_for_closed_card(
+                            snap,
+                            session_id,
+                            &out.events,
+                            &active_vocab.vocab_item_id,
+                            server_timestamp_ms,
+                            &mut out.view,
+                        );
+                    }
+                    return Ok(out);
                 }
                 let is_symbolic = self.is_all_symbolic();
                 let replayed = snap.replayed_sessions.get(session_id);
@@ -10529,6 +10600,7 @@ impl CoreSessionEngine {
                         (Vec::new(), false)
                     };
 
+                    let reward_prompt_id = resolved_prompt_id.clone();
                     let out_events = vec![LearnerEventPayload::FeedbackSubmitted {
                         session_id: session_id.clone(),
                         prompt_id: resolved_prompt_id,
@@ -10537,7 +10609,7 @@ impl CoreSessionEngine {
                         evidence,
                     }];
 
-                    let view = json!({
+                    let mut view = json!({
                         "session_id": session_id,
                         "session_rev": next_session_rev,
                         "turn_id": tid,
@@ -10548,6 +10620,16 @@ impl CoreSessionEngine {
                         "symbolic_fixture": is_symbolic,
                         "rubric_points": 0,
                     });
+                    if abstained {
+                        self.attach_turn_reward_for_closed_card(
+                            snap,
+                            session_id,
+                            &out_events,
+                            &reward_prompt_id,
+                            server_timestamp_ms,
+                            &mut view,
+                        );
+                    }
 
                     Ok(EngineOutput {
                         content_edition: edition_str,
@@ -12716,13 +12798,323 @@ impl CoreSessionEngine {
         }
     }
 
+    fn slot_display_surface(
+        canonical_display: &str,
+        prompt_meta: Option<&PackItemMeta>,
+    ) -> String {
+        if let Some(meta) = prompt_meta
+            && let Some(segs) = meta.slot_ruby.get(canonical_display)
+            && !segs.is_empty()
+        {
+            let text: String = segs.iter().map(|s| s.text.as_str()).collect();
+            if !text.trim().is_empty() {
+                return text;
+            }
+        }
+        canonical_display.to_owned()
+    }
+
+    fn join_slot_surfaces(matched: &mut [(usize, String)]) -> Option<String> {
+        if matched.is_empty() {
+            return None;
+        }
+        matched.sort_by_key(|(idx, _)| *idx);
+        let mut out = String::new();
+        let mut prev_idx: Option<usize> = None;
+        for (idx, surf) in matched.iter() {
+            if surf.trim().is_empty() {
+                continue;
+            }
+            if let Some(prev) = prev_idx
+                && *idx > prev + 1
+            {
+                out.push('〜');
+            }
+            out.push_str(surf);
+            prev_idx = Some(*idx);
+        }
+        let trimmed = out.trim();
+        if trimmed.is_empty() {
+            return None;
+        }
+        Some(truncate_chars(trimmed, 24))
+    }
+
+    fn sentence_matched_lp_label(
+        &self,
+        lp_id: &str,
+        prompt_id: &str,
+        prompt_meta: Option<&PackItemMeta>,
+        session: Option<&GradeSession>,
+        include_unfilled_canonical: bool,
+    ) -> Option<String> {
+        let lattice = session
+            .map(GradeSession::lattice)
+            .or_else(|| self.lattices.get(prompt_id).map(|(l, _)| l))?;
+        let mut ordered_slots: Vec<&SlotSpec> = lattice.slots.iter().collect();
+        ordered_slots.sort_by_key(|s| (s.display_order, s.id.as_str()));
+        let slot_idx_by_id: BTreeMap<&str, usize> = ordered_slots
+            .iter()
+            .enumerate()
+            .map(|(idx, s)| (s.id.as_str(), idx))
+            .collect();
+
+        fn slot_canon_real<'a>(slot: &'a SlotSpec, lp_id: &str) -> Option<&'a Realization> {
+            slot.realizations.iter().find(|r| {
+                !r.is_alternate_only
+                    && !r.is_contrast_near_miss
+                    && (r.probed_lps.iter().any(|l| l.0 == lp_id)
+                        || r.exposed_lps.iter().any(|l| l.0 == lp_id))
+            })
+        }
+
+        if let Some(sess) = session {
+            if let Some(alt) = sess.completed_alt() {
+                let alt_covers_lp = alt.probed_lps.iter().any(|l| l.0 == lp_id)
+                    || alt.exposed_lps.iter().any(|l| l.0 == lp_id);
+                if !alt_covers_lp {
+                    return None;
+                }
+                if alt.slot_readings.len() == ordered_slots.len() {
+                    let mut matched = Vec::new();
+                    for (idx, slot) in ordered_slots.iter().enumerate() {
+                        let bound = lattice.lp_bindings.iter().any(|b| {
+                            b.lp_id.0 == lp_id && b.required_slots.iter().any(|rs| rs == &slot.id)
+                        }) || slot_canon_real(slot, lp_id).is_some();
+                        if bound && !alt.slot_readings[idx].trim().is_empty() {
+                            matched.push((
+                                idx,
+                                Self::slot_display_surface(&alt.slot_readings[idx], prompt_meta),
+                            ));
+                        }
+                    }
+                    if let Some(lbl) = Self::join_slot_surfaces(&mut matched) {
+                        return Some(lbl);
+                    }
+                } else if ordered_slots.len() == 1 {
+                    let disp = Self::slot_display_surface(&alt.canonical_display, prompt_meta);
+                    let trimmed = disp
+                        .trim_end_matches(lattice.terminal_punctuation.as_str())
+                        .trim();
+                    if !trimmed.is_empty() {
+                        return Some(truncate_chars(trimmed, 24));
+                    }
+                } else {
+                    let mut matched = Vec::new();
+                    for (idx, slot) in ordered_slots.iter().enumerate() {
+                        let bound = lattice.lp_bindings.iter().any(|b| {
+                            b.lp_id.0 == lp_id && b.required_slots.iter().any(|rs| rs == &slot.id)
+                        }) || slot_canon_real(slot, lp_id).is_some();
+                        if !bound {
+                            continue;
+                        }
+                        if let Some(canon) = slot
+                            .realizations
+                            .iter()
+                            .find(|r| !r.is_alternate_only && !r.is_contrast_near_miss)
+                        {
+                            let surf =
+                                Self::slot_display_surface(&canon.canonical_display, prompt_meta);
+                            if alt.slot_readings.iter().any(|sr| sr == &canon.canonical_display)
+                                || alt.canonical_display.contains(surf.as_str())
+                                || alt.canonical_display.contains(canon.canonical_display.as_str())
+                            {
+                                matched.push((idx, surf));
+                            }
+                        }
+                    }
+                    if let Some(lbl) = Self::join_slot_surfaces(&mut matched) {
+                        return Some(lbl);
+                    }
+                    if alt.slot_readings.len() == 1 && !alt.slot_readings[0].trim().is_empty() {
+                        return Some(truncate_chars(
+                            &Self::slot_display_surface(&alt.slot_readings[0], prompt_meta),
+                            24,
+                        ));
+                    }
+                }
+                return None;
+            }
+
+            let filled = sess.filled_slots();
+            for binding in &lattice.lp_bindings {
+                if binding.lp_id.0 == lp_id
+                    && !binding.required_slots.is_empty()
+                    && binding
+                        .required_slots
+                        .iter()
+                        .all(|sid| filled.contains_key(sid))
+                {
+                    let mut matched: Vec<(usize, String)> = binding
+                        .required_slots
+                        .iter()
+                        .filter_map(|sid| {
+                            let idx = slot_idx_by_id.get(sid.as_str()).copied()?;
+                            let fs = filled.get(sid)?;
+                            Some((
+                                idx,
+                                Self::slot_display_surface(&fs.canonical_display, prompt_meta),
+                            ))
+                        })
+                        .collect();
+                    if let Some(lbl) = Self::join_slot_surfaces(&mut matched) {
+                        return Some(lbl);
+                    }
+                }
+            }
+
+            let mut matched = Vec::new();
+            for (idx, slot) in ordered_slots.iter().enumerate() {
+                let Some(fs) = filled.get(&slot.id) else {
+                    continue;
+                };
+                let matches_real = slot
+                    .realizations
+                    .iter()
+                    .find(|r| r.id == fs.realization_id)
+                    .is_some_and(|r| {
+                        r.probed_lps.iter().any(|l| l.0 == lp_id)
+                            || r.exposed_lps.iter().any(|l| l.0 == lp_id)
+                    });
+                if matches_real {
+                    matched.push((
+                        idx,
+                        Self::slot_display_surface(&fs.canonical_display, prompt_meta),
+                    ));
+                }
+            }
+            if let Some(lbl) = Self::join_slot_surfaces(&mut matched) {
+                return Some(lbl);
+            }
+        }
+
+        if include_unfilled_canonical {
+            for binding in &lattice.lp_bindings {
+                if binding.lp_id.0 == lp_id && !binding.required_slots.is_empty() {
+                    let mut matched: Vec<(usize, String)> = binding
+                        .required_slots
+                        .iter()
+                        .filter_map(|sid| {
+                            let idx = slot_idx_by_id.get(sid.as_str()).copied()?;
+                            let slot = ordered_slots.get(idx)?;
+                            let canon = slot
+                                .realizations
+                                .iter()
+                                .find(|r| !r.is_alternate_only && !r.is_contrast_near_miss)?;
+                            Some((
+                                idx,
+                                Self::slot_display_surface(&canon.canonical_display, prompt_meta),
+                            ))
+                        })
+                        .collect();
+                    if let Some(lbl) = Self::join_slot_surfaces(&mut matched) {
+                        return Some(lbl);
+                    }
+                }
+            }
+
+            let mut matched = Vec::new();
+            for (idx, slot) in ordered_slots.iter().enumerate() {
+                if let Some(canon) = slot_canon_real(slot, lp_id) {
+                    matched.push((
+                        idx,
+                        Self::slot_display_surface(&canon.canonical_display, prompt_meta),
+                    ));
+                }
+            }
+            if let Some(lbl) = Self::join_slot_surfaces(&mut matched) {
+                return Some(lbl);
+            }
+        }
+
+        None
+    }
+
     fn lp_human_label(&self, lp_id: &str, prompt_meta: Option<&PackItemMeta>) -> String {
-        prompt_meta
-            .filter(|meta| meta.target_lp == lp_id)
-            .and_then(|meta| meta.example_parts.target_surface.clone())
-            .filter(|s| !s.trim().is_empty())
-            .or_else(|| self.lp_labels.get(lp_id).cloned())
+        self.lp_labels
+            .get(lp_id)
+            .cloned()
+            .or_else(|| {
+                prompt_meta
+                    .filter(|meta| meta.target_lp == lp_id)
+                    .and_then(|meta| meta.example_parts.target_surface.clone())
+                    .filter(|s| !s.trim().is_empty())
+            })
             .unwrap_or_else(|| lp_id.to_owned())
+    }
+
+    fn project_turn_reward_from_lq(lq: Option<&LastQuestionRecord>, closed_prompt_id: &str) -> Option<crate::turn_reward::TurnReward> {
+        let lq = lq?;
+        let mut owned_ev: Vec<String> = Vec::with_capacity(lq.affected_lps.len());
+        for lp in &lq.affected_lps {
+            owned_ev.push(match &lp.evidence {
+                Value::String(s) => s.clone(),
+                _ => String::new(),
+            });
+        }
+        let affected_lps = lq
+            .affected_lps
+            .iter()
+            .zip(owned_ev.iter())
+            .map(|(lp, ev_str)| TurnRewardLpInput {
+                label: &lp.label,
+                role: lp.role,
+                track: lp.track,
+                evidence: ev_str,
+                srs_rating: lp.srs_rating,
+                lapse_source: lp.lapse_source,
+                mastery_before: lp.mastery_before,
+                mastery_after: lp.mastery_after,
+                stability_days_before: lp.stability_days_before,
+                stability_days_after: lp.stability_days_after,
+                direction: lp.direction,
+            })
+            .collect();
+        let input = crate::turn_reward::TurnRewardInput {
+            prompt_id: &lq.prompt_id,
+            activity_channel: lq.activity_channel,
+            outcome: lq.outcome,
+            side_effects: &lq.side_effects,
+            affected_lps,
+        };
+        project_turn_reward_inner(Some(&input), Some(closed_prompt_id))
+    }
+
+    fn attach_turn_reward_for_closed_card(
+        &self,
+        snap: &CachedReplaySnapshot,
+        session_id: &str,
+        out_events: &[LearnerEventPayload],
+        closed_prompt_id: &str,
+        server_timestamp_ms: i64,
+        view: &mut Value,
+    ) {
+        let mut next = snap.clone();
+        let synthetic: Vec<StoredEvent> = out_events
+            .iter()
+            .enumerate()
+            .map(|(idx, payload)| StoredEvent {
+                seq: snap.last_seq.saturating_add((idx as u64) + 1),
+                profile_id: snap.profile_id.clone(),
+                session_id: session_id.to_owned(),
+                session_rev: 0,
+                request_id: Uuid::nil(),
+                server_timestamp_ms,
+                content_edition: self.content_edition().to_owned(),
+                payload: payload.clone(),
+            })
+            .collect();
+        self.apply_events_to_snapshot(&mut next, &synthetic);
+        let lq = next.last_question_by_session.get(session_id);
+        let reward = Self::project_turn_reward_from_lq(lq, closed_prompt_id);
+        if let Some(map) = view.as_object_mut() {
+            map.insert(
+                "turn_reward".to_owned(),
+                reward
+                    .and_then(|r| serde_json::to_value(r).ok())
+                    .unwrap_or(Value::Null),
+            );
+        }
     }
 
     fn prompt_en_label(&self, prompt_id: &str, is_vocab: bool) -> String {
@@ -12938,6 +13330,8 @@ impl CoreSessionEngine {
         settled_at_ms: i64,
         tick: ScheduleClockTick,
         entries: Vec<(String, &'static str, EvidenceChannel, Value, bool, bool)>,
+        sentence_session: Option<&GradeSession>,
+        include_unfilled_canonical: bool,
     ) {
         if snap.cached_level_stale {
             self.refresh_high_water_level(snap);
@@ -13000,7 +13394,18 @@ impl CoreSessionEngine {
                 .and_then(|b| b.lp_befores.get(&(lp_id.clone(), tkey)))
                 .unwrap_or(&after_snap);
 
-            let label = self.lp_human_label(&lp_id, prompt_meta);
+            let label = if !is_vocab {
+                self.sentence_matched_lp_label(
+                    &lp_id,
+                    prompt_id,
+                    prompt_meta,
+                    sentence_session,
+                    include_unfilled_canonical,
+                )
+                .unwrap_or_else(|| self.lp_human_label(&lp_id, prompt_meta))
+            } else {
+                self.lp_human_label(&lp_id, prompt_meta)
+            };
             let mastery_before = Self::mastery_stage_str(
                 before_snap.mastery_status,
                 before_snap.record.as_ref(),
@@ -13187,6 +13592,8 @@ impl CoreSessionEngine {
         settled_at_ms: i64,
         tick: ScheduleClockTick,
         closure_records: &[LpEvidenceRecord],
+        sentence_session: Option<&GradeSession>,
+        include_unfilled_canonical: bool,
     ) {
         let primary_target = self
             .pack_meta
@@ -13259,6 +13666,8 @@ impl CoreSessionEngine {
             settled_at_ms,
             tick,
             ordered,
+            sentence_session,
+            include_unfilled_canonical,
         );
     }
 
@@ -13322,6 +13731,8 @@ impl CoreSessionEngine {
             settled_at_ms,
             tick,
             entries,
+            None,
+            false,
         );
     }
 
@@ -13395,6 +13806,8 @@ impl CoreSessionEngine {
             settled_at_ms,
             tick,
             entries,
+            None,
+            false,
         );
     }
 
@@ -14729,24 +15142,13 @@ impl CoreSessionEngine {
             .collect()
     }
 
-    fn build_closure_evidence(
-        &self,
-        pack_meta: Option<&PackItemMeta>,
-        records: Vec<LpEvidenceRecord>,
-    ) -> Vec<ClosureEvidenceView> {
+    fn build_closure_evidence(&self, records: Vec<LpEvidenceRecord>) -> Vec<ClosureEvidenceView> {
         records
             .into_iter()
-            .map(|rec| {
-                let label = pack_meta
-                    .filter(|meta| meta.target_lp == rec.lp_id)
-                    .and_then(|meta| meta.example_parts.target_surface.clone())
-                    .filter(|s| !s.trim().is_empty())
-                    .or_else(|| self.lp_labels.get(&rec.lp_id).cloned());
-                ClosureEvidenceView {
-                    lp_id: rec.lp_id,
-                    kind: rec.kind,
-                    label,
-                }
+            .map(|rec| ClosureEvidenceView {
+                label: self.lp_labels.get(&rec.lp_id).cloned(),
+                lp_id: rec.lp_id,
+                kind: rec.kind,
             })
             .collect()
     }
