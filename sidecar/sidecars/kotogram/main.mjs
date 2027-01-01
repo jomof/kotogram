@@ -18,7 +18,14 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { SidecarApp, Response } from 'sidecar_sdk';
 
-import { ALLOWED_RPC_METHODS, KgRpcBridge } from './rpc_bridge.mjs';
+import {
+  ALLOWED_RPC_METHODS,
+  KgRpcBridge,
+  PROFILE_ID_REGEX,
+  loadProfilesRegistry,
+  saveProfilesRegistryAtomic,
+  sessionIdForProfile,
+} from './rpc_bridge.mjs';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 
@@ -57,10 +64,38 @@ if (existsSync(buildRevPath)) {
   }
 }
 
+let profilesRegistry = null;
+try {
+  profilesRegistry = loadProfilesRegistry(dataDir);
+} catch (err) {
+  console.error(`[kotogram-sidecar] Invalid profiles.json: ${err?.message || 'unknown error'}`);
+  process.exit(1);
+}
+
+function getActiveProfileRecord() {
+  if (!profilesRegistry) return null;
+  return profilesRegistry.profiles.find((p) => p.id === profilesRegistry.active) || null;
+}
+
+function toPublicProfile(profile) {
+  return {
+    id: profile.id,
+    name: profile.name,
+    session_id: sessionIdForProfile(profile.id),
+  };
+}
+
+function activeSessionId() {
+  const active = getActiveProfileRecord();
+  return active ? sessionIdForProfile(active.id) : 'local-main';
+}
+
+const initialProfile = getActiveProfileRecord();
 const bridge = new KgRpcBridge({
   binaryPath: process.env.KOTOGRAM_BIN || undefined,
   dataDir,
-  profileId: process.env.KOTOGRAM_PROFILE_ID || 'local',
+  profileId: initialProfile ? initialProfile.id : process.env.KOTOGRAM_PROFILE_ID || 'local',
+  dbFile: initialProfile ? initialProfile.db : 'learner.redb',
   packPath: (process.env.KOTOGRAM_PACK || '').trim() || undefined,
   adminInspectorEnabled: adminResetEnabled,
 });
@@ -206,6 +241,67 @@ app.api(
 // POST-only non-sensitive bridge readiness status (never returns private learner data).
 app.api('/api/bridge-status', () => bridge.status(), 'POST');
 
+// POST-only local profile listing (never returns db filenames or filesystem paths).
+app.api(
+  '/api/profiles',
+  () => {
+    if (!profilesRegistry) {
+      return { configured: false, active: null, profiles: [] };
+    }
+    const active = getActiveProfileRecord();
+    return {
+      configured: true,
+      active: active ? toPublicProfile(active) : null,
+      profiles: profilesRegistry.profiles.map(toPublicProfile),
+    };
+  },
+  'POST'
+);
+
+let profileSwitchLock = Promise.resolve();
+
+// POST-only profile switch: drains RPCs, closes child, switches active profile & .redb atomically.
+app.api(
+  '/api/profiles/switch',
+  async (data) => {
+    const runSwitch = async () => {
+      if (!profilesRegistry) {
+        return new Response(JSON.stringify({ ok: false, error: 'Profiles not configured' }), {
+          contentType: 'application/json; charset=utf-8',
+          status: 400,
+        });
+      }
+      if (!isPlainObject(data) || typeof data.id !== 'string' || !PROFILE_ID_REGEX.test(data.id)) {
+        return new Response(JSON.stringify({ ok: false, error: 'Invalid profile id' }), {
+          contentType: 'application/json; charset=utf-8',
+          status: 400,
+        });
+      }
+      const target = profilesRegistry.profiles.find((p) => p.id === data.id);
+      if (!target) {
+        return new Response(JSON.stringify({ ok: false, error: 'Unknown profile' }), {
+          contentType: 'application/json; charset=utf-8',
+          status: 404,
+        });
+      }
+      await bridge.switchProfile({ profileId: target.id, dbFile: target.db });
+      profilesRegistry = {
+        active: target.id,
+        profiles: profilesRegistry.profiles,
+      };
+      saveProfilesRegistryAtomic(dataDir, profilesRegistry);
+      return { ok: true, active: toPublicProfile(target) };
+    };
+    const next = profileSwitchLock.then(runSwitch, runSwitch);
+    profileSwitchLock = next.then(
+      () => undefined,
+      () => undefined
+    );
+    return next;
+  },
+  'POST'
+);
+
 // POST-only admin capability probe (exposes no paths or private learner data).
 app.api(
   '/api/admin/capabilities',
@@ -266,7 +362,7 @@ app.api(
         status: 400,
       });
     }
-    const sessionId = rawSessionId ? rawSessionId.trim() : 'local-main';
+    const sessionId = rawSessionId ? rawSessionId.trim() : activeSessionId();
     try {
       const rpcResponse = await bridge.callAdmin('admin.srs_inspector', {
         session_id: sessionId,

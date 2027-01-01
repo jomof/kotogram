@@ -30,7 +30,7 @@ import { after, describe, test } from 'node:test';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import vm from 'node:vm';
 
-import { KgRpcBridge } from './rpc_bridge.mjs';
+import { KgRpcBridge, loadProfilesRegistry } from './rpc_bridge.mjs';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = resolve(__dirname, '..', '..', '..');
@@ -4420,6 +4420,9 @@ rl.on('line', (line) => {
       }
 
       const nodesById = new Map([
+        ['profile-bar', new DomNode('header', 'profile-bar')],
+        ['profile-greeting', new DomNode('span', 'profile-greeting')],
+        ['profile-select', new DomNode('select', 'profile-select')],
         ['kotogram-play', new DomNode('kg-play', 'kotogram-play')],
         ['check-entry-btn', new DomNode('button', 'check-entry-btn')],
         ['admin-bar', new DomNode('footer', 'admin-bar')],
@@ -4469,6 +4472,12 @@ rl.on('line', (line) => {
         window: {
           sidecar: {
             fetch: async (path) => {
+              if (path === '/api/profiles') {
+                return {
+                  ok: true,
+                  json: async () => ({ configured: false, active: null, profiles: [] }),
+                };
+              }
               if (path === '/api/admin/capabilities') {
                 return {
                   ok: true,
@@ -4648,5 +4657,656 @@ rl.on('line', (line) => {
       assert.equal(exitInfo?.code, 0);
       assert.deepEqual(sidecar.kgChildPids(), []);
     }
+  });
+
+  test('D54 (1-3,5): absent profiles.json compat, POST /api/profiles zero-leak, profile switching isolates .redb + session_id, and resetStore wipes only active profile', async () => {
+    const scratch = makeScratchDir('kg-d54-multi-');
+    const unconfDir = join(scratch, 'unconfigured');
+    const confDir = join(scratch, 'configured');
+    const { mkdirSync } = await import('node:fs');
+    mkdirSync(unconfDir, { recursive: true });
+    mkdirSync(confDir, { recursive: true });
+
+    // (1) Absent profiles.json -> configured: false, active: null, profiles: [], default local-main.
+    const unconfToken = `d54-unconf-${randomUUID()}`;
+    const unconfSidecar = await spawnSidecar({
+      token: unconfToken,
+      dataDir: unconfDir,
+      profileId: 'local',
+    });
+    try {
+      const noTok = await fetch(`${unconfSidecar.baseUrl}/api/profiles`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: '{}',
+      });
+      assert.equal(noTok.status, 401);
+      const getMethod = await fetch(`${unconfSidecar.baseUrl}/api/profiles`);
+      assert.equal(getMethod.status, 405);
+
+      const profRes = await fetch(`${unconfSidecar.baseUrl}/api/profiles`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-Sidecar-Token': unconfToken },
+        body: '{}',
+      });
+      assert.equal(profRes.status, 200);
+      assert.deepEqual(await profRes.json(), {
+        configured: false,
+        active: null,
+        profiles: [],
+      });
+
+      const unconfSwitch = await fetch(`${unconfSidecar.baseUrl}/api/profiles/switch`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-Sidecar-Token': unconfToken },
+        body: JSON.stringify({ id: 'local' }),
+      });
+      assert.equal(unconfSwitch.status, 400);
+
+      const nextLocal = await unconfSidecar.rpc('session.next', {
+        request_id: randomUUID(),
+        session_rev: 0,
+        session_id: 'local-main',
+      });
+      assert.equal(nextLocal.status, 200);
+      assert.equal(existsSync(join(unconfDir, 'learner.redb')), true);
+    } finally {
+      const exitInfo = await unconfSidecar.stop();
+      assert.equal(exitInfo?.code, 0);
+    }
+
+    // (2,3,5) Configured profiles.json with Alice (local) and Test (test).
+    const profilesPath = join(confDir, 'profiles.json');
+    writeFileSync(
+      profilesPath,
+      JSON.stringify(
+        {
+          active: 'local',
+          profiles: [
+            { id: 'local', name: 'Alice', db: 'learner.redb' },
+            { id: 'test', name: 'Test', db: 'learner-test.redb' },
+          ],
+        },
+        null,
+        2
+      ),
+      'utf-8'
+    );
+
+    const token = `d54-conf-${randomUUID()}`;
+    let sidecar = await spawnSidecar({
+      token,
+      dataDir: confDir,
+      adminReset: true,
+    });
+
+    try {
+      const profRes = await fetch(`${sidecar.baseUrl}/api/profiles`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-Sidecar-Token': token },
+        body: '{}',
+      });
+      assert.equal(profRes.status, 200);
+      const profText = await profRes.text();
+      assert.equal(profText.includes('.redb'), false, 'must never leak db filename');
+      assert.equal(profText.includes(confDir), false, 'must never leak filesystem path');
+      const profJson = JSON.parse(profText);
+      assert.deepEqual(profJson, {
+        configured: true,
+        active: { id: 'local', name: 'Alice', session_id: 'local-main' },
+        profiles: [
+          { id: 'local', name: 'Alice', session_id: 'local-main' },
+          { id: 'test', name: 'Test', session_id: 'test-main' },
+        ],
+      });
+
+      // Play a real vocab turn on Alice (local-main).
+      const aliceMode = await sidecar.rpc('session.set_mode', {
+        request_id: randomUUID(),
+        session_rev: 0,
+        session_id: 'local-main',
+        activity_mode: 'vocab_standalone',
+      });
+      assert.equal(aliceMode.status, 200);
+      let aliceRev = aliceMode.json.result.session_rev;
+      const aliceNext = await sidecar.rpc('session.next', {
+        request_id: randomUUID(),
+        session_rev: aliceRev,
+        session_id: 'local-main',
+      });
+      assert.equal(aliceNext.status, 200);
+      aliceRev = aliceNext.json.result.session_rev;
+      const aliceCue = aliceNext.json.result.prompt.cue_code;
+      const aliceAns =
+        aliceCue === '[SYM:VOCAB:N5:001]'
+          ? 'sym_word_a'
+          : aliceCue === '[SYM:VOCAB:N5:002]'
+            ? 'sym_reading_b'
+            : 'sym_word_c';
+      const aliceSub = await sidecar.rpc('attempt.submit', {
+        request_id: randomUUID(),
+        session_rev: aliceRev,
+        session_id: 'local-main',
+        input: aliceAns,
+      });
+      assert.equal(aliceSub.status, 200);
+      assert.equal(aliceSub.json.result.completed, true);
+      const aliceScore = aliceSub.json.result.score;
+      assert.ok(aliceScore > 0);
+      assert.equal(existsSync(join(confDir, 'learner.redb')), true);
+      assert.equal(existsSync(join(confDir, 'learner-test.redb')), false);
+
+      // Auth check on /api/profiles/switch.
+      const unauthSwitch = await fetch(`${sidecar.baseUrl}/api/profiles/switch`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ id: 'test' }),
+      });
+      assert.equal(unauthSwitch.status, 401);
+
+      // Switch to Test -> fresh learner-test.redb, rev 0, score 0.
+      const switchToTest = await fetch(`${sidecar.baseUrl}/api/profiles/switch`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-Sidecar-Token': token },
+        body: JSON.stringify({ id: 'test' }),
+      });
+      assert.equal(switchToTest.status, 200);
+      const switchTestText = await switchToTest.text();
+      assert.equal(switchTestText.includes('.redb'), false);
+      assert.equal(switchTestText.includes(confDir), false);
+      assert.deepEqual(JSON.parse(switchTestText), {
+        ok: true,
+        active: { id: 'test', name: 'Test', session_id: 'test-main' },
+      });
+
+      const testResume = await sidecar.rpc('session.resume', { session_id: 'test-main' });
+      assert.equal(testResume.status, 200);
+      assert.equal(testResume.json.result.session_rev, 0);
+      assert.equal(testResume.json.result.score, 0);
+      assert.equal(existsSync(join(confDir, 'learner-test.redb')), true);
+
+      // Advance Test by 1 turn so learner-test.redb has non-zero rev.
+      const testNext = await sidecar.rpc('session.next', {
+        request_id: randomUUID(),
+        session_rev: 0,
+        session_id: 'test-main',
+      });
+      assert.equal(testNext.status, 200);
+      assert.equal(testNext.json.result.session_rev, 1);
+
+      // Verify profiles.json persisted active='test' atomically (no leftover .tmp files).
+      const persisted = JSON.parse(readFileSync(profilesPath, 'utf-8'));
+      assert.equal(persisted.active, 'test');
+      assert.equal(
+        readdirSync(confDir).some((n) => n.endsWith('.tmp')),
+        false
+      );
+
+      // Restart sidecar and verify startup initializes with active='test' from profiles.json.
+      const stop1 = await sidecar.stop();
+      assert.equal(stop1?.code, 0);
+      sidecar = await spawnSidecar({ token, dataDir: confDir, adminReset: true });
+
+      const afterRestartProf = await fetch(`${sidecar.baseUrl}/api/profiles`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-Sidecar-Token': token },
+        body: '{}',
+      });
+      assert.equal(afterRestartProf.status, 200);
+      assert.equal((await afterRestartProf.json()).active.id, 'test');
+
+      const testInsp = await fetch(`${sidecar.baseUrl}/api/admin/inspector`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-Sidecar-Token': token },
+        body: JSON.stringify({}),
+      });
+      assert.equal(testInsp.status, 200);
+      assert.equal((await testInsp.json()).ok, true);
+
+      // (5) Admin reset while Test is active wipes ONLY learner-test.redb, leaving Alice's learner.redb intact!
+      const aliceBytesBefore = readFileSync(join(confDir, 'learner.redb'));
+      const resetTestRes = await fetch(`${sidecar.baseUrl}/api/admin/reset`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-Sidecar-Token': token },
+        body: JSON.stringify({ confirm: true }),
+      });
+      assert.equal(resetTestRes.status, 200);
+      assert.equal(existsSync(join(confDir, 'learner-test.redb')), false);
+      assert.equal(existsSync(join(confDir, 'learner.redb')), true);
+      assert.equal(
+        Buffer.compare(readFileSync(join(confDir, 'learner.redb')), aliceBytesBefore),
+        0
+      );
+
+      // Test is back at rev 0.
+      const testAfterReset = await sidecar.rpc('session.resume', { session_id: 'test-main' });
+      assert.equal(testAfterReset.json.result.session_rev, 0);
+
+      // Switch back to Alice -> Alice's score & prompt completion are completely intact!
+      const switchBackAlice = await fetch(`${sidecar.baseUrl}/api/profiles/switch`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-Sidecar-Token': token },
+        body: JSON.stringify({ id: 'local' }),
+      });
+      assert.equal(switchBackAlice.status, 200);
+      const aliceSummary = await sidecar.rpc('profile.summary', {});
+      assert.equal(aliceSummary.status, 200);
+      assert.equal(aliceSummary.json.result.vocab_standalone_completed_count, 1);
+      assert.equal(aliceSummary.json.result.score, aliceScore);
+      const aliceResume = await sidecar.rpc('session.resume', { session_id: 'local-main' });
+      assert.equal(aliceResume.status, 200);
+      assert.equal(aliceResume.json.result.session_rev, 3);
+      assert.equal(aliceResume.json.result.score, aliceScore);
+    } finally {
+      const exitInfo = await sidecar.stop();
+      assert.equal(exitInfo?.code, 0);
+      assert.deepEqual(findDirectChildPids(process.pid), []);
+    }
+  });
+
+  test('D54 (4): path-traversal / invalid id / invalid db / invalid name rejection and switchProfile in-flight drain', async () => {
+    const scratch = makeScratchDir('kg-d54-security-');
+    const dataDir = join(scratch, 'data');
+    const { mkdirSync } = await import('node:fs');
+    mkdirSync(dataDir, { recursive: true });
+
+    // 1. Direct bridge & registry validation rejections.
+    for (const badDb of [
+      '../evil.redb',
+      'learner-../evil.redb',
+      '/tmp/learner.redb',
+      'learner.sqlite',
+      'other.redb',
+      'learner-UPPER.redb',
+      '',
+    ]) {
+      assert.throws(
+        () => new KgRpcBridge({ binaryPath: KG_BIN, dataDir, profileId: 'local', dbFile: badDb }),
+        /Invalid profile db|escapes/
+      );
+    }
+    for (const badId of ['', '../etc', 'UPPER', '-leading', 'a'.repeat(33), 'bad/id']) {
+      assert.throws(
+        () => new KgRpcBridge({ binaryPath: KG_BIN, dataDir, profileId: badId }),
+        /Invalid profile id/
+      );
+    }
+
+    // Invalid profiles.json payloads rejected by loadProfilesRegistry and fail-closed on main.mjs startup.
+    const profilesPath = join(dataDir, 'profiles.json');
+    const invalidConfigs = [
+      { active: 'local', profiles: [] },
+      { active: 'missing', profiles: [{ id: 'local', name: 'Alice', db: 'learner.redb' }] },
+      { active: 'local', profiles: [{ id: 'local', name: 'Alice', db: '../escape.redb' }] },
+      { active: 'local', profiles: [{ id: 'BadId', name: 'Alice', db: 'learner.redb' }] },
+      { active: 'local', profiles: [{ id: 'local', name: '   ', db: 'learner.redb' }] },
+      { active: 'local', profiles: [{ id: 'local', name: 'A'.repeat(65), db: 'learner.redb' }] },
+      {
+        active: 'local',
+        profiles: [
+          { id: 'local', name: 'Alice', db: 'learner.redb' },
+          { id: 'bob', name: 'Bob', db: 'learner.redb' },
+        ],
+      },
+      {
+        active: 'local',
+        profiles: [
+          { id: 'local', name: 'Alice', db: 'learner.redb' },
+          { id: 'local', name: 'Alice 2', db: 'learner-two.redb' },
+        ],
+      },
+    ];
+    for (const cfg of invalidConfigs) {
+      writeFileSync(profilesPath, JSON.stringify(cfg), 'utf-8');
+      assert.throws(() => loadProfilesRegistry(dataDir));
+    }
+
+    // main.mjs refuses to start when profiles.json has path traversal.
+    writeFileSync(
+      profilesPath,
+      JSON.stringify({
+        active: 'local',
+        profiles: [{ id: 'local', name: 'Alice', db: '../evil.redb' }],
+      }),
+      'utf-8'
+    );
+    const badBoot = await runMainExpectFailure({
+      ANTIGRAVITY_SIDECAR_UI_TOKEN: 'd54-bad-boot',
+      ANTIGRAVITY_EXECUTABLE_DATA_DIR: dataDir,
+    });
+    assert.equal(badBoot.code, 1);
+    assert.match(badBoot.stderr, /Invalid profiles\.json/);
+
+    // 2. HTTP 400 / 404 checks on POST /api/profiles/switch.
+    writeFileSync(
+      profilesPath,
+      JSON.stringify({
+        active: 'local',
+        profiles: [
+          { id: 'local', name: 'Alice', db: 'learner.redb' },
+          { id: 'test', name: 'Test', db: 'learner-test.redb' },
+        ],
+      }),
+      'utf-8'
+    );
+    const token = `d54-sec-${randomUUID()}`;
+    const sidecar = await spawnSidecar({ token, dataDir });
+    try {
+      for (const badBody of [{}, { id: '' }, { id: '../etc' }, { id: 'UPPER' }, { id: 'a'.repeat(33) }]) {
+        const res = await fetch(`${sidecar.baseUrl}/api/profiles/switch`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'X-Sidecar-Token': token },
+          body: JSON.stringify(badBody),
+        });
+        assert.equal(res.status, 400, `expected 400 for ${JSON.stringify(badBody)}`);
+      }
+      const unknownRes = await fetch(`${sidecar.baseUrl}/api/profiles/switch`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-Sidecar-Token': token },
+        body: JSON.stringify({ id: 'unknown-user' }),
+      });
+      assert.equal(unknownRes.status, 404);
+    } finally {
+      const exitInfo = await sidecar.stop();
+      assert.equal(exitInfo?.code, 0);
+    }
+
+    // 3. Bridge switchProfile() drains in-flight/queued RPCs cleanly before closing child and switching.
+    const stubBin = join(scratch, 'profile-delay-kg.mjs');
+    writeFileSync(
+      stubBin,
+      `#!${process.execPath}
+import { createInterface } from 'node:readline';
+const rl = createInterface({ input: process.stdin });
+const profile = process.env.KOTOGRAM_PROFILE_ID;
+rl.on('line', (line) => {
+  if (!line.trim()) return;
+  const req = JSON.parse(line);
+  setTimeout(() => {
+    process.stdout.write(JSON.stringify({ jsonrpc: '2.0', id: req.id, result: { profile, tag: req.params?.tag } }) + '\\n');
+  }, Number(req.params?.delayMs || 0));
+});
+`
+    );
+    chmodSync(stubBin, 0o755);
+    const bridgeDir = join(scratch, 'bridge-drain');
+    const bridge = new KgRpcBridge({
+      binaryPath: stubBin,
+      dataDir: bridgeDir,
+      profileId: 'local',
+      dbFile: 'learner.redb',
+      shutdownGraceMs: 100,
+    });
+    try {
+      const p1 = bridge.call('profile.summary', { delayMs: 80, tag: 'old-1' });
+      const p2 = bridge.call('profile.summary', { delayMs: 40, tag: 'old-2' });
+      const sw = bridge.switchProfile({ profileId: 'test', dbFile: 'learner-test.redb' });
+      const p3 = bridge.call('profile.summary', { delayMs: 10, tag: 'new-1' });
+
+      const [r1, r2, , r3] = await Promise.all([p1, p2, sw, p3]);
+      assert.equal(r1.result.profile, 'local');
+      assert.equal(r1.result.tag, 'old-1');
+      assert.equal(r2.result.profile, 'local');
+      assert.equal(r2.result.tag, 'old-2');
+      assert.equal(r3.result.profile, 'test');
+      assert.equal(r3.result.tag, 'new-1');
+
+      await assert.rejects(
+        bridge.switchProfile({ profileId: 'bad', dbFile: '../evil.redb' }),
+        /Invalid profile db/
+      );
+    } finally {
+      await bridge.close();
+    }
+  });
+
+  test('D54 UI: greeting bar visibility, XSS-safe textContent, admin safety label, and profile switch reload', async () => {
+    const html = readFileSync(SIDECAR_INDEX_HTML, 'utf8');
+    const scriptMatch = html.match(/<script type="module">\n([\s\S]*?)<\/script>\s*<\/body>/);
+    assert.ok(scriptMatch, 'index.html inline module script must be present');
+
+    class UiNode {
+      constructor(tag, id = '') {
+        this.tagName = String(tag).toUpperCase();
+        this.id = id;
+        this.children = [];
+        this.attrs = new Map();
+        this.listeners = new Map();
+        this.dataset = {};
+        this.hidden = false;
+        this.open = false;
+        this.disabled = false;
+        this.value = '';
+        this.className = '';
+        this._text = '';
+        this.shadowRoot = null;
+      }
+      get textContent() {
+        return this.children.length > 0
+          ? this.children.map((c) => c.textContent ?? '').join('')
+          : this._text;
+      }
+      set textContent(v) {
+        this._text = String(v ?? '');
+        this.children = [];
+      }
+      set innerHTML(_v) {
+        throw new Error('innerHTML must never be assigned in profile UI');
+      }
+      setAttribute(k, v) {
+        this.attrs.set(k, String(v));
+      }
+      getAttribute(k) {
+        return this.attrs.has(k) ? this.attrs.get(k) : null;
+      }
+      addEventListener(type, fn) {
+        if (!this.listeners.has(type)) this.listeners.set(type, []);
+        this.listeners.get(type).push(fn);
+      }
+      append(...kids) {
+        for (const k of kids) {
+          this.children.push(typeof k === 'string' ? { textContent: k } : k);
+        }
+      }
+      replaceChildren(...kids) {
+        this._text = '';
+        this.children = [];
+        this.append(...kids);
+      }
+    }
+
+    async function bootUi({ profilesResponse, switchResponse = { ok: true, status: 200, body: { ok: true } }, flushSpy = null }) {
+      const nodesById = new Map([
+        ['profile-bar', new UiNode('header', 'profile-bar')],
+        ['profile-greeting', new UiNode('span', 'profile-greeting')],
+        ['profile-select', new UiNode('select', 'profile-select')],
+        ['kotogram-play', new UiNode('kg-play', 'kotogram-play')],
+        ['check-entry-btn', new UiNode('button', 'check-entry-btn')],
+        ['admin-bar', new UiNode('footer', 'admin-bar')],
+        ['admin-rev', new UiNode('span', 'admin-rev')],
+        ['admin-reset-btn', new UiNode('button', 'admin-reset-btn')],
+        ['admin-confirm-btn', new UiNode('button', 'admin-confirm-btn')],
+        ['admin-cancel-btn', new UiNode('button', 'admin-cancel-btn')],
+        ['admin-status', new UiNode('span', 'admin-status')],
+        ['admin-inspector', new UiNode('details', 'admin-inspector')],
+        ['inspector-body', new UiNode('div', 'inspector-body')],
+        ['inspector-status', new UiNode('span', 'inspector-status')],
+        ['inspector-refresh-btn', new UiNode('button', 'inspector-refresh-btn')],
+      ]);
+      // Reflect initial hidden attributes from index.html.
+      nodesById.get('profile-bar').hidden = true;
+      nodesById.get('profile-select').hidden = true;
+      nodesById.get('admin-confirm-btn').textContent = 'Confirm reset';
+
+      const kgNode = nodesById.get('kotogram-play');
+      if (flushSpy) {
+        kgNode.flushOutbox = flushSpy;
+      }
+      let reloaded = 0;
+      const calls = [];
+      const ctx = {
+        document: {
+          documentElement: new UiNode('html'),
+          getElementById: (id) => nodesById.get(id) ?? null,
+          createElement: (tag) => new UiNode(tag),
+        },
+        window: {
+          location: {
+            reload: () => {
+              reloaded += 1;
+            },
+          },
+          sidecar: {
+            fetch: async (path, init = {}) => {
+              const body = init.body ? JSON.parse(init.body) : {};
+              calls.push({ path, body });
+              if (path === '/api/profiles') {
+                return { ok: true, json: async () => profilesResponse };
+              }
+              if (path === '/api/profiles/switch') {
+                return {
+                  ok: switchResponse.ok,
+                  status: switchResponse.status,
+                  json: async () => switchResponse.body,
+                };
+              }
+              if (path === '/api/admin/capabilities') {
+                return {
+                  ok: true,
+                  json: async () => ({
+                    adminResetEnabled: true,
+                    adminInspectorEnabled: true,
+                    buildRev: 'rev-1',
+                  }),
+                };
+              }
+              if (path === '/api/admin/inspector') {
+                return { ok: true, json: async () => ({ ok: true, last_question: null }) };
+              }
+              if (path === '/api/rpc') {
+                return { ok: true, text: async () => JSON.stringify({ jsonrpc: '2.0', id: 1, result: {} }) };
+              }
+              throw new Error(`unexpected fetch ${path}`);
+            },
+          },
+        },
+        MutationObserver: class {
+          observe() {}
+          takeRecords() {
+            return [];
+          }
+        },
+        customElements: { whenDefined: async () => {} },
+        getComputedStyle: () => ({ getPropertyValue: () => '' }),
+        fetch: async () => ({ ok: false }),
+        WebAssembly: {},
+        origin: 'http://127.0.0.1',
+        setTimeout,
+        clearTimeout,
+        AbortController,
+        structuredClone,
+        TextEncoder,
+        TextDecoder,
+        Date,
+        Number,
+        Array,
+        Set,
+        Object,
+        String,
+        Boolean,
+        Math,
+        JSON,
+        Error,
+        TypeError,
+      };
+      await vm.runInNewContext(`(async () => {\n${scriptMatch[1]}\n})()`, ctx);
+      return { nodesById, calls, getReloaded: () => reloaded };
+    }
+
+    // 1. Unconfigured -> greeting bar stays hidden, session-id is local-main, default Confirm reset.
+    const unconfUi = await bootUi({
+      profilesResponse: { configured: false, active: null, profiles: [] },
+    });
+    assert.equal(unconfUi.nodesById.get('profile-bar').hidden, true);
+    assert.equal(unconfUi.nodesById.get('kotogram-play').getAttribute('session-id'), 'local-main');
+    assert.equal(unconfUi.nodesById.get('admin-confirm-btn').textContent, 'Confirm reset');
+
+    // 2. Configured single profile -> greeting bar visible, <select> hidden.
+    const singleUi = await bootUi({
+      profilesResponse: {
+        configured: true,
+        active: { id: 'local', name: 'Alice', session_id: 'local-main' },
+        profiles: [{ id: 'local', name: 'Alice', session_id: 'local-main' }],
+      },
+    });
+    assert.equal(singleUi.nodesById.get('profile-bar').hidden, false);
+    assert.equal(singleUi.nodesById.get('profile-greeting').textContent, 'Welcome back, Alice');
+    assert.equal(singleUi.nodesById.get('profile-select').hidden, true);
+
+    // 3. Configured two profiles -> greeting via textContent (XSS-safe), admin safety label, inspector uses active session_id, switch flushes + reloads.
+    let flushCalls = 0;
+    const multiUi = await bootUi({
+      profilesResponse: {
+        configured: true,
+        active: { id: 'test', name: '<Test>', session_id: 'test-main' },
+        profiles: [
+          { id: 'local', name: 'Alice', session_id: 'local-main' },
+          { id: 'test', name: '<Test>', session_id: 'test-main' },
+        ],
+      },
+      flushSpy: async () => {
+        flushCalls += 1;
+      },
+    });
+    assert.equal(multiUi.nodesById.get('profile-bar').hidden, false);
+    assert.equal(multiUi.nodesById.get('profile-greeting').textContent, 'Welcome back, <Test>');
+    assert.equal(multiUi.nodesById.get('profile-select').hidden, false);
+    assert.equal(multiUi.nodesById.get('profile-select').children.length, 2);
+    assert.equal(multiUi.nodesById.get('profile-select').value, 'test');
+    assert.equal(multiUi.nodesById.get('kotogram-play').getAttribute('session-id'), 'test-main');
+    assert.equal(
+      multiUi.nodesById.get('admin-confirm-btn').textContent,
+      'Confirm reset (<Test>)'
+    );
+
+    // Click reset -> status names active profile.
+    for (const fn of multiUi.nodesById.get('admin-reset-btn').listeners.get('click') || []) fn();
+    assert.equal(multiUi.nodesById.get('admin-status').textContent, 'Reset progress for <Test>?');
+
+    // Open inspector -> passes test-main instead of hardcoded local-main.
+    const inspEl = multiUi.nodesById.get('admin-inspector');
+    inspEl.open = true;
+    for (const fn of inspEl.listeners.get('toggle') || []) fn();
+    await new Promise((r) => setTimeout(r, 80));
+    const inspCall = multiUi.calls.find((c) => c.path === '/api/admin/inspector');
+    assert.deepEqual(inspCall?.body, { session_id: 'test-main' });
+
+    // Switch to 'local' -> flushes outbox, calls /api/profiles/switch, reloads.
+    const sel = multiUi.nodesById.get('profile-select');
+    sel.value = 'local';
+    for (const fn of sel.listeners.get('change') || []) await fn();
+    assert.equal(flushCalls, 1);
+    const swCall = multiUi.calls.find((c) => c.path === '/api/profiles/switch');
+    assert.deepEqual(swCall?.body, { id: 'local' });
+    assert.equal(multiUi.getReloaded(), 1);
+
+    // 4. Failed switch re-enables <select> and restores active selection without reload.
+    const failUi = await bootUi({
+      profilesResponse: {
+        configured: true,
+        active: { id: 'local', name: 'Alice', session_id: 'local-main' },
+        profiles: [
+          { id: 'local', name: 'Alice', session_id: 'local-main' },
+          { id: 'test', name: 'Test', session_id: 'test-main' },
+        ],
+      },
+      switchResponse: { ok: false, status: 500, body: { ok: false } },
+    });
+    const failSel = failUi.nodesById.get('profile-select');
+    failSel.value = 'test';
+    for (const fn of failSel.listeners.get('change') || []) await fn();
+    assert.equal(failSel.disabled, false);
+    assert.equal(failSel.value, 'local');
+    assert.equal(failUi.getReloaded(), 0);
   });
 });

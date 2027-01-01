@@ -7,8 +7,8 @@
  */
 
 import { spawn } from 'node:child_process';
-import { existsSync, mkdirSync, renameSync, rmSync } from 'node:fs';
-import { dirname, join, resolve } from 'node:path';
+import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
+import { basename, dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
@@ -78,8 +78,110 @@ function escalateSigkillAndWait(child, finish) {
   return killTimer;
 }
 
+export const PROFILE_ID_REGEX = /^[a-z0-9][a-z0-9-]{0,31}$/;
+export const DB_FILE_REGEX = /^learner(?:-[a-z0-9][a-z0-9-]{0,31})?\.redb$/;
+const MAX_PROFILE_NAME_LENGTH = 64;
+let registryTmpSeq = 0;
+
+export function validateProfileId(profileId) {
+  if (typeof profileId !== 'string' || !PROFILE_ID_REGEX.test(profileId)) {
+    throw new Error('Invalid profile id');
+  }
+  return profileId;
+}
+
+export function validateDbFile(dataDir, dbFile) {
+  if (typeof dbFile !== 'string' || !DB_FILE_REGEX.test(dbFile)) {
+    throw new Error('Invalid profile db filename');
+  }
+  const baseDir = resolve(dataDir);
+  const resolvedPath = resolve(baseDir, dbFile);
+  if (dirname(resolvedPath) !== baseDir || basename(resolvedPath) !== dbFile) {
+    throw new Error('Profile db path escapes data directory');
+  }
+  return dbFile;
+}
+
+export function validateProfileName(name) {
+  if (typeof name !== 'string') {
+    throw new Error('Invalid profile name');
+  }
+  const trimmed = name.trim();
+  if (
+    trimmed.length === 0 ||
+    trimmed.length > MAX_PROFILE_NAME_LENGTH ||
+    /[\u0000-\u001f\u007f]/.test(trimmed)
+  ) {
+    throw new Error('Invalid profile name');
+  }
+  return trimmed;
+}
+
+export function sessionIdForProfile(profileId) {
+  const id = validateProfileId(profileId);
+  return id === 'local' ? 'local-main' : `${id}-main`;
+}
+
+export function loadProfilesRegistry(dataDir) {
+  const baseDir = resolve(dataDir);
+  const profilesPath = join(baseDir, 'profiles.json');
+  if (!existsSync(profilesPath)) {
+    return null;
+  }
+  const rawText = readFileSync(profilesPath, 'utf-8');
+  const parsed = JSON.parse(rawText);
+  if (!isPlainObject(parsed)) {
+    throw new Error('profiles.json must be a JSON object');
+  }
+  if (!Array.isArray(parsed.profiles) || parsed.profiles.length === 0) {
+    throw new Error('profiles.json must define a non-empty profiles array');
+  }
+  const seenIds = new Set();
+  const seenDbs = new Set();
+  const profiles = [];
+  for (const entry of parsed.profiles) {
+    if (!isPlainObject(entry)) {
+      throw new Error('Each profile entry must be a JSON object');
+    }
+    const id = validateProfileId(entry.id);
+    if (seenIds.has(id)) {
+      throw new Error(`Duplicate profile id: ${id}`);
+    }
+    seenIds.add(id);
+    const db = validateDbFile(baseDir, entry.db);
+    if (seenDbs.has(db)) {
+      throw new Error(`Duplicate profile db: ${db}`);
+    }
+    seenDbs.add(db);
+    const name = validateProfileName(entry.name);
+    profiles.push({ id, name, db });
+  }
+  const active = validateProfileId(parsed.active);
+  if (!seenIds.has(active)) {
+    throw new Error(`Active profile not found in profiles list: ${active}`);
+  }
+  return { active, profiles };
+}
+
+export function saveProfilesRegistryAtomic(dataDir, registry) {
+  const baseDir = resolve(dataDir);
+  mkdirSync(baseDir, { recursive: true });
+  const targetPath = join(baseDir, 'profiles.json');
+  registryTmpSeq += 1;
+  const tmpPath = join(baseDir, `profiles.json.${process.pid}.${registryTmpSeq}.tmp`);
+  try {
+    writeFileSync(tmpPath, `${JSON.stringify(registry, null, 2)}\n`, 'utf-8');
+    renameSync(tmpPath, targetPath);
+  } catch (err) {
+    rmSync(tmpPath, { force: true });
+    throw err;
+  }
+}
+
 export class KgRpcBridge {
   #binaryPath;
+  #dataDir;
+  #dbFile;
   #dbPath;
   #profileId;
   #packPath;
@@ -95,6 +197,8 @@ export class KgRpcBridge {
   #activeRequest = false;
   #needsStartupGrace = true;
   #resettingPromise = null;
+  #switchingPromise = null;
+  #idleWaiters = [];
   #closing = false;
   #closePromise = null;
   #lastError = null;
@@ -106,6 +210,7 @@ export class KgRpcBridge {
     binaryPath,
     dataDir,
     profileId = 'local',
+    dbFile = 'learner.redb',
     packPath,
     adminInspectorEnabled = false,
     timeoutMs = DEFAULT_TIMEOUT_MS,
@@ -121,8 +226,10 @@ export class KgRpcBridge {
     const pluginRoot = resolve(__dirname, '..', '..');
     const defaultPackPath = join(pluginRoot, 'data', 'pack.json');
     this.#binaryPath = binaryPath || join(pluginRoot, 'bin', 'kg');
-    this.#dbPath = join(resolve(dataDir), 'learner.redb');
-    this.#profileId = String(profileId);
+    this.#dataDir = resolve(dataDir);
+    this.#dbFile = validateDbFile(this.#dataDir, dbFile);
+    this.#dbPath = join(this.#dataDir, this.#dbFile);
+    this.#profileId = validateProfileId(String(profileId));
     const explicitPack = packPath ? String(packPath).trim() || null : null;
     this.#packPath = explicitPack || (existsSync(defaultPackPath) ? defaultPackPath : null);
     this.#adminInspectorEnabled = adminInspectorEnabled === true;
@@ -194,6 +301,12 @@ export class KgRpcBridge {
     if (this.#closing) {
       return Promise.reject(new Error('kg rpc bridge shutting down'));
     }
+    if (this.#switchingPromise) {
+      return this.#switchingPromise.then(
+        () => this.#enqueueCall(method, params),
+        () => this.#enqueueCall(method, params)
+      );
+    }
     if (this.#queue.length + (this.#activeRequest ? 1 : 0) >= MAX_PENDING_REQUESTS) {
       return Promise.reject(new Error('Too many in-flight JSON-RPC requests'));
     }
@@ -208,23 +321,45 @@ export class KgRpcBridge {
     });
   }
 
+  #notifyIdleIfNeeded() {
+    if (!this.#activeRequest && this.#queue.length === 0 && this.#idleWaiters.length > 0) {
+      const waiters = this.#idleWaiters.splice(0, this.#idleWaiters.length);
+      for (const resolveIdle of waiters) {
+        resolveIdle();
+      }
+    }
+  }
+
+  #waitUntilIdle() {
+    if (!this.#activeRequest && this.#queue.length === 0) {
+      return Promise.resolve();
+    }
+    return new Promise((resolveIdle) => {
+      this.#idleWaiters.push(resolveIdle);
+    });
+  }
+
   async #drainQueue() {
     if (this.#activeRequest) return;
-    while (this.#queue.length > 0) {
-      const item = this.#queue.shift();
-      if (this.#closing) {
-        item.reject(new Error('kg rpc bridge shutting down'));
-        continue;
+    try {
+      while (this.#queue.length > 0) {
+        const item = this.#queue.shift();
+        if (this.#closing) {
+          item.reject(new Error('kg rpc bridge shutting down'));
+          continue;
+        }
+        this.#activeRequest = true;
+        try {
+          const result = await this.#callWithRestart(item.method, item.params, true);
+          item.resolve(result);
+        } catch (err) {
+          item.reject(err);
+        } finally {
+          this.#activeRequest = false;
+        }
       }
-      this.#activeRequest = true;
-      try {
-        const result = await this.#callWithRestart(item.method, item.params, true);
-        item.resolve(result);
-      } catch (err) {
-        item.reject(err);
-      } finally {
-        this.#activeRequest = false;
-      }
+    } finally {
+      this.#notifyIdleIfNeeded();
     }
   }
 
@@ -388,7 +523,52 @@ export class KgRpcBridge {
     return waitPromise;
   }
 
+  async switchProfile({ profileId, dbFile }) {
+    const validProfileId = validateProfileId(profileId);
+    const validDbFile = validateDbFile(this.#dataDir, dbFile);
+
+    while (this.#switchingPromise || this.#resettingPromise) {
+      if (this.#switchingPromise) {
+        await this.#switchingPromise;
+      }
+      if (this.#resettingPromise) {
+        await this.#resettingPromise;
+      }
+    }
+    if (this.#closing) {
+      throw new Error('kg rpc bridge shutting down');
+    }
+
+    let releaseSwitch;
+    const switchPromise = new Promise((resolveSwitch) => {
+      releaseSwitch = resolveSwitch;
+    });
+    this.#switchingPromise = switchPromise;
+    try {
+      await this.#waitUntilIdle();
+      await this.#stopChildOnly();
+      if (this.#closing) {
+        throw new Error('kg rpc bridge shutting down');
+      }
+      this.#profileId = validProfileId;
+      this.#dbFile = validDbFile;
+      this.#dbPath = join(this.#dataDir, validDbFile);
+      this.#schemaHealedOnce = false;
+      this.#lastError = null;
+      this.#lastStderr = '';
+      this.#needsStartupGrace = true;
+    } finally {
+      if (this.#switchingPromise === switchPromise) {
+        this.#switchingPromise = null;
+      }
+      releaseSwitch();
+    }
+  }
+
   async resetStore() {
+    while (this.#switchingPromise) {
+      await this.#switchingPromise;
+    }
     const prevReset = this.#resettingPromise;
     let releaseReset;
     const resetPromise = new Promise((resolveReset) => {
@@ -420,15 +600,16 @@ export class KgRpcBridge {
     }
     const archiveDir = join(dirname(this.#dbPath), 'archive');
     mkdirSync(archiveDir, { recursive: true });
+    const prefix = basename(this.#dbFile, '.redb');
     const now = new Date();
     const stamp = now.toISOString().replace(/\.\d{3}Z$/, 'Z').replace(/:/g, '-');
-    let candidate = join(archiveDir, `learner-${stamp}.redb`);
+    let candidate = join(archiveDir, `${prefix}-${stamp}.redb`);
     if (existsSync(candidate)) {
       const ms = String(now.getUTCMilliseconds()).padStart(3, '0');
-      candidate = join(archiveDir, `learner-${stamp}-${ms}.redb`);
+      candidate = join(archiveDir, `${prefix}-${stamp}-${ms}.redb`);
       let seq = 1;
       while (existsSync(candidate)) {
-        candidate = join(archiveDir, `learner-${stamp}-${ms}-${seq}.redb`);
+        candidate = join(archiveDir, `${prefix}-${stamp}-${ms}-${seq}.redb`);
         seq += 1;
       }
     }

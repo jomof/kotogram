@@ -21,6 +21,46 @@ body {
   color: var(--kg-fg) !important;
 }
 
+.profile-bar {
+  box-sizing: border-box;
+  max-width: 704px;
+  margin-inline: auto;
+  padding: 0.625em 1em 0.375em;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5em 0.75em;
+  border-bottom: 1px solid var(--border, color-mix(in oklab, var(--kg-fg) 16%, var(--kg-bg)));
+  font: 400 0.875em/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  color: var(--muted-foreground, color-mix(in oklab, var(--kg-fg) 76%, var(--kg-bg)));
+}
+
+.profile-bar[hidden],
+.profile-select[hidden] {
+  display: none !important;
+}
+
+.profile-greeting {
+  color: var(--foreground, var(--kg-fg));
+  font-weight: 500;
+}
+
+.profile-select {
+  padding: 0.25em 0.5em;
+  border: 1px solid var(--border, color-mix(in oklab, var(--kg-fg) 32%, var(--kg-bg)));
+  border-radius: 4px;
+  background: var(--card, var(--kg-bg));
+  color: var(--foreground, var(--kg-fg));
+  font: inherit;
+  cursor: pointer;
+}
+
+.profile-select:focus-visible {
+  outline: 2px solid var(--foreground, var(--kg-fg));
+  outline-offset: 2px;
+}
+
 /* The player sets `data-can-check` while a check can be started. */
 .check-entry {
   display: none;

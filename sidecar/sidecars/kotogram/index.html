@@ -8,6 +8,10 @@
   <link rel="stylesheet" href="/styles.css">
 </head>
 <body>
+  <header id="profile-bar" class="profile-bar" hidden>
+    <span id="profile-greeting" class="profile-greeting"></span>
+    <select id="profile-select" class="profile-select" aria-label="Switch learner profile" hidden></select>
+  </header>
   <kg-play id="kotogram-play"></kg-play>
   <div class="check-entry">
     <button id="check-entry-btn" type="button">Skip what I already know</button>
@@ -56,6 +60,9 @@
 
     await customElements.whenDefined('kg-play');
     const kg = document.getElementById('kotogram-play');
+    const profileBar = document.getElementById('profile-bar');
+    const profileGreeting = document.getElementById('profile-greeting');
+    const profileSelect = document.getElementById('profile-select');
     document.getElementById('check-entry-btn')?.addEventListener('click', () => kg?.openCheck());
     const adminBar = document.getElementById('admin-bar');
     const adminRev = document.getElementById('admin-rev');
@@ -67,6 +74,9 @@
     const inspectorBody = document.getElementById('inspector-body');
     const inspectorStatus = document.getElementById('inspector-status');
     const inspectorRefreshBtn = document.getElementById('inspector-refresh-btn');
+    let activeSessionId = 'local-main';
+    let activeProfileId = null;
+    let activeProfileName = null;
 
     const make = (tag, props = {}, ...kids) => {
       const node = Object.assign(document.createElement(tag), props);
@@ -429,7 +439,7 @@
       try {
         const res = await window.sidecar.fetch('/api/admin/inspector', {
           method: 'POST',
-          body: JSON.stringify({ session_id: 'local-main' }),
+          body: JSON.stringify({ session_id: activeSessionId }),
           signal: controller.signal,
         });
         const body = await res.json();
@@ -781,6 +791,95 @@
     }
 
     if (kg && window.sidecar && typeof window.sidecar.fetch === 'function') {
+      try {
+        const profRes = await window.sidecar.fetch('/api/profiles', {
+          method: 'POST',
+          body: JSON.stringify({}),
+        });
+        if (profRes.ok) {
+          const profData = await profRes.json();
+          if (profData?.configured === true && profData.active) {
+            if (typeof profData.active.session_id === 'string' && profData.active.session_id) {
+              activeSessionId = profData.active.session_id;
+            }
+            if (typeof profData.active.id === 'string' && profData.active.id) {
+              activeProfileId = profData.active.id;
+            }
+            if (typeof profData.active.name === 'string' && profData.active.name) {
+              activeProfileName = profData.active.name;
+            }
+            if (profileGreeting && activeProfileName) {
+              profileGreeting.textContent = `Welcome back, ${activeProfileName}`;
+            }
+            if (profileBar) {
+              profileBar.hidden = false;
+            }
+            if (confirmBtn && activeProfileName) {
+              confirmBtn.textContent = `Confirm reset (${activeProfileName})`;
+            }
+            const list = Array.isArray(profData.profiles) ? profData.profiles : [];
+            if (profileSelect) {
+              if (list.length > 1) {
+                const options = list.map((p) => {
+                  const opt = document.createElement('option');
+                  opt.value = p.id;
+                  opt.textContent = p.name;
+                  return opt;
+                });
+                profileSelect.replaceChildren(...options);
+                if (activeProfileId) {
+                  profileSelect.value = activeProfileId;
+                }
+                profileSelect.hidden = false;
+              } else {
+                profileSelect.replaceChildren();
+                profileSelect.hidden = true;
+              }
+            }
+          }
+        }
+      } catch {
+        // Fall back to default single-profile mode when /api/profiles is unavailable.
+      }
+
+      profileSelect?.addEventListener('change', async () => {
+        const nextId = profileSelect.value;
+        if (!nextId || nextId === activeProfileId) return;
+        profileSelect.disabled = true;
+        try {
+          if (typeof kg.flushOutbox === 'function') {
+            await kg.flushOutbox();
+          } else {
+            const deadline = Date.now() + 1200;
+            while (
+              Date.now() < deadline &&
+              (rpcInFlight > 0 ||
+                (pendingOutboxCount > 0 &&
+                  kg?.shadowRoot?.querySelector?.('.sync-status')?.dataset?.sync !== 'offline'))
+            ) {
+              await new Promise((r) => setTimeout(r, 40));
+            }
+          }
+          const res = await window.sidecar.fetch('/api/profiles/switch', {
+            method: 'POST',
+            body: JSON.stringify({ id: nextId }),
+          });
+          if (res.ok) {
+            const body = await res.json();
+            if (body?.ok === true) {
+              window.location?.reload?.();
+              return;
+            }
+          }
+        } catch {
+          // Restore prior selection below on failure.
+        }
+        if (activeProfileId) {
+          profileSelect.value = activeProfileId;
+        }
+        profileSelect.disabled = false;
+      });
+
       const transportFn = async (req) => {
         rpcInFlight += 1;
         clearTimeout(inspectorTimer);
@@ -805,7 +904,7 @@
           }
         }
       };
-      kg.setAttribute('session-id', 'local-main');
+      kg.setAttribute('session-id', activeSessionId);
       kg.transport = transportFn;
 
       const setConfirming = (confirming) => {
@@ -815,7 +914,11 @@
       };
 
       resetBtn?.addEventListener('click', () => {
-        if (adminStatus) adminStatus.textContent = '';
+        if (adminStatus) {
+          adminStatus.textContent = activeProfileName
+            ? `Reset progress for ${activeProfileName}?`
+            : '';
+        }
         setConfirming(true);
       });
       cancelBtn?.addEventListener('click', () => {
@@ -834,7 +937,11 @@
           if (res.ok && body?.ok === true) {
             setConfirming(false);
             pendingOutboxCount = 0;
-            if (adminStatus) adminStatus.textContent = 'Reset to start.';
+            if (adminStatus) {
+              adminStatus.textContent = activeProfileName
+                ? `Reset ${activeProfileName} to start.`
+                : 'Reset to start.';
+            }
             kg.transport = null;
             kg.transport = transportFn;
           } else {
