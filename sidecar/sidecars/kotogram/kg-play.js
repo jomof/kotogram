@@ -312,6 +312,7 @@ rt {
 [lang="ja"]:has(rt),
 .teach-exp:has(rt),
 .hints li:has(rt),
+.alt-note:has(rt),
 .fb:has(rt) { line-height: 2; }
 h2 .target { font-size: 1.6em; line-height: 1.4; }
 h2 .target-reading {
@@ -369,6 +370,10 @@ h2 .target-reading {
   overflow-wrap: anywhere;
 }
 .also li::before { content: "✓" / ""; margin-inline-end: .375em; font-family: var(--kg-font); font-size: .8em; }
+.also li:has(.alt-note) { padding-block: .125em .25em; }
+.also li > span[lang="ja"] { font-size: 1em; line-height: inherit; }
+.also li .alt-note { font-size: .778em; }
+.alt-note [lang="ja"] { font-size: 1em; line-height: inherit; }
 .fb[data-tone="differs"] { color: var(--kg-differs); }
 .fb[data-tone="note"] { border-inline-start: 3px solid var(--kg-differs); padding-inline-start: .75em; }
 .entry { display: grid; gap: .5em; }
@@ -603,6 +608,14 @@ button:disabled {
 }
 .tip p + p { color: var(--kg-text-2); }
 .tries { list-style: none; padding: 0; }
+.tries li:has(.alt-note) + li,
+.tries li + li:has(.alt-note) { margin-top: .375em; }
+.alt-note {
+  color: var(--kg-text-2);
+  font-size: .875em;
+  line-height: 1.5;
+  margin-top: .125em;
+}
 .tries ins {
   margin-inline: .125em;
   padding-inline: .125em;
@@ -1816,6 +1829,40 @@ function findNearMissHintRuby(card, nearMissHint) {
   return null;
 }
 
+/** Resolves `{ note, noteRuby }` for an off-target key against a prefetched batch card. */
+function findOffTargetNote(card, key) {
+  if (!key || !isPlainObject(card?.off_target_notes)) return null;
+  const rubies = isPlainObject(card.off_target_notes_ruby) ? card.off_target_notes_ruby : null;
+  const readFor = (matchedKey) => {
+    const raw = card.off_target_notes[matchedKey];
+    const note = typeof raw === 'string' ? raw.trim() : '';
+    if (!note) return null;
+    const ruby = rubies ? normalizeRuby(rubies[matchedKey]) : null;
+    const noteRuby = ruby && hasReading(ruby) && rubyText(ruby).trim() === note ? ruby : null;
+    return { note, noteRuby };
+  };
+  const direct = readFor(key);
+  if (direct) return direct;
+  if (key.startsWith('part:') || !Array.isArray(card.lattice?.slots)) return null;
+  const target = card.target_lp;
+  let bestFragLen = 0;
+  let bestKey = '';
+  for (const slot of card.lattice.slots) {
+    if (!Array.isArray(slot?.realizations)) continue;
+    for (const r of slot.realizations) {
+      if (!r?.is_alternate_only || (Array.isArray(r.probed_lps) && r.probed_lps.includes(target))) continue;
+      const frag = typeof r.canonical_display === 'string' ? stripJpPunctuation(r.canonical_display) : '';
+      if (!frag || frag.length <= bestFragLen || !key.includes(frag)) continue;
+      const partKey = `part:${frag}`;
+      if (typeof card.off_target_notes[partKey] === 'string') {
+        bestFragLen = frag.length;
+        bestKey = partKey;
+      }
+    }
+  }
+  return bestKey ? readFor(bestKey) : null;
+}
+
 /** Cuts `text` out of `segments`, or returns null when it is absent or would split a reading. */
 function sliceRuby(segments, text) {
   const from = rubyText(segments).indexOf(text);
@@ -2370,6 +2417,7 @@ export class KgPlay extends HTMLElement {
   #creditBps = null;
   // Correct answers that did not use what this question is after, and how far the cues have gone.
   #offTarget = [];
+  #closedAltNotes = null;
   #cueStep = 0;
   #focus = '';
   #hintsConfirmed = false;
@@ -3246,6 +3294,7 @@ export class KgPlay extends HTMLElement {
     this.#turnReward = null;
     this.#turnRewardRendered = false;
     this.#pendingRewardTarget = null;
+    this.#closedAltNotes = null;
     this.#clearFlushTimers();
     this.#outboxCtrl = new BatchOutboxController(this.#sessionId);
     this.#activeBatchCard = null;
@@ -4999,6 +5048,7 @@ export class KgPlay extends HTMLElement {
     this.#offTarget = answers
       .map((one) => (typeof one === 'string' ? { text: one, key: one } : one))
       .filter((one) => isPlainObject(one) && typeof one.text === 'string' && one.text.trim());
+    this.#closedAltNotes = null;
     this.#cueStep = this.#offTarget.length > 0 ? Math.min(MAX_CUE_STEP, Number(sent.cue_step) || 1) : 0;
     this.#focus = this.#offTarget.length > 0 ? trimmedField(sent, 'focus') : '';
   }
@@ -5472,9 +5522,50 @@ export class KgPlay extends HTMLElement {
       : result;
     this.#results = extractClosureResults(closure, knownRuby);
     if (compare && this.#results[0]?.label === 'One way to say it') {
-      const words = this.#offTarget.map(({ text }) => ({ text, ops: null }));
+      const showAltNotes = closedAs === 'shown' || (closedAs === 'complete' && !notPassed);
+      const serverNotes =
+        showAltNotes && Array.isArray(result.off_target_notes) ? result.off_target_notes : null;
+      const batchCard =
+        showAltNotes && !serverNotes && this.#outboxCtrl.mode === 'wasm_batch'
+          ? this.#activeBatchCard
+          : null;
+      const words = this.#offTarget.map(({ text, key }, idx) => {
+        if (!showAltNotes) return { text, ops: null };
+        if (serverNotes) {
+          const entry =
+            (isPlainObject(serverNotes[idx]) && serverNotes[idx].text === text
+              ? serverNotes[idx]
+              : null) ?? serverNotes.find((e) => isPlainObject(e) && e.text === text);
+          const note =
+            isPlainObject(entry) && typeof entry.note === 'string' ? entry.note.trim() : '';
+          const rawRuby = note ? normalizeRuby(entry.note_ruby) : null;
+          const noteRuby =
+            rawRuby && hasReading(rawRuby) && rubyText(rawRuby).trim() === note ? rawRuby : null;
+          return {
+            text,
+            ops: null,
+            ...(note ? { note } : {}),
+            ...(noteRuby ? { noteRuby } : {}),
+          };
+        }
+        if (batchCard) {
+          const resolved = findOffTargetNote(batchCard, key);
+          if (resolved) {
+            return {
+              text,
+              ops: null,
+              note: resolved.note,
+              ...(resolved.noteRuby ? { noteRuby: resolved.noteRuby } : {}),
+            };
+          }
+        }
+        return { text, ops: null };
+      });
       this.#results[0].label = 'What it was after';
       this.#results.splice(1, 0, { label: 'Also works', tries: words });
+      this.#closedAltNotes = showAltNotes ? words : null;
+    } else {
+      this.#closedAltNotes = null;
     }
     // The miss is already recorded. A check measures what is known, so it does not drill.
     this.#endEcho();
@@ -7403,11 +7494,19 @@ export class KgPlay extends HTMLElement {
    * Builds one earlier try. Missing kana get a `+` and extra kana a line through them, so the marks
    * do not depend on color; screen readers get the same thing in words.
    */
-  #tryNode({ text, ops }) {
+  #tryNode({ text, ops, note, noteRuby }) {
     const el = this.#el.bind(this);
     const said = (value) =>
       el('span', { textContent: value, ...(JP_TEXT_RE.test(value) ? { lang: 'ja' } : {}) });
-    if (!ops) return el('li', {}, said(text));
+    if (!ops) {
+      if (!note) return el('li', {}, said(text));
+      return el(
+        'li',
+        {},
+        said(text),
+        el('p', { className: 'alt-note' }, ...this.#cueNodes(note, noteRuby ?? null))
+      );
+    }
     const marked = ops.flatMap(({ same, extra, missing }) => [
       ...(same ? [same] : []),
       ...(extra ? [el('del', { textContent: extra })] : []),
@@ -7735,8 +7834,19 @@ export class KgPlay extends HTMLElement {
 
     // Once the answer is shown, these move into the results.
     n.also.hidden = !showItem || this.#offTarget.length === 0;
-    this.#renderLive(n.alsoList, JSON.stringify(this.#offTarget), () =>
-      this.#offTarget.map(({ text }) => el('li', { lang: 'ja', textContent: text }))
+    const alsoEntries =
+      complete && !this.#canAnswer() && this.#closedAltNotes ? this.#closedAltNotes : this.#offTarget;
+    this.#renderLive(n.alsoList, JSON.stringify(alsoEntries), () =>
+      alsoEntries.map(({ text, note, noteRuby }) =>
+        note
+          ? el(
+              'li',
+              {},
+              el('span', { lang: 'ja', textContent: text }),
+              el('p', { className: 'alt-note' }, ...this.#cueNodes(note, noteRuby ?? null))
+            )
+          : el('li', { lang: 'ja', textContent: text })
+      )
     );
 
     if (updateFeedback) {

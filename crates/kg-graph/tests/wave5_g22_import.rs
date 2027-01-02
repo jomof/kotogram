@@ -536,7 +536,7 @@ fn wave5_g22_staged_packs_dispositions_and_promotions_are_valid_and_cycle_free()
     // Verify prose-ruby.json digest and p2a:15356 verbatim bookstall rewrite.
     assert_eq!(
         sha256_hex(&fs::read(root.join("data/staged/prose-ruby.json")).expect("read prose-ruby")),
-        "faa69827f1c676145581c32378b8f78773083a5c97e4113eb83234b26ed20367"
+        "b48a0453066601adf7b7f86553f204cdf7e65cae230902add467dac0ed59cd1e"
     );
     let p2a_c: Value = serde_json::from_str(
         &fs::read_to_string(root.join("data/staged/p2a/content.json")).expect("read p2a"),

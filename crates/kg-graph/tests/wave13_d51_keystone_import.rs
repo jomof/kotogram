@@ -149,7 +149,7 @@ fn wave13_d51_keystone_pack_d39_bridge_b_and_86pack_graph_are_valid() {
     );
     assert_eq!(
         sha256_hex(&fs::read(root.join("data/staged/prose-ruby.json")).expect("read prose-ruby")),
-        "faa69827f1c676145581c32378b8f78773083a5c97e4113eb83234b26ed20367"
+        "b48a0453066601adf7b7f86553f204cdf7e65cae230902add467dac0ed59cd1e"
     );
 
     // Verify keystone-bypass-wave1 lp-graph.json and content.json pins.

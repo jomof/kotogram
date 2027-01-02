@@ -324,7 +324,7 @@ fn wave6_g27_packs_crosswalk_r5_traps_prose_ruby_and_58pack_graph_are_valid() {
     // Accepted Gate 27 prose-ruby.json.
     assert_eq!(
         sha256_hex(&fs::read(root.join("data/staged/prose-ruby.json")).expect("read prose-ruby")),
-        "faa69827f1c676145581c32378b8f78773083a5c97e4113eb83234b26ed20367"
+        "b48a0453066601adf7b7f86553f204cdf7e65cae230902add467dac0ed59cd1e"
     );
 
     let mut total_waiver_files = 0_usize;

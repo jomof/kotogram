@@ -343,6 +343,8 @@ struct PackItemMeta {
     slot_ruby: BTreeMap<String, Vec<RubySegment>>,
     near_miss_hints: BTreeMap<String, BTreeMap<String, String>>,
     near_miss_hints_ruby: BTreeMap<String, BTreeMap<String, Vec<RubySegment>>>,
+    off_target_notes: BTreeMap<String, String>,
+    off_target_notes_ruby: BTreeMap<String, Vec<RubySegment>>,
     guidance: Option<Guidance>,
 }
 
@@ -1794,6 +1796,8 @@ impl CoreSessionEngine {
                     slot_ruby: item.slot_ruby,
                     near_miss_hints: item.near_miss_hints,
                     near_miss_hints_ruby: item.near_miss_hints_ruby,
+                    off_target_notes: item.off_target_notes,
+                    off_target_notes_ruby: item.off_target_notes_ruby,
                     guidance,
                 },
             );
@@ -10683,6 +10687,13 @@ impl CoreSessionEngine {
                         if !ans_glosses.is_empty() {
                             map.insert("answer_glosses".to_owned(), json!(ans_glosses));
                         }
+                        if !active.off_target.is_empty() && active.origin_mode != DealMode::Placement
+                        {
+                            let notes = build_off_target_notes_json(active, meta);
+                            if !notes.is_empty() {
+                                map.insert("off_target_notes".to_owned(), json!(notes));
+                            }
+                        }
                     }
                     v
                 } else {
@@ -11249,6 +11260,13 @@ impl CoreSessionEngine {
                                 build_teaching_card_json(meta, example_meta),
                             );
                         }
+                        if !active.off_target.is_empty() && active.origin_mode != DealMode::Placement
+                        {
+                            let notes = build_off_target_notes_json(active, meta);
+                            if !notes.is_empty() {
+                                map.insert("off_target_notes".to_owned(), json!(notes));
+                            }
+                        }
                     }
                 }
                 let after_level =
@@ -11681,6 +11699,12 @@ impl CoreSessionEngine {
         let slot_ruby = pack_meta.map(|m| &m.slot_ruby);
         let near_miss_hints = pack_meta.map(|m| &m.near_miss_hints);
         let near_miss_hints_ruby = pack_meta.map(|m| &m.near_miss_hints_ruby);
+        let off_target_notes = (deal_mode != DealMode::Placement)
+            .then(|| pack_meta.map(|m| &m.off_target_notes))
+            .flatten();
+        let off_target_notes_ruby = (deal_mode != DealMode::Placement)
+            .then(|| pack_meta.map(|m| &m.off_target_notes_ruby))
+            .flatten();
         let accepted_answer = pack_meta.map(|m| m.answer.as_str());
         let answer_ruby = pack_meta.map(|m| &m.answer_ruby);
         let answer_glosses = pack_meta.map(|m| &m.answer_glosses);
@@ -11712,6 +11736,8 @@ impl CoreSessionEngine {
             "slot_ruby": slot_ruby,
             "near_miss_hints": near_miss_hints,
             "near_miss_hints_ruby": near_miss_hints_ruby,
+            "off_target_notes": off_target_notes,
+            "off_target_notes_ruby": off_target_notes_ruby,
             "accepted_answer": accepted_answer,
             "answer_ruby": answer_ruby,
             "answer_glosses": answer_glosses,
@@ -15597,6 +15623,77 @@ fn build_off_target_json(active: &ActiveTurn, target_lp: &str) -> Value {
         "cue_step": active.cue_step,
         "focus": off_target_focus(target_lp),
     })
+}
+
+fn resolve_off_target_note<'a>(
+    meta: &'a PackItemMeta,
+    lattice: &RealizationLattice,
+    key: &str,
+) -> Option<(&'a str, Option<&'a [RubySegment]>)> {
+    if let Some(note) = meta.off_target_notes.get(key) {
+        let ruby = meta
+            .off_target_notes_ruby
+            .get(key)
+            .filter(|segs| !segs.is_empty())
+            .map(Vec::as_slice);
+        return Some((note.as_str(), ruby));
+    }
+    if key.starts_with("part:") || meta.off_target_notes.is_empty() {
+        return None;
+    }
+    let mut best: Option<(usize, &str, Option<&[RubySegment]>)> = None;
+    for slot in &lattice.slots {
+        for real in &slot.realizations {
+            if !real.is_alternate_only
+                || real
+                    .probed_lps
+                    .iter()
+                    .any(|lp| lp.as_str() == meta.target_lp)
+            {
+                continue;
+            }
+            let frag = strip_jp_punctuation(&real.canonical_display);
+            if frag.is_empty() || !key.contains(&frag) {
+                continue;
+            }
+            let part_key = format!("part:{frag}");
+            if let Some(note) = meta.off_target_notes.get(&part_key) {
+                let ruby = meta
+                    .off_target_notes_ruby
+                    .get(&part_key)
+                    .filter(|segs| !segs.is_empty())
+                    .map(Vec::as_slice);
+                if best.is_none_or(|(prev_len, _, _)| frag.len() > prev_len) {
+                    best = Some((frag.len(), note.as_str(), ruby));
+                }
+            }
+        }
+    }
+    best.map(|(_, note, ruby)| (note, ruby))
+}
+
+fn build_off_target_notes_json(active: &ActiveTurn, meta: &PackItemMeta) -> Vec<Value> {
+    let lattice = active.session.lattice();
+    let entries: Vec<Value> = active
+        .off_target
+        .iter()
+        .map(|rec| {
+            let mut obj = serde_json::Map::new();
+            obj.insert("text".to_owned(), json!(rec.text));
+            if let Some((note, ruby)) = resolve_off_target_note(meta, lattice, &rec.key) {
+                obj.insert("note".to_owned(), json!(note));
+                if let Some(segs) = ruby {
+                    obj.insert("note_ruby".to_owned(), json!(segs));
+                }
+            }
+            Value::Object(obj)
+        })
+        .collect();
+    if entries.iter().any(|v| v.get("note").is_some()) {
+        entries
+    } else {
+        Vec::new()
+    }
 }
 
 struct PrefetchBatchDraft {

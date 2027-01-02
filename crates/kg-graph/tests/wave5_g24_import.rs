@@ -287,7 +287,7 @@ fn wave5_g24_zero_quarantine_packs_promotions_bridge_b_and_44pack_graph_are_vali
     // Accepted Gate 26 prose-ruby.json.
     assert_eq!(
         sha256_hex(&fs::read(root.join("data/staged/prose-ruby.json")).expect("read prose-ruby")),
-        "faa69827f1c676145581c32378b8f78773083a5c97e4113eb83234b26ed20367"
+        "b48a0453066601adf7b7f86553f204cdf7e65cae230902add467dac0ed59cd1e"
     );
 
     let mut total_waiver_files = 0_usize;

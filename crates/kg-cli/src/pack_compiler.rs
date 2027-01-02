@@ -233,6 +233,10 @@ pub struct CompiledPackItem {
     pub near_miss_hints: BTreeMap<String, BTreeMap<String, String>>,
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub near_miss_hints_ruby: BTreeMap<String, BTreeMap<String, Vec<RubySegment>>>,
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub off_target_notes: BTreeMap<String, String>,
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub off_target_notes_ruby: BTreeMap<String, Vec<RubySegment>>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub band: Option<JlptBand>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -595,11 +599,15 @@ struct StagedSlot {
 #[derive(Debug, Clone, Deserialize)]
 struct StagedAlternative {
     #[serde(default)]
+    id: Option<String>,
+    #[serde(default)]
     japanese: String,
     #[serde(default)]
     reading: String,
     register: StagedRegister,
     verdict: String,
+    #[serde(default)]
+    note: Option<String>,
     slots: Vec<StagedSlot>,
 }
 
@@ -1061,6 +1069,48 @@ pub fn compile_staged_dir(
                 BTreeMap::new()
             };
 
+            let mut resolved_alt_notes: BTreeMap<usize, (String, Option<Vec<RubySegment>>)> =
+                BTreeMap::new();
+            for (orig_idx, alt) in sent.valid_alternatives.iter().enumerate() {
+                if alt.verdict != "meaning_ok_no_target_credit" {
+                    continue;
+                }
+                let Some(raw_note) = alt.note.as_deref() else {
+                    continue;
+                };
+                if raw_note.trim().is_empty() {
+                    continue;
+                }
+                let alt_item_id = alt
+                    .id
+                    .as_deref()
+                    .map(str::trim)
+                    .filter(|s| !s.is_empty())
+                    .map(ToOwned::to_owned)
+                    .unwrap_or_else(|| format!("{sid}#alt{}", orig_idx + 1));
+                let note_ruby = prose_ruby_table
+                    .as_mut()
+                    .map(|table| table.resolve(lid, Some(&alt_item_id), "alt_note", raw_note))
+                    .transpose()?
+                    .flatten();
+                resolved_alt_notes.insert(orig_idx, (raw_note.to_owned(), note_ruby));
+            }
+            let mut off_target_notes: BTreeMap<String, String> = BTreeMap::new();
+            let mut off_target_notes_ruby: BTreeMap<String, Vec<RubySegment>> = BTreeMap::new();
+            for (orig_idx, keys) in built.alt_note_keys {
+                let Some((note_text, note_ruby)) = resolved_alt_notes.get(&orig_idx) else {
+                    continue;
+                };
+                for key in keys {
+                    if !key.is_empty() && !off_target_notes.contains_key(&key) {
+                        off_target_notes.insert(key.clone(), note_text.clone());
+                        if let Some(segs) = note_ruby {
+                            off_target_notes_ruby.insert(key, segs.clone());
+                        }
+                    }
+                }
+            }
+
             let example_sent = select_example(sent, &accepted_sents);
             let item = CompiledPackItem {
                 id: sid.clone(),
@@ -1085,6 +1135,8 @@ pub fn compile_staged_dir(
                 sentence_alternatives: built.sentence_alternatives,
                 near_miss_hints: built.near_miss_hints,
                 near_miss_hints_ruby,
+                off_target_notes,
+                off_target_notes_ruby,
                 band: Some(parse_jlpt_band(&rec.band)),
                 is_tail: Some(rec.is_tail),
                 lattice: built.lattice,
@@ -2762,6 +2814,18 @@ fn verify_item_ruby_invariants(item: &CompiledPackItem) -> Result<()> {
             verify_kana_readings(segs, &label)?;
         }
     }
+    for (key, segs) in &item.off_target_notes_ruby {
+        let Some(note) = item.off_target_notes.get(key) else {
+            bail!(
+                "{}: off_target_notes_ruby references unknown key {:?}",
+                item.id,
+                key
+            );
+        };
+        let label = format!("{}:off_target_note:{key}", item.id);
+        verify_ruby_slice(segs, note, &label)?;
+        verify_kana_readings(segs, &label)?;
+    }
     for slot in &item.lattice.slots {
         for real in &slot.realizations {
             if real.is_contrast_near_miss {
@@ -4174,6 +4238,13 @@ struct BuiltLattice {
     alt_compiled_count: usize,
     alt_dropped_count: usize,
     verified_full_credit_alts: Vec<(String, String)>,
+    alt_note_keys: Vec<(usize, Vec<String>)>,
+}
+
+fn strip_jp_punctuation_key(text: &str) -> String {
+    text.chars()
+        .filter(|c| !c.is_whitespace() && !matches!(c, '、' | '。' | '！' | '？' | '!' | '?'))
+        .collect()
 }
 
 fn compact_surface_key(s: &str) -> String {
@@ -4466,6 +4537,7 @@ fn build_lattice(
     let mut alt_compiled_count = 0usize;
     let mut alt_dropped_count = 0usize;
     let mut verified_full_credit_alts: Vec<(String, String)> = Vec::new();
+    let mut alt_note_keys: Vec<(usize, Vec<String>)> = Vec::new();
 
     // Process `full_credit` alternatives before reduced-credit alternates so a
     // lower-credit entry sharing the same surface key can never shadow `full_credit`.
@@ -4502,6 +4574,7 @@ fn build_lattice(
 
         let mut handled_single_slot = false;
         let mut already_accepted_by_slot = false;
+        let mut single_slot_canon: Option<String> = None;
         if agroups.len() == groups.len() {
             let diffs: Vec<usize> = (0..groups.len())
                 .filter(|&i| atext[i] != canon_texts[i] || aread[i] != canon_reads[i])
@@ -4624,12 +4697,29 @@ fn build_lattice(
                             }
                         }
                         handled_single_slot = true;
+                        single_slot_canon = Some(ar.clone());
                     }
                 }
             }
         }
 
         if handled_single_slot || already_accepted_by_slot {
+            if handled_single_slot && verdict == "meaning_ok_no_target_credit" {
+                let full_read_key = strip_jp_punctuation_key(&aread.concat());
+                let mut keys = Vec::new();
+                if !full_read_key.is_empty() {
+                    keys.push(full_read_key);
+                }
+                if let Some(ar) = single_slot_canon {
+                    let part_key = format!("part:{}", strip_jp_punctuation_key(&ar));
+                    if part_key != "part:" {
+                        keys.push(part_key);
+                    }
+                }
+                if !keys.is_empty() {
+                    alt_note_keys.push((alt_idx, keys));
+                }
+            }
             alt_compiled_count += 1;
             if verdict == "full_credit" {
                 verified_full_credit_alts.push((alt.japanese.clone(), alt.reading.clone()));
@@ -4743,6 +4833,7 @@ fn build_lattice(
             None
         };
 
+        let full_read_key = strip_jp_punctuation_key(&full_read);
         sentence_alternatives.push(SentenceAlternative {
             id: RealizationId::new(format!("{}_salt_{alt_idx}", sent.id)),
             accepted_surfaces: alt_surfs,
@@ -4753,6 +4844,9 @@ fn build_lattice(
             probed_lps,
             exposed_lps,
         });
+        if verdict == "meaning_ok_no_target_credit" && !full_read_key.is_empty() {
+            alt_note_keys.push((alt_idx, vec![full_read_key]));
+        }
         alt_compiled_count += 1;
         if verdict == "full_credit" {
             verified_full_credit_alts.push((alt.japanese.clone(), alt.reading.clone()));
@@ -5047,6 +5141,7 @@ fn build_lattice(
         alt_compiled_count,
         alt_dropped_count,
         verified_full_credit_alts,
+        alt_note_keys,
     })
 }
 
@@ -6274,7 +6369,7 @@ fn normalize_contextual_override(
         .or(default_field)
         .map(str::trim)
         .ok_or_else(|| anyhow!("prose-ruby contextual entry for {lp_id:?} missing `field`"))?;
-    if !matches!(field, "explanation" | "hint") {
+    if !matches!(field, "explanation" | "hint" | "alt_note") {
         bail!("prose-ruby contextual entry for {lp_id:?} has unsupported field {field:?}");
     }
     let item_id = raw.item_id.filter(|s| !s.trim().is_empty());
@@ -7428,7 +7523,7 @@ mod uniform_edition_tests {
         assert_eq!(artifact.summary.item_count, 11201);
         assert_eq!(
             artifact.summary.pack_sha256,
-            "6df678317dc961b9f2b88dee3472faaa7f5913ee81fb9d1443a4877c476ce05a"
+            "64b594b5d94c81b7428bd00a1c245b182f61ab93a3382a93794ee587d39a59e3"
         );
     }
 }
@@ -7558,6 +7653,8 @@ mod ellipsis_and_crosswalk_tests {
             }],
             near_miss_hints: BTreeMap::new(),
             near_miss_hints_ruby: BTreeMap::new(),
+            off_target_notes: BTreeMap::new(),
+            off_target_notes_ruby: BTreeMap::new(),
             band: Some(JlptBand::N5),
             is_tail: Some(false),
             lattice: RealizationLattice {

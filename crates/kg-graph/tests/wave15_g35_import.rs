@@ -23,7 +23,7 @@ use serde_json::Value;
 const EDITION_DIGEST: &str =
     "sha256:ef0bca9739c10f8bc40f6ad9e1697254d0cce3e42b2557c516412178c3c3d334";
 const PROSE_RUBY_SHA256: &str =
-    "faa69827f1c676145581c32378b8f78773083a5c97e4113eb83234b26ed20367";
+    "b48a0453066601adf7b7f86553f204cdf7e65cae230902add467dac0ed59cd1e";
 
 struct Gate35Spec {
     pack: &'static str,

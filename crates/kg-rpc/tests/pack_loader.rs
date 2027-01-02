@@ -6203,3 +6203,51 @@ fn pack_loader_validates_self_teach_example_and_near_miss_hints_ruby() {
         PackLoadError::InvalidField
     );
 }
+
+#[test]
+fn pack_loader_validates_off_target_notes_and_ruby() {
+    let mut base = synthetic_pack_json();
+    base["items"][0]["off_target_notes"] = json!({
+        "part:ともだちが": "その時は違います。"
+    });
+    base["items"][0]["off_target_notes_ruby"] = json!({
+        "part:ともだちが": [
+            { "text": "その" },
+            { "text": "時", "reading": "とき" },
+            { "text": "は" },
+            { "text": "違", "reading": "ちが" },
+            { "text": "います。" }
+        ]
+    });
+    assert!(parse_preview_pack_bytes(&serde_json::to_vec(&base).unwrap()).is_ok());
+
+    // Orphan ruby key without matching note.
+    let mut orphan_ruby = base.clone();
+    orphan_ruby["items"][0]["off_target_notes_ruby"] = json!({
+        "missing_key": [{ "text": "plain" }]
+    });
+    assert_eq!(
+        parse_preview_pack_bytes(&serde_json::to_vec(&orphan_ruby).unwrap()).unwrap_err(),
+        PackLoadError::InvalidField
+    );
+
+    // Mismatched concatenation vs off_target_notes.
+    let mut bad_concat = base.clone();
+    bad_concat["items"][0]["off_target_notes_ruby"] = json!({
+        "part:ともだちが": [{ "text": "Different text." }]
+    });
+    assert_eq!(
+        parse_preview_pack_bytes(&serde_json::to_vec(&bad_concat).unwrap()).unwrap_err(),
+        PackLoadError::InvalidField
+    );
+
+    // Kanji segment missing reading.
+    let mut bad_kanji = base;
+    bad_kanji["items"][0]["off_target_notes_ruby"] = json!({
+        "part:ともだちが": [{ "text": "その時は違います。" }]
+    });
+    assert_eq!(
+        parse_preview_pack_bytes(&serde_json::to_vec(&bad_kanji).unwrap()).unwrap_err(),
+        PackLoadError::InvalidField
+    );
+}

@@ -3511,12 +3511,13 @@ fn build_pack_without_prose_ruby_preserves_canonical_pack_sha256() {
     assert_eq!(summary["rubric_eligible"], true);
     assert_eq!(
         summary["pack_sha256"],
-        "a1bfe3b4a25e272c5de86d0f099dadbd753bc68645075c06da3f0eca4f827e41"
+        "cdfd836393795cc26d43c6792c3a587376c12777a94234ec0bf93976b3cbf7d1"
     );
     let compiled_raw = fs::read_to_string(&out_path).expect("read compiled pack");
     assert!(!compiled_raw.contains("explanation_ruby"));
     assert!(!compiled_raw.contains("hint_ruby"));
     assert!(!compiled_raw.contains("near_miss_hints_ruby"));
+    assert!(!compiled_raw.contains("off_target_notes_ruby"));
     let compiled: Value = serde_json::from_str(&compiled_raw).expect("parse compiled pack");
     let items = compiled["items"].as_array().expect("items array");
     assert_eq!(items.len(), 11201);
@@ -3560,7 +3561,7 @@ fn build_pack_default_staged_prose_ruby_compiles_deterministically() {
     assert_eq!(summary["rubric_eligible"], true);
     assert_eq!(
         summary["pack_sha256"],
-        "6df678317dc961b9f2b88dee3472faaa7f5913ee81fb9d1443a4877c476ce05a"
+        "64b594b5d94c81b7428bd00a1c245b182f61ab93a3382a93794ee587d39a59e3"
     );
     let compiled: Value =
         serde_json::from_slice(&fs::read(&out_path).expect("read compiled pack")).unwrap();
@@ -3582,7 +3583,7 @@ fn build_pack_default_staged_prose_ruby_compiles_deterministically() {
         .sum();
     assert_eq!(expl_count, 10566);
     assert_eq!(hint_count, 2706);
-    assert_eq!(nm_ruby_count, 5837);
+    assert_eq!(nm_ruby_count, 5861);
     assert_eq!(items.len(), 11201);
     for it in items {
         let ste = it
@@ -6595,4 +6596,146 @@ fn gloss_and_display_b1_through_b8_regressions_on_compiled_pack() {
         assert_eq!(done["completed"], true, "{label}: {done:?}");
         assert_eq!(done["accepted_answer"], "まだ", "{label}: {done:?}");
     }
+}
+
+#[test]
+fn d53_off_target_notes_and_contextual_alt_note_ruby() {
+    let tmp = TempDir::new().expect("tempdir");
+    let out_path = tmp.path().join("pack.json");
+    let res = run_kg(
+        &[
+            "corpus",
+            "build-pack",
+            "--staged-dir",
+            repo_root().join("data/staged").to_str().unwrap(),
+            "--out",
+            out_path.to_str().unwrap(),
+            "--edition-id",
+            "v1.1.0",
+        ],
+        &[("NO_COLOR", "1")],
+    );
+    assert!(
+        res.status.success(),
+        "build-pack failed: {}",
+        String::from_utf8_lossy(&res.stderr)
+    );
+    let doc: Value = serde_json::from_slice(&fs::read(&out_path).expect("read pack")).unwrap();
+    let items = doc["items"].as_array().expect("items");
+
+    // 1. Single-slot + multi-slot off_target_notes on st:gram.wa.topic/delayed_1.
+    let wa = items
+        .iter()
+        .find(|it| it["id"] == "st:gram.wa.topic/delayed_1")
+        .expect("st:gram.wa.topic/delayed_1");
+    let wa_notes = wa["off_target_notes"]
+        .as_object()
+        .expect("delayed_1 off_target_notes");
+    assert_eq!(
+        wa_notes.get("part:ともだちが").and_then(Value::as_str),
+        Some("Correct Japanese, but it answers \"who's going?\". は leaves room for \"but I'm not\".")
+    );
+    assert_eq!(
+        wa_notes.get("ともだちがいきます").and_then(Value::as_str),
+        Some("Correct Japanese, but it answers \"who's going?\". は leaves room for \"but I'm not\".")
+    );
+    assert_eq!(
+        wa_notes.get("ともだちだけいきます").and_then(Value::as_str),
+        Some("\"Only my friend is going.\" Clear and natural, without は.")
+    );
+    assert!(wa.get("off_target_notes_ruby").is_none());
+
+    // 2. Contextual `alt_note` override resolved by `<sentence_id>#alt<n>` (1-based before filtering).
+    let suruto = items
+        .iter()
+        .find(|it| it["id"] == "st:b52.disc.suruto.thereupon/delayed_1")
+        .expect("st:b52.disc.suruto.thereupon/delayed_1");
+    let key = "そぼにふるいしゃしんをみせたそのときそぼはわらった";
+    assert_eq!(
+        suruto["off_target_notes"][key],
+        "その時 is \"at that moment\"."
+    );
+    assert_eq!(
+        suruto["off_target_notes_ruby"][key],
+        json!([
+            { "text": "その" },
+            { "text": "時", "reading": "とき" },
+            { "text": " is \"at that moment\"." }
+        ])
+    );
+
+    // 3. Synthetic 1-based `#alt<n>` index before sorting/filtering (`full_credit` at #alt1, `meaning_ok_no_target_credit` at #alt2).
+    let synth_staged = tmp.path().join("synth-staged");
+    let mut pack = minimal_unratified_content_pack();
+    let note_kanji = "時が違います。";
+    pack["learning_points"][0]["sentences"][0]["valid_alternatives"] = json!([
+        {
+            "japanese": "ともだちだけいきます。",
+            "reading": "ともだちだけいきます。",
+            "register": { "formality": "polite", "politeness": "masu" },
+            "verdict": "full_credit",
+            "slots": [
+                { "slot": "SUBJ", "text": "ともだちだけ", "reading": "ともだちだけ", "lps": ["lp:sym.a"] },
+                { "slot": "PRED", "text": "いきます", "reading": "いきます", "lps": [] }
+            ]
+        },
+        {
+            "japanese": "ともだちがいきます。",
+            "reading": "ともだちがいきます。",
+            "register": { "formality": "polite", "politeness": "masu" },
+            "verdict": "meaning_ok_no_target_credit",
+            "note": note_kanji,
+            "slots": [
+                { "slot": "SUBJ", "text": "ともだちが", "reading": "ともだちが", "lps": [] },
+                { "slot": "PRED", "text": "いきます", "reading": "いきます", "lps": [] }
+            ]
+        }
+    ]);
+    write_minimal_staged_pack(&synth_staged, "synth-alt-note", &pack);
+    let sent_id = pack["learning_points"][0]["sentences"][0]["id"]
+        .as_str()
+        .unwrap();
+    let lp_id = pack["learning_points"][0]["id"].as_str().unwrap();
+    let note_sha = sha256_hex(note_kanji.as_bytes());
+    let pr_path = tmp.path().join("alt-note-pr.json");
+    fs::write(
+        &pr_path,
+        serde_json::to_vec_pretty(&json!({
+            "schema": "kotogram-prose-ruby/v1",
+            "entries": {
+                "違います": [{ "text": "違", "reading": "ちが" }, { "text": "います" }]
+            },
+            "contextual": {
+                lp_id: [{
+                    "field": "alt_note",
+                    "item_id": format!("{sent_id}#alt2"),
+                    "sha256": note_sha,
+                    "surface": "時",
+                    "segments": [{ "text": "時", "reading": "とき" }]
+                }]
+            }
+        }))
+        .unwrap(),
+    )
+    .unwrap();
+    let synth_out = tmp.path().join("synth-pack.json");
+    let synth_res = run_kg(
+        &[
+            "corpus",
+            "build-pack",
+            "--staged-dir",
+            synth_staged.to_str().unwrap(),
+            "--prose-ruby",
+            pr_path.to_str().unwrap(),
+            "--out",
+            synth_out.to_str().unwrap(),
+            "--allow-unratified",
+        ],
+        &[("NO_COLOR", "1")],
+    );
+    assert!(
+        synth_res.status.success(),
+        "synthetic alt_note build-pack failed: {}",
+        String::from_utf8_lossy(&synth_res.stderr)
+    );
 }

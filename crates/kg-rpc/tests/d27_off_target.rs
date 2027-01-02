@@ -48,6 +48,8 @@ const FORBIDDEN_PRE_CLOSE_KEYS: &[&str] = &[
     "answer_glosses",
     "tried_attempts",
     "attempt_diffs",
+    "off_target_notes",
+    "off_target_notes_ruby",
 ];
 
 fn assert_no_pre_close_leaks(value: &Value, label: &str) {
@@ -1906,4 +1908,282 @@ fn d37_strict_subset_meaning_ok_alts_trigger_accepted_off_target_and_full_one_sh
         assert_eq!(done["credit_bps"], 10_000, "{target_lp}");
         assert_eq!(target_evidence_kind(&done, target_lp), "unaided_correct");
     }
+}
+
+#[test]
+fn d53_off_target_notes_and_ruby_only_appear_on_closed_reveal_never_open_or_move_on() {
+    let wa_note = "Correct Japanese, but it answers \"who's going?\". は leaves room for \"but I'm not\".";
+    let kanji_note = "その時 is \"at that moment\".";
+    let kanji_note_ruby = json!([
+        { "text": "その" },
+        { "text": "時", "reading": "とき" },
+        { "text": " is \"at that moment\"." }
+    ]);
+
+    let lattice_json = json!({
+        "lattice_id": "preview:st:gram.wa.topic/delayed_1",
+        "is_symbolic_fixture": false,
+        "register_policy": {
+            "kind": "required",
+            "required": "polite",
+            "required_target_lps": ["lp:gram.wa.topic"]
+        },
+        "terminal_punctuation": "。",
+        "slots": [
+            {
+                "id": "s0",
+                "display_order": 0,
+                "optional": false,
+                "placeholder": "",
+                "requires_bound_host": true,
+                "realizations": [
+                    {
+                        "id": "r0_canon",
+                        "accepted_surfaces": ["ともだちは", "友達は"],
+                        "canonical_display": "ともだちは",
+                        "probed_lps": ["lp:gram.wa.topic"]
+                    },
+                    {
+                        "id": "r0_alt1",
+                        "accepted_surfaces": ["ともだちが", "友達が"],
+                        "canonical_display": "ともだちが",
+                        "is_alternate_only": true,
+                        "probed_lps": [],
+                        "branch_constraints": {}
+                    }
+                ]
+            },
+            {
+                "id": "s1",
+                "display_order": 1,
+                "optional": false,
+                "placeholder": "",
+                "requires_bound_host": true,
+                "realizations": [{
+                    "id": "r1_canon",
+                    "accepted_surfaces": ["いきます", "行きます"],
+                    "canonical_display": "いきます",
+                    "register": "polite",
+                    "probed_lps": ["lp:lex.iku.go"]
+                }]
+            }
+        ],
+        "ordering": [{ "before": "s0", "after": "s1" }],
+        "lp_bindings": []
+    });
+    let item_json = json!({
+        "id": "st:gram.wa.topic/delayed_1",
+        "target_lp": "lp:gram.wa.topic",
+        "explanation": "Use は for topic.",
+        "example": "友達は行きます。",
+        "prompt": "Say politely that your friend is going.",
+        "support": [],
+        "hint": "Use は.",
+        "answer": "友達は行きます。",
+        "answer_ruby": [
+            { "text": "友達", "reading": "ともだち" },
+            { "text": "は" },
+            { "text": "行", "reading": "い" },
+            { "text": "きます。" }
+        ],
+        "off_target_notes": {
+            "part:ともだちが": wa_note,
+            "ともだちがいきます": wa_note,
+            "ともだちだけいきます": kanji_note
+        },
+        "off_target_notes_ruby": {
+            "ともだちだけいきます": kanji_note_ruby
+        },
+        "lattice": lattice_json,
+        "sentence_alternatives": [{
+            "id": "st:gram.wa.topic/delayed_1_salt_1",
+            "accepted_surfaces": ["ともだちだけいきます", "友達だけ行きます"],
+            "slot_readings": ["ともだち", "だけ", "いきます"],
+            "canonical_display": "ともだちだけいきます",
+            "register": "polite",
+            "is_alternate_only": true,
+            "probed_lps": [],
+            "exposed_lps": ["lp:lex.iku.go"]
+        }]
+    });
+    let pack_bytes = serde_json::to_vec(&json!({
+        "schema": PREVIEW_PACK_SCHEMA,
+        "edition_id": "unratified",
+        "rubric_eligible": false,
+        "author": "symbolic_fixture",
+        "rubric_points": 0,
+        "labels": labels_json(),
+        "items": [item_json],
+        "vocab_items": []
+    }))
+    .unwrap();
+
+    // Case 1: accepted completion (`友達が行きます。` + `友達だけ行きます。` -> then target `友達は行きます。`).
+    let (_tmp1, d1, auth1, mut rev1) =
+        start_review_turn_for_canon(&pack_bytes, "d53-accept", 1_700_000_000_000, "友達は行きます");
+
+    let off_full = rpc(
+        &d1,
+        &auth1,
+        3,
+        METHOD_ATTEMPT_SUBMIT,
+        json!({
+            "request_id": Uuid::new_v4(),
+            "session_rev": rev1,
+            "session_id": "s1",
+            "input": "友達が行きます。"
+        }),
+    );
+    rev1 = off_full["session_rev"].as_u64().unwrap();
+    assert_eq!(off_full["feedback_code"], "ACCEPTED_OFF_TARGET");
+    assert_eq!(off_full["completed"], false);
+    assert_no_pre_close_leaks(&off_full, "d53_open_off_target_1");
+
+    let off_kanji = rpc(
+        &d1,
+        &auth1,
+        4,
+        METHOD_ATTEMPT_SUBMIT,
+        json!({
+            "request_id": Uuid::new_v4(),
+            "session_rev": rev1,
+            "session_id": "s1",
+            "input": "友達だけ行きます。"
+        }),
+    );
+    rev1 = off_kanji["session_rev"].as_u64().unwrap();
+    assert_eq!(off_kanji["feedback_code"], "ACCEPTED_OFF_TARGET");
+    assert_no_pre_close_leaks(&off_kanji, "d53_open_off_target_2");
+
+    // Hint & Resume while open must also stay note-free.
+    let hint_open = rpc(
+        &d1,
+        &auth1,
+        5,
+        METHOD_SESSION_HINT,
+        json!({
+            "request_id": Uuid::new_v4(),
+            "session_rev": rev1,
+            "session_id": "s1"
+        }),
+    );
+    rev1 = hint_open["session_rev"].as_u64().unwrap();
+    assert_no_pre_close_leaks(&hint_open, "d53_hint_open");
+
+    let resumed_open = rpc(
+        &d1,
+        &auth1,
+        6,
+        METHOD_SESSION_RESUME,
+        json!({
+            "session_id": "s1"
+        }),
+    );
+    assert_no_pre_close_leaks(&resumed_open, "d53_resume_open");
+
+    // Close as accepted -> `off_target_notes` present with both notes and `note_ruby`.
+    let done = rpc(
+        &d1,
+        &auth1,
+        7,
+        METHOD_ATTEMPT_SUBMIT,
+        json!({
+            "request_id": Uuid::new_v4(),
+            "session_rev": rev1,
+            "session_id": "s1",
+            "input": "友達は行きます。"
+        }),
+    );
+    assert_eq!(done["completed"], true);
+    assert_eq!(
+        done["off_target_notes"],
+        json!([
+            {
+                "text": "友達が行きます。",
+                "note": wa_note
+            },
+            {
+                "text": "友達だけ行きます。",
+                "note": kanji_note,
+                "note_ruby": kanji_note_ruby
+            }
+        ])
+    );
+
+    // Case 2: partial off-target (`友達が`) -> closed via `Show answer` (`given_up`, `move_on: false`).
+    let (_tmp2, d2, auth2, mut rev2) =
+        start_review_turn_for_canon(&pack_bytes, "d53-shown", 1_700_000_000_000, "友達は行きます");
+    let off_part = rpc(
+        &d2,
+        &auth2,
+        3,
+        METHOD_ATTEMPT_SUBMIT,
+        json!({
+            "request_id": Uuid::new_v4(),
+            "session_rev": rev2,
+            "session_id": "s1",
+            "input": "友達が"
+        }),
+    );
+    rev2 = off_part["session_rev"].as_u64().unwrap();
+    assert_eq!(off_part["feedback_code"], "ACCEPTED_OFF_TARGET");
+    assert_no_pre_close_leaks(&off_part, "d53_open_part");
+
+    let shown = rpc(
+        &d2,
+        &auth2,
+        4,
+        METHOD_SESSION_GIVE_UP,
+        json!({
+            "request_id": Uuid::new_v4(),
+            "session_rev": rev2,
+            "session_id": "s1",
+            "move_on": false
+        }),
+    );
+    assert_eq!(shown["given_up"], true);
+    assert_eq!(shown["status"], "given_up");
+    assert_eq!(
+        shown["off_target_notes"],
+        json!([{
+            "text": "友達が…",
+            "note": wa_note
+        }])
+    );
+
+    // Case 3: `Move on` (`move_on: true`) -> `off_target_notes` MUST be absent!
+    let (_tmp3, d3, auth3, mut rev3) =
+        start_review_turn_for_canon(&pack_bytes, "d53-move-on", 1_700_000_000_000, "友達は行きます");
+    let off_mo = rpc(
+        &d3,
+        &auth3,
+        3,
+        METHOD_ATTEMPT_SUBMIT,
+        json!({
+            "request_id": Uuid::new_v4(),
+            "session_rev": rev3,
+            "session_id": "s1",
+            "input": "友達だけ行きます。"
+        }),
+    );
+    rev3 = off_mo["session_rev"].as_u64().unwrap();
+    assert_no_pre_close_leaks(&off_mo, "d53_open_before_move_on");
+
+    let moved_on = rpc(
+        &d3,
+        &auth3,
+        4,
+        METHOD_SESSION_GIVE_UP,
+        json!({
+            "request_id": Uuid::new_v4(),
+            "session_rev": rev3,
+            "session_id": "s1",
+            "move_on": true
+        }),
+    );
+    assert_eq!(moved_on["status"], "moved_on");
+    assert!(
+        moved_on.get("off_target_notes").is_none(),
+        "Move on must not emit off_target_notes: {moved_on}"
+    );
 }

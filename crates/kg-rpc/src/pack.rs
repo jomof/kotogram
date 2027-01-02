@@ -488,6 +488,10 @@ pub struct PreviewPackItem {
     pub near_miss_hints: BTreeMap<String, BTreeMap<String, String>>,
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub near_miss_hints_ruby: BTreeMap<String, BTreeMap<String, Vec<RubySegment>>>,
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub off_target_notes: BTreeMap<String, String>,
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub off_target_notes_ruby: BTreeMap<String, Vec<RubySegment>>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub domain: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -627,6 +631,8 @@ fn validate_pack(pack: &PreviewPack) -> Result<(), PackLoadError> {
             canon_reading.as_deref(),
         )?;
         validate_near_miss_hints_ruby(&item.near_miss_hints_ruby, &item.near_miss_hints)?;
+        validate_off_target_notes(&item.off_target_notes)?;
+        validate_off_target_notes_ruby(&item.off_target_notes_ruby, &item.off_target_notes)?;
         if let Some(domain) = &item.domain {
             validate_non_empty_clean(domain)?;
         }
@@ -756,6 +762,30 @@ fn validate_near_miss_hints_ruby(
             }
             validate_prose_ruby_segments(segs, hint)?;
         }
+    }
+    Ok(())
+}
+
+fn validate_off_target_notes(notes: &BTreeMap<String, String>) -> Result<(), PackLoadError> {
+    for (key, note) in notes {
+        validate_non_empty_clean(key)?;
+        validate_non_empty_clean(note)?;
+    }
+    Ok(())
+}
+
+fn validate_off_target_notes_ruby(
+    notes_ruby: &BTreeMap<String, Vec<RubySegment>>,
+    notes: &BTreeMap<String, String>,
+) -> Result<(), PackLoadError> {
+    for (key, segs) in notes_ruby {
+        let Some(note) = notes.get(key) else {
+            return Err(PackLoadError::InvalidField);
+        };
+        if segs.is_empty() {
+            return Err(PackLoadError::InvalidField);
+        }
+        validate_prose_ruby_segments(segs, note)?;
     }
     Ok(())
 }
