@@ -31,9 +31,9 @@ body {
   align-items: center;
   justify-content: space-between;
   gap: 0.5em 0.75em;
-  border-bottom: 1px solid var(--border, color-mix(in oklab, var(--kg-fg) 16%, var(--kg-bg)));
+  border-bottom: 1px solid color-mix(in oklab, var(--kg-fg) 16%, var(--kg-bg));
   font: 400 0.875em/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  color: var(--muted-foreground, color-mix(in oklab, var(--kg-fg) 76%, var(--kg-bg)));
+  color: color-mix(in oklab, var(--kg-fg) 76%, var(--kg-bg));
 }
 
 .profile-bar[hidden],
@@ -48,7 +48,7 @@ body {
 
 .profile-select {
   padding: 0.25em 0.5em;
-  border: 1px solid var(--border, color-mix(in oklab, var(--kg-fg) 32%, var(--kg-bg)));
+  border: 1px solid color-mix(in oklab, var(--kg-fg) 32%, var(--kg-bg));
   border-radius: 4px;
   background: var(--card, var(--kg-bg));
   color: var(--foreground, var(--kg-fg));

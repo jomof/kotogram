@@ -260,7 +260,10 @@ export class KgRpcBridge {
     this.#binaryPath = binaryPath || join(pluginRoot, 'bin', 'kg');
     this.#dataDir = resolve(dataDir);
     this.#dbFile = validateDbFile(this.#dataDir, dbFile);
-    this.#dbPath = join(this.#dataDir, this.#dbFile);
+    this.#dbPath =
+      this.#dbFile === 'learner.redb'
+        ? join(resolve(dataDir), 'learner.redb')
+        : join(this.#dataDir, this.#dbFile);
     this.#profileId = validateProfileId(String(profileId));
     const explicitPack = packPath ? String(packPath).trim() || null : null;
     this.#packPath = explicitPack || (existsSync(defaultPackPath) ? defaultPackPath : null);
