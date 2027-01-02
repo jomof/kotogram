@@ -5511,6 +5511,112 @@
                 "lp:gram.no-darou.i-wonder"
               ],
               "form_only_lps": []
+            },
+            {
+              "japanese": "なぜ鳥は飛べるのか。",
+              "reading": "なぜとりはとべるのか",
+              "register": {
+                "politeness": "plain",
+                "formality": "formal",
+                "channel": "written",
+                "honorific": "none"
+              },
+              "verdict": "full_credit",
+              "expected_target_evidence": "unaided_correct",
+              "unrequested_register_evidence": null,
+              "note": "なぜ can come first too.",
+              "slots": [
+                {
+                  "slot": "S3",
+                  "text": "なぜ",
+                  "reading": "なぜ",
+                  "span": [
+                    0,
+                    2
+                  ],
+                  "lps": [
+                    "lp:lex.naze.why"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S1",
+                  "text": "鳥",
+                  "reading": "とり",
+                  "span": [
+                    2,
+                    3
+                  ],
+                  "lps": [
+                    "lp:lex.tori.bird"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S2",
+                  "text": "は",
+                  "reading": "は",
+                  "span": [
+                    3,
+                    4
+                  ],
+                  "lps": [
+                    "lp:gram.wa.topic"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S4",
+                  "text": "飛べる",
+                  "reading": "とべる",
+                  "span": [
+                    4,
+                    7
+                  ],
+                  "lps": [
+                    "lp:lex.tobu.fly",
+                    "lp:morph.potential.godan",
+                    "lp:morph.dict.ichidan"
+                  ],
+                  "form_lps": [],
+                  "furigana": [
+                    [
+                      "飛",
+                      "と"
+                    ]
+                  ]
+                },
+                {
+                  "slot": "NOKA.1",
+                  "text": "の",
+                  "reading": "の",
+                  "span": [
+                    7,
+                    8
+                  ],
+                  "lps": [
+                    "lp:gram.no-ka.pointed-question"
+                  ],
+                  "form_lps": [],
+                  "group": "NOKA"
+                },
+                {
+                  "slot": "NOKA.2",
+                  "text": "か",
+                  "reading": "か",
+                  "span": [
+                    8,
+                    9
+                  ],
+                  "lps": [
+                    "lp:gram.no-ka.pointed-question"
+                  ],
+                  "form_lps": [],
+                  "group": "NOKA"
+                }
+              ],
+              "extra_support_lps": [],
+              "form_only_lps": []
             }
           ]
         },

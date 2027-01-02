@@ -43426,6 +43426,364 @@
               ],
               "extra_support_lps": [],
               "form_only_lps": []
+            },
+            {
+              "japanese": "次の数字は四だよ。",
+              "reading": "つぎのすうじはよんだよ",
+              "register": {
+                "politeness": "plain",
+                "formality": "casual",
+                "channel": "spoken",
+                "honorific": "none"
+              },
+              "verdict": "full_credit",
+              "expected_target_evidence": "unaided_correct",
+              "unrequested_register_evidence": null,
+              "note": "すうじ is a figure, like the ones on a clock. かず works here too.",
+              "slots": [
+                {
+                  "slot": "S1",
+                  "text": "次",
+                  "reading": "つぎ",
+                  "span": [
+                    0,
+                    1
+                  ],
+                  "lps": [
+                    "lp:lex.tsugi.next"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S2",
+                  "text": "の",
+                  "reading": "の",
+                  "span": [
+                    1,
+                    2
+                  ],
+                  "lps": [
+                    "lp:gram.no.noun-link"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "X1",
+                  "text": "数字",
+                  "reading": "すうじ",
+                  "span": [
+                    2,
+                    4
+                  ],
+                  "lps": [],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S4",
+                  "text": "は",
+                  "reading": "は",
+                  "span": [
+                    4,
+                    5
+                  ],
+                  "lps": [
+                    "lp:gram.wa.topic"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "YON",
+                  "text": "四",
+                  "reading": "よん",
+                  "span": [
+                    5,
+                    6
+                  ],
+                  "lps": [
+                    "lp:lex.yon.four"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S5",
+                  "text": "だ",
+                  "reading": "だ",
+                  "span": [
+                    6,
+                    7
+                  ],
+                  "lps": [
+                    "lp:gram.da.plain-copula"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "X2",
+                  "text": "よ",
+                  "reading": "よ",
+                  "span": [
+                    7,
+                    8
+                  ],
+                  "lps": [
+                    "lp:disc.yo.informing"
+                  ],
+                  "form_lps": []
+                }
+              ],
+              "extra_support_lps": [
+                "lp:disc.yo.informing"
+              ],
+              "form_only_lps": []
+            },
+            {
+              "japanese": "次の数字は四だ。",
+              "reading": "つぎのすうじはよんだ",
+              "register": {
+                "politeness": "plain",
+                "formality": "casual",
+                "channel": "spoken",
+                "honorific": "none"
+              },
+              "verdict": "full_credit",
+              "expected_target_evidence": "unaided_correct",
+              "unrequested_register_evidence": null,
+              "note": "すうじ is a figure, like the ones on a clock. かず works here too.",
+              "slots": [
+                {
+                  "slot": "S1",
+                  "text": "次",
+                  "reading": "つぎ",
+                  "span": [
+                    0,
+                    1
+                  ],
+                  "lps": [
+                    "lp:lex.tsugi.next"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S2",
+                  "text": "の",
+                  "reading": "の",
+                  "span": [
+                    1,
+                    2
+                  ],
+                  "lps": [
+                    "lp:gram.no.noun-link"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "X1",
+                  "text": "数字",
+                  "reading": "すうじ",
+                  "span": [
+                    2,
+                    4
+                  ],
+                  "lps": [],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S4",
+                  "text": "は",
+                  "reading": "は",
+                  "span": [
+                    4,
+                    5
+                  ],
+                  "lps": [
+                    "lp:gram.wa.topic"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "YON",
+                  "text": "四",
+                  "reading": "よん",
+                  "span": [
+                    5,
+                    6
+                  ],
+                  "lps": [
+                    "lp:lex.yon.four"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S5",
+                  "text": "だ",
+                  "reading": "だ",
+                  "span": [
+                    6,
+                    7
+                  ],
+                  "lps": [
+                    "lp:gram.da.plain-copula"
+                  ],
+                  "form_lps": []
+                }
+              ],
+              "extra_support_lps": [],
+              "form_only_lps": []
+            },
+            {
+              "japanese": "次は四だよ。",
+              "reading": "つぎはよんだよ",
+              "register": {
+                "politeness": "plain",
+                "formality": "casual",
+                "channel": "spoken",
+                "honorific": "none"
+              },
+              "verdict": "full_credit",
+              "expected_target_evidence": "unaided_correct",
+              "unrequested_register_evidence": null,
+              "note": "You're already counting, so \"number\" can go unsaid.",
+              "slots": [
+                {
+                  "slot": "S1",
+                  "text": "次",
+                  "reading": "つぎ",
+                  "span": [
+                    0,
+                    1
+                  ],
+                  "lps": [
+                    "lp:lex.tsugi.next"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S4",
+                  "text": "は",
+                  "reading": "は",
+                  "span": [
+                    1,
+                    2
+                  ],
+                  "lps": [
+                    "lp:gram.wa.topic"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "YON",
+                  "text": "四",
+                  "reading": "よん",
+                  "span": [
+                    2,
+                    3
+                  ],
+                  "lps": [
+                    "lp:lex.yon.four"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S5",
+                  "text": "だ",
+                  "reading": "だ",
+                  "span": [
+                    3,
+                    4
+                  ],
+                  "lps": [
+                    "lp:gram.da.plain-copula"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "X1",
+                  "text": "よ",
+                  "reading": "よ",
+                  "span": [
+                    4,
+                    5
+                  ],
+                  "lps": [
+                    "lp:disc.yo.informing"
+                  ],
+                  "form_lps": []
+                }
+              ],
+              "extra_support_lps": [
+                "lp:disc.yo.informing"
+              ],
+              "form_only_lps": []
+            },
+            {
+              "japanese": "次は四だ。",
+              "reading": "つぎはよんだ",
+              "register": {
+                "politeness": "plain",
+                "formality": "casual",
+                "channel": "spoken",
+                "honorific": "none"
+              },
+              "verdict": "full_credit",
+              "expected_target_evidence": "unaided_correct",
+              "unrequested_register_evidence": null,
+              "note": "You're already counting, so \"number\" can go unsaid.",
+              "slots": [
+                {
+                  "slot": "S1",
+                  "text": "次",
+                  "reading": "つぎ",
+                  "span": [
+                    0,
+                    1
+                  ],
+                  "lps": [
+                    "lp:lex.tsugi.next"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S4",
+                  "text": "は",
+                  "reading": "は",
+                  "span": [
+                    1,
+                    2
+                  ],
+                  "lps": [
+                    "lp:gram.wa.topic"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "YON",
+                  "text": "四",
+                  "reading": "よん",
+                  "span": [
+                    2,
+                    3
+                  ],
+                  "lps": [
+                    "lp:lex.yon.four"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S5",
+                  "text": "だ",
+                  "reading": "だ",
+                  "span": [
+                    3,
+                    4
+                  ],
+                  "lps": [
+                    "lp:gram.da.plain-copula"
+                  ],
+                  "form_lps": []
+                }
+              ],
+              "extra_support_lps": [],
+              "form_only_lps": []
             }
           ]
         },

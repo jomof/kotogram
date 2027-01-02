@@ -33767,7 +33767,7 @@
             "honorific": "none"
           },
           "register_gating": "required_min_politeness",
-          "japanese": "参加者の年齢は色々です。",
+          "japanese": "参加者の年齢はいろいろです。",
           "reading": "さんかしゃのねんれいはいろいろです",
           "has_katakana": false,
           "idiomatic_en": "The participants are of all ages.",
@@ -33826,11 +33826,11 @@
             },
             {
               "slot": "S4",
-              "text": "色々",
+              "text": "いろいろ",
               "reading": "いろいろ",
               "span": [
                 7,
-                9
+                11
               ],
               "lps": [
                 "lp:lex.iroiro.various"
@@ -33842,8 +33842,8 @@
               "text": "です",
               "reading": "です",
               "span": [
-                9,
-                11
+                11,
+                13
               ],
               "lps": [
                 "lp:morph.na-adj.predicative",
@@ -34004,7 +34004,7 @@
               "form_only_lps": []
             },
             {
-              "japanese": "参加者の年齢は色々ですよ。",
+              "japanese": "参加者の年齢はいろいろですよ。",
               "reading": "さんかしゃのねんれいはいろいろですよ",
               "register": {
                 "politeness": "polite",
@@ -34071,11 +34071,11 @@
                 },
                 {
                   "slot": "S4",
-                  "text": "色々",
+                  "text": "いろいろ",
                   "reading": "いろいろ",
                   "span": [
                     7,
-                    9
+                    11
                   ],
                   "lps": [
                     "lp:lex.iroiro.various"
@@ -34087,8 +34087,8 @@
                   "text": "です",
                   "reading": "です",
                   "span": [
-                    9,
-                    11
+                    11,
+                    13
                   ],
                   "lps": [
                     "lp:morph.na-adj.predicative",
@@ -34101,8 +34101,8 @@
                   "text": "よ",
                   "reading": "よ",
                   "span": [
-                    11,
-                    12
+                    13,
+                    14
                   ],
                   "lps": [
                     "lp:disc.yo.informing"
@@ -34112,6 +34112,105 @@
               ],
               "extra_support_lps": [
                 "lp:disc.yo.informing"
+              ],
+              "form_only_lps": []
+            },
+            {
+              "japanese": "参加者は年齢がいろいろです。",
+              "reading": "さんかしゃはねんれいがいろいろです",
+              "register": {
+                "politeness": "polite",
+                "formality": "neutral",
+                "channel": "spoken",
+                "honorific": "none"
+              },
+              "verdict": "full_credit",
+              "expected_target_evidence": "unaided_correct",
+              "unrequested_register_evidence": null,
+              "note": "The participants can be the topic.",
+              "slots": [
+                {
+                  "slot": "S1",
+                  "text": "参加者",
+                  "reading": "さんかしゃ",
+                  "span": [
+                    0,
+                    3
+                  ],
+                  "lps": [
+                    "lp:lex.sankasha.participant"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S3",
+                  "text": "は",
+                  "reading": "は",
+                  "span": [
+                    3,
+                    4
+                  ],
+                  "lps": [
+                    "lp:gram.wa.topic"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "NENREI",
+                  "text": "年齢",
+                  "reading": "ねんれい",
+                  "span": [
+                    4,
+                    6
+                  ],
+                  "lps": [
+                    "lp:lex.nenrei.age-formal"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "X1",
+                  "text": "が",
+                  "reading": "が",
+                  "span": [
+                    6,
+                    7
+                  ],
+                  "lps": [
+                    "lp:gram.ga.subject"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "X2",
+                  "text": "いろいろ",
+                  "reading": "いろいろ",
+                  "span": [
+                    7,
+                    11
+                  ],
+                  "lps": [
+                    "lp:lex.iroiro.various"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S5",
+                  "text": "です",
+                  "reading": "です",
+                  "span": [
+                    11,
+                    13
+                  ],
+                  "lps": [
+                    "lp:morph.na-adj.predicative",
+                    "lp:gram.desu.polite-copula"
+                  ],
+                  "form_lps": []
+                }
+              ],
+              "extra_support_lps": [
+                "lp:gram.ga.subject"
               ],
               "form_only_lps": []
             }
@@ -34594,7 +34693,7 @@
           "expected_view": "not_placed"
         },
         {
-          "japanese": "参加者の服は色々です。",
+          "japanese": "参加者の服はいろいろです。",
           "reading": "さんかしゃのふくはいろいろです",
           "role": "contrast_near_miss",
           "error_class": "wrong_lp",
@@ -39688,7 +39787,7 @@
         {
           "id": "st:vw10.lex.okyakusama.customer-honorific/intro",
           "role": "intro",
-          "prompt_en": "You work in a shop. Casually tell a colleague that there aren't many customers today.",
+          "prompt_en": "You work in a shop where the staff always speak of customers with respect. Casually tell a colleague that there aren't many customers today.",
           "register": {
             "politeness": "plain",
             "formality": "casual",
@@ -39972,6 +40071,176 @@
               ],
               "extra_support_lps": [
                 "lp:disc.ne.agreement"
+              ],
+              "form_only_lps": []
+            },
+            {
+              "japanese": "今日はお客さんが少ない。",
+              "reading": "きょうはおきゃくさんがすくない",
+              "register": {
+                "politeness": "plain",
+                "formality": "casual",
+                "channel": "spoken",
+                "honorific": "none"
+              },
+              "verdict": "meaning_ok_no_target_credit",
+              "expected_target_evidence": "unobserved",
+              "unrequested_register_evidence": null,
+              "note": "おきゃくさん is friendly and fine between staff. おきゃくさま shows more respect.",
+              "slots": [
+                {
+                  "slot": "S1",
+                  "text": "今日",
+                  "reading": "きょう",
+                  "span": [
+                    0,
+                    2
+                  ],
+                  "lps": [
+                    "lp:lex.kyou.today"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S2",
+                  "text": "は",
+                  "reading": "は",
+                  "span": [
+                    2,
+                    3
+                  ],
+                  "lps": [
+                    "lp:gram.wa.topic"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "X1",
+                  "text": "お客さん",
+                  "reading": "おきゃくさん",
+                  "span": [
+                    3,
+                    7
+                  ],
+                  "lps": [
+                    "lp:lex.okyakusan.customer"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S3",
+                  "text": "が",
+                  "reading": "が",
+                  "span": [
+                    7,
+                    8
+                  ],
+                  "lps": [
+                    "lp:gram.ga.subject"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S4",
+                  "text": "少ない",
+                  "reading": "すくない",
+                  "span": [
+                    8,
+                    11
+                  ],
+                  "lps": [
+                    "lp:lex.sukunai.few"
+                  ],
+                  "form_lps": []
+                }
+              ],
+              "extra_support_lps": [
+                "lp:lex.okyakusan.customer"
+              ],
+              "form_only_lps": []
+            },
+            {
+              "japanese": "今日は客が少ない。",
+              "reading": "きょうはきゃくがすくない",
+              "register": {
+                "politeness": "plain",
+                "formality": "casual",
+                "channel": "spoken",
+                "honorific": "none"
+              },
+              "verdict": "meaning_ok_no_target_credit",
+              "expected_target_evidence": "unobserved",
+              "unrequested_register_evidence": null,
+              "note": "きゃく is the bare word, with no respect in it. In a shop, おきゃくさま is the careful choice.",
+              "slots": [
+                {
+                  "slot": "S1",
+                  "text": "今日",
+                  "reading": "きょう",
+                  "span": [
+                    0,
+                    2
+                  ],
+                  "lps": [
+                    "lp:lex.kyou.today"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S2",
+                  "text": "は",
+                  "reading": "は",
+                  "span": [
+                    2,
+                    3
+                  ],
+                  "lps": [
+                    "lp:gram.wa.topic"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "X1",
+                  "text": "客",
+                  "reading": "きゃく",
+                  "span": [
+                    3,
+                    4
+                  ],
+                  "lps": [
+                    "lp:lex.kyaku.customer-plain"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S3",
+                  "text": "が",
+                  "reading": "が",
+                  "span": [
+                    4,
+                    5
+                  ],
+                  "lps": [
+                    "lp:gram.ga.subject"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S4",
+                  "text": "少ない",
+                  "reading": "すくない",
+                  "span": [
+                    5,
+                    8
+                  ],
+                  "lps": [
+                    "lp:lex.sukunai.few"
+                  ],
+                  "form_lps": []
+                }
+              ],
+              "extra_support_lps": [
+                "lp:lex.kyaku.customer-plain"
               ],
               "form_only_lps": []
             }
@@ -52793,6 +53062,261 @@
               "form_only_lps": [
                 "lp:gram.desu.polite-copula"
               ]
+            },
+            {
+              "japanese": "この機械は使いにくいですか？",
+              "reading": "このきかいはつかいにくいですか",
+              "register": {
+                "politeness": "polite",
+                "formality": "neutral",
+                "channel": "spoken",
+                "honorific": "none"
+              },
+              "verdict": "meaning_ok_no_target_credit",
+              "expected_target_evidence": "unobserved",
+              "unrequested_register_evidence": null,
+              "note": "にくい on a verb is \"hard to\". つかいかた is the noun, \"how to use it\".",
+              "slots": [
+                {
+                  "slot": "S1",
+                  "text": "この",
+                  "reading": "この",
+                  "span": [
+                    0,
+                    2
+                  ],
+                  "lps": [
+                    "lp:lex.kono.this"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S2",
+                  "text": "機械",
+                  "reading": "きかい",
+                  "span": [
+                    2,
+                    4
+                  ],
+                  "lps": [
+                    "lp:lex.kikai.machine"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S4",
+                  "text": "は",
+                  "reading": "は",
+                  "span": [
+                    4,
+                    5
+                  ],
+                  "lps": [
+                    "lp:gram.wa.topic"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "X1",
+                  "text": "使い",
+                  "reading": "つかい",
+                  "span": [
+                    5,
+                    7
+                  ],
+                  "lps": [
+                    "lp:lex.tsukau.use",
+                    "lp:morph.renyou-stem.godan"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "X2",
+                  "text": "にくい",
+                  "reading": "にくい",
+                  "span": [
+                    7,
+                    10
+                  ],
+                  "lps": [
+                    "lp:gram.nikui.hard-to-do"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S6",
+                  "text": "です",
+                  "reading": "です",
+                  "span": [
+                    10,
+                    12
+                  ],
+                  "lps": [],
+                  "form_lps": [
+                    "lp:gram.desu.polite-copula"
+                  ]
+                },
+                {
+                  "slot": "S7",
+                  "text": "か",
+                  "reading": "か",
+                  "span": [
+                    12,
+                    13
+                  ],
+                  "lps": [
+                    "lp:gram.ka.question"
+                  ],
+                  "form_lps": []
+                }
+              ],
+              "extra_support_lps": [
+                "lp:gram.nikui.hard-to-do",
+                "lp:lex.tsukau.use",
+                "lp:morph.renyou-stem.godan"
+              ],
+              "form_only_lps": []
+            },
+            {
+              "japanese": "この機械は使うのが難しいですか？",
+              "reading": "このきかいはつかうのがむずかしいですか",
+              "register": {
+                "politeness": "polite",
+                "formality": "neutral",
+                "channel": "spoken",
+                "honorific": "none"
+              },
+              "verdict": "meaning_ok_no_target_credit",
+              "expected_target_evidence": "unobserved",
+              "unrequested_register_evidence": null,
+              "note": "つかうの is \"using it\". つかいかた is \"how to use it\", in one word.",
+              "slots": [
+                {
+                  "slot": "S1",
+                  "text": "この",
+                  "reading": "この",
+                  "span": [
+                    0,
+                    2
+                  ],
+                  "lps": [
+                    "lp:lex.kono.this"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S2",
+                  "text": "機械",
+                  "reading": "きかい",
+                  "span": [
+                    2,
+                    4
+                  ],
+                  "lps": [
+                    "lp:lex.kikai.machine"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S4",
+                  "text": "は",
+                  "reading": "は",
+                  "span": [
+                    4,
+                    5
+                  ],
+                  "lps": [
+                    "lp:gram.wa.topic"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "X1",
+                  "text": "使う",
+                  "reading": "つかう",
+                  "span": [
+                    5,
+                    7
+                  ],
+                  "lps": [
+                    "lp:lex.tsukau.use",
+                    "lp:morph.dict.godan"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "X2",
+                  "text": "の",
+                  "reading": "の",
+                  "span": [
+                    7,
+                    8
+                  ],
+                  "lps": [
+                    "lp:gram.no.nominalizer"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "X3",
+                  "text": "が",
+                  "reading": "が",
+                  "span": [
+                    8,
+                    9
+                  ],
+                  "lps": [
+                    "lp:gram.ga.subject"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S5",
+                  "text": "難しい",
+                  "reading": "むずかしい",
+                  "span": [
+                    9,
+                    12
+                  ],
+                  "lps": [
+                    "lp:lex.muzukashii.difficult"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S6",
+                  "text": "です",
+                  "reading": "です",
+                  "span": [
+                    12,
+                    14
+                  ],
+                  "lps": [],
+                  "form_lps": [
+                    "lp:gram.desu.polite-copula"
+                  ]
+                },
+                {
+                  "slot": "S7",
+                  "text": "か",
+                  "reading": "か",
+                  "span": [
+                    14,
+                    15
+                  ],
+                  "lps": [
+                    "lp:gram.ka.question"
+                  ],
+                  "form_lps": []
+                }
+              ],
+              "extra_support_lps": [
+                "lp:gram.ga.subject",
+                "lp:gram.no.nominalizer",
+                "lp:lex.tsukau.use",
+                "lp:morph.dict.godan"
+              ],
+              "form_only_lps": []
             }
           ]
         },

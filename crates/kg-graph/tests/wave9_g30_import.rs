@@ -41,7 +41,7 @@ const GATE30_SPECS: [Gate30Spec; 5] = [
         reviewer_id: "review-vocab-wave10",
         review_lease: "lse_573",
         expected_lineage_origin: LineageOrigin::Created,
-        content_sha256: "e81d7b96745d497dc51cbb6aff91489a99de8c7b1fee0a1ff06274017ef14509",
+        content_sha256: "c6748be807989d3608e612d64353507ccf674bbd4d500076e7d5c88afe792141",
         graph_sha256: "c5f2c7ff5f9d220b9077731a6b78d4394233119a7c1ad1447850eebfc0d1ef3f",
         lp_count: 50,
         ext_scaffolds: 298,
@@ -89,7 +89,7 @@ const GATE30_SPECS: [Gate30Spec; 5] = [
         reviewer_id: "review-b37",
         review_lease: "lse_587",
         expected_lineage_origin: LineageOrigin::DerivedLegacy,
-        content_sha256: "24222f3fbf10e5732d1fcf057d8fff1f12d0d1af7b35349ccc21d0fff400743d",
+        content_sha256: "c7b704474ea5a8f3297f526b6f8d2cb29196f848c162226208e0a2cd00144d8f",
         graph_sha256: "d94b59b856c6689b0812cdb294fca4c766ce7108d7bc8207d0db1b9efe3cd05e",
         lp_count: 23,
         ext_scaffolds: 327,
@@ -209,7 +209,7 @@ fn wave9_g30_packs_dispositions_wave8_and_71pack_graph_are_valid() {
             content_sha_cache.insert(name, sha256_hex(&fs::read(&cp).expect("read content")));
         }
     }
-    assert_eq!(graph_cache.len(), 90);
+    assert_eq!(graph_cache.len(), 93);
 
     assert_eq!(
         content_sha_cache["bridge-b"],
@@ -221,7 +221,7 @@ fn wave9_g30_packs_dispositions_wave8_and_71pack_graph_are_valid() {
     );
     assert_eq!(
         sha256_hex(&fs::read(root.join("data/staged/prose-ruby.json")).expect("read prose-ruby")),
-        "b48a0453066601adf7b7f86553f204cdf7e65cae230902add467dac0ed59cd1e"
+        "ae7a265aa84f3c192ba42b4cbdf82517ab8b6d892001ab3fd9579a4f079cc4ad"
     );
 
     for spec in GATE30_SPECS {
@@ -418,9 +418,9 @@ fn wave9_g30_packs_dispositions_wave8_and_71pack_graph_are_valid() {
             merged.prompts.insert(pid.clone(), prompt.clone());
         }
     }
-    assert_eq!(raw_lps, 2840);
-    assert_eq!(unique_lps.len(), 2783);
-    assert_eq!(prompt_owners.len(), 11201);
+    assert_eq!(raw_lps, 2933);
+    assert_eq!(unique_lps.len(), 2876);
+    assert_eq!(prompt_owners.len(), 11573);
     assert!(detect_draft_cycles(&merged).is_empty());
     let merged_report = audit_graph(&merged, &strict_cfg);
     assert!(merged_report.draft_structural_cycles.is_empty());

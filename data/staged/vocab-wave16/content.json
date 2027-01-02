@@ -16479,13 +16479,13 @@
       "status": "approved",
       "supersedes_starter_pack_entry": false,
       "production_contrast": {
-        "summary": "What rises in the morning and lights up the day",
+        "summary": "The sun, or the light it gives",
         "contrast_axis": "lexical_sense",
         "target_choice_tag": "lex.hi.sun",
         "default_or_distractor_tags": [
           "lp:lex.hi.day"
         ],
-        "falsifiable_criterion": "What rises in the morning and lights up the day"
+        "falsifiable_criterion": "The sun, or the light it gives"
       },
       "prereqs": {
         "any_of": []
@@ -17179,6 +17179,269 @@
                   ],
                   "lps": [
                     "lp:gram.wa.topic"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S5",
+                  "text": "入り",
+                  "reading": "はいり",
+                  "span": [
+                    7,
+                    9
+                  ],
+                  "lps": [
+                    "lp:lex.hairu.go-in",
+                    "lp:morph.renyou-stem.godan"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S6",
+                  "text": "ます",
+                  "reading": "ます",
+                  "span": [
+                    9,
+                    11
+                  ],
+                  "lps": [
+                    "lp:morph.polite-nonpast.godan"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S7",
+                  "text": "か",
+                  "reading": "か",
+                  "span": [
+                    11,
+                    12
+                  ],
+                  "lps": [
+                    "lp:gram.ka.question"
+                  ],
+                  "form_lps": []
+                }
+              ],
+              "extra_support_lps": [
+                "lp:gram.ni.destination"
+              ],
+              "form_only_lps": []
+            },
+            {
+              "japanese": "この部屋には日が入りますか？",
+              "reading": "このへやにはひがはいりますか",
+              "register": {
+                "politeness": "polite",
+                "formality": "neutral",
+                "channel": "spoken",
+                "honorific": "none"
+              },
+              "verdict": "full_credit",
+              "expected_target_evidence": "unaided_correct",
+              "unrequested_register_evidence": null,
+              "note": "に says where it comes in, and は keeps the room as the topic.",
+              "slots": [
+                {
+                  "slot": "S1",
+                  "text": "この",
+                  "reading": "この",
+                  "span": [
+                    0,
+                    2
+                  ],
+                  "lps": [
+                    "lp:lex.kono.this"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S2",
+                  "text": "部屋",
+                  "reading": "へや",
+                  "span": [
+                    2,
+                    4
+                  ],
+                  "lps": [
+                    "lp:lex.heya.room"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "X1",
+                  "text": "に",
+                  "reading": "に",
+                  "span": [
+                    4,
+                    5
+                  ],
+                  "lps": [
+                    "lp:gram.ni.destination"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S3",
+                  "text": "は",
+                  "reading": "は",
+                  "span": [
+                    5,
+                    6
+                  ],
+                  "lps": [
+                    "lp:gram.wa.topic"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "HI",
+                  "text": "日",
+                  "reading": "ひ",
+                  "span": [
+                    6,
+                    7
+                  ],
+                  "lps": [
+                    "lp:lex.hi.sun"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S4",
+                  "text": "が",
+                  "reading": "が",
+                  "span": [
+                    7,
+                    8
+                  ],
+                  "lps": [
+                    "lp:gram.ga.subject"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S5",
+                  "text": "入り",
+                  "reading": "はいり",
+                  "span": [
+                    8,
+                    10
+                  ],
+                  "lps": [
+                    "lp:lex.hairu.go-in",
+                    "lp:morph.renyou-stem.godan"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S6",
+                  "text": "ます",
+                  "reading": "ます",
+                  "span": [
+                    10,
+                    12
+                  ],
+                  "lps": [
+                    "lp:morph.polite-nonpast.godan"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S7",
+                  "text": "か",
+                  "reading": "か",
+                  "span": [
+                    12,
+                    13
+                  ],
+                  "lps": [
+                    "lp:gram.ka.question"
+                  ],
+                  "form_lps": []
+                }
+              ],
+              "extra_support_lps": [
+                "lp:gram.ni.destination"
+              ],
+              "form_only_lps": []
+            },
+            {
+              "japanese": "この部屋に日が入りますか？",
+              "reading": "このへやにひがはいりますか",
+              "register": {
+                "politeness": "polite",
+                "formality": "neutral",
+                "channel": "spoken",
+                "honorific": "none"
+              },
+              "verdict": "full_credit",
+              "expected_target_evidence": "unaided_correct",
+              "unrequested_register_evidence": null,
+              "note": "に says where it comes in.",
+              "slots": [
+                {
+                  "slot": "S1",
+                  "text": "この",
+                  "reading": "この",
+                  "span": [
+                    0,
+                    2
+                  ],
+                  "lps": [
+                    "lp:lex.kono.this"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S2",
+                  "text": "部屋",
+                  "reading": "へや",
+                  "span": [
+                    2,
+                    4
+                  ],
+                  "lps": [
+                    "lp:lex.heya.room"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "X1",
+                  "text": "に",
+                  "reading": "に",
+                  "span": [
+                    4,
+                    5
+                  ],
+                  "lps": [
+                    "lp:gram.ni.destination"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "HI",
+                  "text": "日",
+                  "reading": "ひ",
+                  "span": [
+                    5,
+                    6
+                  ],
+                  "lps": [
+                    "lp:lex.hi.sun"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S4",
+                  "text": "が",
+                  "reading": "が",
+                  "span": [
+                    6,
+                    7
+                  ],
+                  "lps": [
+                    "lp:gram.ga.subject"
                   ],
                   "form_lps": []
                 },
@@ -17941,6 +18204,245 @@
               "extra_support_lps": [
                 "lp:disc.yo.informing"
               ],
+              "form_only_lps": []
+            },
+            {
+              "japanese": "午後に日が出た。",
+              "reading": "ごごにひがでた",
+              "register": {
+                "politeness": "plain",
+                "formality": "casual",
+                "channel": "spoken",
+                "honorific": "none"
+              },
+              "verdict": "full_credit",
+              "expected_target_evidence": "unaided_correct",
+              "unrequested_register_evidence": null,
+              "note": "You can add に after the time. Without it is just as good.",
+              "slots": [
+                {
+                  "slot": "S1",
+                  "text": "午後",
+                  "reading": "ごご",
+                  "span": [
+                    0,
+                    2
+                  ],
+                  "lps": [
+                    "lp:lex.gogo.pm"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "X1",
+                  "text": "に",
+                  "reading": "に",
+                  "span": [
+                    2,
+                    3
+                  ],
+                  "lps": [
+                    "lp:gram.ni.time"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "HI",
+                  "text": "日",
+                  "reading": "ひ",
+                  "span": [
+                    3,
+                    4
+                  ],
+                  "lps": [
+                    "lp:lex.hi.sun"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S2",
+                  "text": "が",
+                  "reading": "が",
+                  "span": [
+                    4,
+                    5
+                  ],
+                  "lps": [
+                    "lp:gram.ga.subject"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S3",
+                  "text": "出た",
+                  "reading": "でた",
+                  "span": [
+                    5,
+                    7
+                  ],
+                  "lps": [
+                    "lp:lex.deru.come-out",
+                    "lp:morph.plain-past.ichidan"
+                  ],
+                  "form_lps": []
+                }
+              ],
+              "extra_support_lps": [
+                "lp:gram.ni.time"
+              ],
+              "form_only_lps": []
+            },
+            {
+              "japanese": "午後に太陽が出た。",
+              "reading": "ごごにたいようがでた",
+              "register": {
+                "politeness": "plain",
+                "formality": "casual",
+                "channel": "spoken",
+                "honorific": "none"
+              },
+              "verdict": "meaning_ok_no_target_credit",
+              "expected_target_evidence": "unobserved",
+              "unrequested_register_evidence": null,
+              "note": "たいよう is the sun as an object in the sky. ひ is the short everyday word.",
+              "slots": [
+                {
+                  "slot": "S1",
+                  "text": "午後",
+                  "reading": "ごご",
+                  "span": [
+                    0,
+                    2
+                  ],
+                  "lps": [
+                    "lp:lex.gogo.pm"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "X1",
+                  "text": "に",
+                  "reading": "に",
+                  "span": [
+                    2,
+                    3
+                  ],
+                  "lps": [
+                    "lp:gram.ni.time"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "X2",
+                  "text": "太陽",
+                  "reading": "たいよう",
+                  "span": [
+                    3,
+                    5
+                  ],
+                  "lps": [],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S2",
+                  "text": "が",
+                  "reading": "が",
+                  "span": [
+                    5,
+                    6
+                  ],
+                  "lps": [
+                    "lp:gram.ga.subject"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S3",
+                  "text": "出た",
+                  "reading": "でた",
+                  "span": [
+                    6,
+                    8
+                  ],
+                  "lps": [
+                    "lp:lex.deru.come-out",
+                    "lp:morph.plain-past.ichidan"
+                  ],
+                  "form_lps": []
+                }
+              ],
+              "extra_support_lps": [
+                "lp:gram.ni.time"
+              ],
+              "form_only_lps": []
+            },
+            {
+              "japanese": "午後、太陽が出た。",
+              "reading": "ごごたいようがでた",
+              "register": {
+                "politeness": "plain",
+                "formality": "casual",
+                "channel": "spoken",
+                "honorific": "none"
+              },
+              "verdict": "meaning_ok_no_target_credit",
+              "expected_target_evidence": "unobserved",
+              "unrequested_register_evidence": null,
+              "note": "たいよう is the sun as an object in the sky. ひ is the short everyday word.",
+              "slots": [
+                {
+                  "slot": "S1",
+                  "text": "午後",
+                  "reading": "ごご",
+                  "span": [
+                    0,
+                    2
+                  ],
+                  "lps": [
+                    "lp:lex.gogo.pm"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "X1",
+                  "text": "太陽",
+                  "reading": "たいよう",
+                  "span": [
+                    3,
+                    5
+                  ],
+                  "lps": [],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S2",
+                  "text": "が",
+                  "reading": "が",
+                  "span": [
+                    5,
+                    6
+                  ],
+                  "lps": [
+                    "lp:gram.ga.subject"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S3",
+                  "text": "出た",
+                  "reading": "でた",
+                  "span": [
+                    6,
+                    8
+                  ],
+                  "lps": [
+                    "lp:lex.deru.come-out",
+                    "lp:morph.plain-past.ichidan"
+                  ],
+                  "form_lps": []
+                }
+              ],
+              "extra_support_lps": [],
               "form_only_lps": []
             }
           ]
@@ -33982,6 +34484,133 @@
               ],
               "extra_support_lps": [
                 "lp:disc.yone.confirming"
+              ],
+              "form_only_lps": []
+            },
+            {
+              "japanese": "二人とも忙しい。",
+              "reading": "ふたりともいそがしい",
+              "register": {
+                "politeness": "plain",
+                "formality": "casual",
+                "channel": "spoken",
+                "honorific": "none"
+              },
+              "verdict": "meaning_ok_no_target_credit",
+              "expected_target_evidence": "unobserved",
+              "unrequested_register_evidence": null,
+              "note": "ふたりとも is \"both of them\" or \"both of us\". おたがい puts the two of you in the same boat.",
+              "slots": [
+                {
+                  "slot": "X1",
+                  "text": "二人",
+                  "reading": "ふたり",
+                  "span": [
+                    0,
+                    2
+                  ],
+                  "lps": [
+                    "lp:lex.futari.two-people"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "X2",
+                  "text": "とも",
+                  "reading": "とも",
+                  "span": [
+                    2,
+                    4
+                  ],
+                  "lps": [],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S1",
+                  "text": "忙しい",
+                  "reading": "いそがしい",
+                  "span": [
+                    4,
+                    7
+                  ],
+                  "lps": [
+                    "lp:lex.isogashii.busy"
+                  ],
+                  "form_lps": []
+                }
+              ],
+              "extra_support_lps": [
+                "lp:lex.futari.two-people"
+              ],
+              "form_only_lps": []
+            },
+            {
+              "japanese": "二人とも忙しいね。",
+              "reading": "ふたりともいそがしいね",
+              "register": {
+                "politeness": "plain",
+                "formality": "casual",
+                "channel": "spoken",
+                "honorific": "none"
+              },
+              "verdict": "meaning_ok_no_target_credit",
+              "expected_target_evidence": "unobserved",
+              "unrequested_register_evidence": null,
+              "note": "ふたりとも is \"both of them\" or \"both of us\". おたがい puts the two of you in the same boat.",
+              "slots": [
+                {
+                  "slot": "X1",
+                  "text": "二人",
+                  "reading": "ふたり",
+                  "span": [
+                    0,
+                    2
+                  ],
+                  "lps": [
+                    "lp:lex.futari.two-people"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "X2",
+                  "text": "とも",
+                  "reading": "とも",
+                  "span": [
+                    2,
+                    4
+                  ],
+                  "lps": [],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S1",
+                  "text": "忙しい",
+                  "reading": "いそがしい",
+                  "span": [
+                    4,
+                    7
+                  ],
+                  "lps": [
+                    "lp:lex.isogashii.busy"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S2",
+                  "text": "ね",
+                  "reading": "ね",
+                  "span": [
+                    7,
+                    8
+                  ],
+                  "lps": [
+                    "lp:disc.ne.agreement"
+                  ],
+                  "form_lps": []
+                }
+              ],
+              "extra_support_lps": [
+                "lp:lex.futari.two-people"
               ],
               "form_only_lps": []
             }
@@ -69228,6 +69857,467 @@
               ],
               "extra_support_lps": [
                 "lp:lex.otagai.each-other"
+              ],
+              "form_only_lps": []
+            },
+            {
+              "japanese": "学生たちは互いに助け合いますか？",
+              "reading": "がくせいたちはたがいにたすけあいますか",
+              "register": {
+                "politeness": "polite",
+                "formality": "neutral",
+                "channel": "spoken",
+                "honorific": "none"
+              },
+              "verdict": "full_credit",
+              "expected_target_evidence": "unaided_correct",
+              "unrequested_register_evidence": null,
+              "note": "たすけあう already means \"help one another\". たがいに is a natural partner for it.",
+              "slots": [
+                {
+                  "slot": "S1",
+                  "text": "学生",
+                  "reading": "がくせい",
+                  "span": [
+                    0,
+                    2
+                  ],
+                  "lps": [
+                    "lp:lex.gakusei.student"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "X1",
+                  "text": "たち",
+                  "reading": "たち",
+                  "span": [
+                    2,
+                    4
+                  ],
+                  "lps": [
+                    "lp:lex.tachi.plural-suffix"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S2",
+                  "text": "は",
+                  "reading": "は",
+                  "span": [
+                    4,
+                    5
+                  ],
+                  "lps": [
+                    "lp:gram.wa.topic"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "TAGAI",
+                  "text": "互い",
+                  "reading": "たがい",
+                  "span": [
+                    5,
+                    7
+                  ],
+                  "lps": [
+                    "lp:lex.tagai.each-other"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "X2",
+                  "text": "に",
+                  "reading": "に",
+                  "span": [
+                    7,
+                    8
+                  ],
+                  "lps": [],
+                  "form_lps": []
+                },
+                {
+                  "slot": "X3",
+                  "text": "助け合い",
+                  "reading": "たすけあい",
+                  "span": [
+                    8,
+                    12
+                  ],
+                  "lps": [],
+                  "form_lps": []
+                },
+                {
+                  "slot": "X4",
+                  "text": "ます",
+                  "reading": "ます",
+                  "span": [
+                    12,
+                    14
+                  ],
+                  "lps": [
+                    "lp:morph.polite-nonpast.godan"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S6",
+                  "text": "か",
+                  "reading": "か",
+                  "span": [
+                    14,
+                    15
+                  ],
+                  "lps": [
+                    "lp:gram.ka.question"
+                  ],
+                  "form_lps": []
+                }
+              ],
+              "extra_support_lps": [
+                "lp:lex.tachi.plural-suffix",
+                "lp:morph.polite-nonpast.godan"
+              ],
+              "form_only_lps": []
+            },
+            {
+              "japanese": "学生は互いに助け合いますか？",
+              "reading": "がくせいはたがいにたすけあいますか",
+              "register": {
+                "politeness": "polite",
+                "formality": "neutral",
+                "channel": "spoken",
+                "honorific": "none"
+              },
+              "verdict": "full_credit",
+              "expected_target_evidence": "unaided_correct",
+              "unrequested_register_evidence": null,
+              "note": "たすけあう already means \"help one another\". たがいに is a natural partner for it.",
+              "slots": [
+                {
+                  "slot": "S1",
+                  "text": "学生",
+                  "reading": "がくせい",
+                  "span": [
+                    0,
+                    2
+                  ],
+                  "lps": [
+                    "lp:lex.gakusei.student"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S2",
+                  "text": "は",
+                  "reading": "は",
+                  "span": [
+                    2,
+                    3
+                  ],
+                  "lps": [
+                    "lp:gram.wa.topic"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "TAGAI",
+                  "text": "互い",
+                  "reading": "たがい",
+                  "span": [
+                    3,
+                    5
+                  ],
+                  "lps": [
+                    "lp:lex.tagai.each-other"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "X1",
+                  "text": "に",
+                  "reading": "に",
+                  "span": [
+                    5,
+                    6
+                  ],
+                  "lps": [],
+                  "form_lps": []
+                },
+                {
+                  "slot": "X2",
+                  "text": "助け合い",
+                  "reading": "たすけあい",
+                  "span": [
+                    6,
+                    10
+                  ],
+                  "lps": [],
+                  "form_lps": []
+                },
+                {
+                  "slot": "X3",
+                  "text": "ます",
+                  "reading": "ます",
+                  "span": [
+                    10,
+                    12
+                  ],
+                  "lps": [
+                    "lp:morph.polite-nonpast.godan"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S6",
+                  "text": "か",
+                  "reading": "か",
+                  "span": [
+                    12,
+                    13
+                  ],
+                  "lps": [
+                    "lp:gram.ka.question"
+                  ],
+                  "form_lps": []
+                }
+              ],
+              "extra_support_lps": [
+                "lp:morph.polite-nonpast.godan"
+              ],
+              "form_only_lps": []
+            },
+            {
+              "japanese": "学生は互いに助けますか？",
+              "reading": "がくせいはたがいにたすけますか",
+              "register": {
+                "politeness": "polite",
+                "formality": "neutral",
+                "channel": "spoken",
+                "honorific": "none"
+              },
+              "verdict": "full_credit",
+              "expected_target_evidence": "unaided_correct",
+              "unrequested_register_evidence": null,
+              "note": "たがいに works. たすけあう, \"help one another\", sounds smoother after it.",
+              "slots": [
+                {
+                  "slot": "S1",
+                  "text": "学生",
+                  "reading": "がくせい",
+                  "span": [
+                    0,
+                    2
+                  ],
+                  "lps": [
+                    "lp:lex.gakusei.student"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S2",
+                  "text": "は",
+                  "reading": "は",
+                  "span": [
+                    2,
+                    3
+                  ],
+                  "lps": [
+                    "lp:gram.wa.topic"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "TAGAI",
+                  "text": "互い",
+                  "reading": "たがい",
+                  "span": [
+                    3,
+                    5
+                  ],
+                  "lps": [
+                    "lp:lex.tagai.each-other"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "X1",
+                  "text": "に",
+                  "reading": "に",
+                  "span": [
+                    5,
+                    6
+                  ],
+                  "lps": [],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S4",
+                  "text": "助け",
+                  "reading": "たすけ",
+                  "span": [
+                    6,
+                    8
+                  ],
+                  "lps": [
+                    "lp:lex.tasukeru.rescue",
+                    "lp:morph.renyou-stem.ichidan"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S5",
+                  "text": "ます",
+                  "reading": "ます",
+                  "span": [
+                    8,
+                    10
+                  ],
+                  "lps": [
+                    "lp:morph.polite-nonpast.ichidan"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S6",
+                  "text": "か",
+                  "reading": "か",
+                  "span": [
+                    10,
+                    11
+                  ],
+                  "lps": [
+                    "lp:gram.ka.question"
+                  ],
+                  "form_lps": []
+                }
+              ],
+              "extra_support_lps": [],
+              "form_only_lps": []
+            },
+            {
+              "japanese": "学生たちは互いを助けますか？",
+              "reading": "がくせいたちはたがいをたすけますか",
+              "register": {
+                "politeness": "polite",
+                "formality": "neutral",
+                "channel": "spoken",
+                "honorific": "none"
+              },
+              "verdict": "full_credit",
+              "expected_target_evidence": "unaided_correct",
+              "unrequested_register_evidence": null,
+              "note": "たち makes it clear that there's more than one.",
+              "slots": [
+                {
+                  "slot": "S1",
+                  "text": "学生",
+                  "reading": "がくせい",
+                  "span": [
+                    0,
+                    2
+                  ],
+                  "lps": [
+                    "lp:lex.gakusei.student"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "X1",
+                  "text": "たち",
+                  "reading": "たち",
+                  "span": [
+                    2,
+                    4
+                  ],
+                  "lps": [
+                    "lp:lex.tachi.plural-suffix"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S2",
+                  "text": "は",
+                  "reading": "は",
+                  "span": [
+                    4,
+                    5
+                  ],
+                  "lps": [
+                    "lp:gram.wa.topic"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "TAGAI",
+                  "text": "互い",
+                  "reading": "たがい",
+                  "span": [
+                    5,
+                    7
+                  ],
+                  "lps": [
+                    "lp:lex.tagai.each-other"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S3",
+                  "text": "を",
+                  "reading": "を",
+                  "span": [
+                    7,
+                    8
+                  ],
+                  "lps": [
+                    "lp:gram.wo.direct-object"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S4",
+                  "text": "助け",
+                  "reading": "たすけ",
+                  "span": [
+                    8,
+                    10
+                  ],
+                  "lps": [
+                    "lp:lex.tasukeru.rescue",
+                    "lp:morph.renyou-stem.ichidan"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S5",
+                  "text": "ます",
+                  "reading": "ます",
+                  "span": [
+                    10,
+                    12
+                  ],
+                  "lps": [
+                    "lp:morph.polite-nonpast.ichidan"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S6",
+                  "text": "か",
+                  "reading": "か",
+                  "span": [
+                    12,
+                    13
+                  ],
+                  "lps": [
+                    "lp:gram.ka.question"
+                  ],
+                  "form_lps": []
+                }
+              ],
+              "extra_support_lps": [
+                "lp:lex.tachi.plural-suffix"
               ],
               "form_only_lps": []
             }

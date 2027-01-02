@@ -7787,7 +7787,7 @@
         {
           "id": "st:morph.plain-past.godan-nu-bu-mu/delayed_2",
           "role": "delayed_2",
-          "prompt_en": "Your sister asks why you got back late. Casually say you were out having fun with a friend.",
+          "prompt_en": "Your sister asks why you got back late. Casually say you hung out with a friend.",
           "register": {
             "politeness": "plain",
             "formality": "casual",
@@ -12672,6 +12672,111 @@
                 "lp:lex.morau.receive": "unobserved"
               },
               "note": "The same event told as the friend's kindness."
+            },
+            {
+              "id": "st:gram.ni.source-giver/intro#alt3",
+              "japanese": "友達にお水をもらいました。",
+              "reading": "ともだちにおみずをもらいました",
+              "register": {
+                "politeness": "polite_desu_masu",
+                "formality": "neutral",
+                "channel": "spoken",
+                "honorific": "none"
+              },
+              "verdict": "full_credit",
+              "slots": [
+                {
+                  "slot": "SRC.N",
+                  "text": "友達",
+                  "reading": "ともだち",
+                  "span": [
+                    0,
+                    2
+                  ],
+                  "lps": [
+                    "lp:lex.tomodachi.friend"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "SRC.P",
+                  "text": "に",
+                  "reading": "に",
+                  "span": [
+                    2,
+                    3
+                  ],
+                  "lps": [
+                    "lp:gram.ni.source-giver"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "X1",
+                  "text": "お水",
+                  "reading": "おみず",
+                  "span": [
+                    3,
+                    5
+                  ],
+                  "lps": [
+                    "lp:lex.mizu.water",
+                    "lp:reg.o-prefix.polite"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "OBJ.P",
+                  "text": "を",
+                  "reading": "を",
+                  "span": [
+                    5,
+                    6
+                  ],
+                  "lps": [
+                    "lp:gram.wo.direct-object"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "PRED.STEM",
+                  "text": "もらい",
+                  "reading": "もらい",
+                  "span": [
+                    6,
+                    9
+                  ],
+                  "lps": [
+                    "lp:lex.morau.receive"
+                  ],
+                  "form_lps": [
+                    "lp:morph.polite-nonpast.godan"
+                  ]
+                },
+                {
+                  "slot": "PRED.POL",
+                  "text": "ました",
+                  "reading": "ました",
+                  "span": [
+                    9,
+                    12
+                  ],
+                  "lps": [
+                    "lp:morph.polite-past.mashita"
+                  ],
+                  "form_lps": []
+                }
+              ],
+              "evidence": {
+                "lp:lex.tomodachi.friend": "unaided_correct",
+                "lp:gram.ni.source-giver": "unaided_correct",
+                "lp:lex.mizu.water": "unaided_correct",
+                "lp:reg.o-prefix.polite": "unobserved",
+                "lp:gram.wo.direct-object": "unaided_correct",
+                "lp:lex.morau.receive": "unaided_correct",
+                "lp:morph.polite-past.mashita": "unaided_correct"
+              },
+              "note": "お makes the water sound softer. It's optional here."
             }
           ],
           "revision": {

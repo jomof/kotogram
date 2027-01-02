@@ -79716,7 +79716,7 @@
         {
           "id": "st:vw4.lex.tanomu.ask-favour/delayed_2",
           "role": "delayed_2",
-          "prompt_en": "Casually say that you asked your mother to make a cake.",
+          "prompt_en": "Casually say that you asked your mother for a cake.",
           "register": {
             "politeness": "plain",
             "formality": "casual",
@@ -80024,6 +80024,479 @@
               ],
               "extra_support_lps": [
                 "lp:disc.yo.informing"
+              ],
+              "form_only_lps": []
+            },
+            {
+              "japanese": "母にケーキを作るように頼んだ。",
+              "reading": "ははにけーきをつくるようにたのんだ",
+              "register": {
+                "politeness": "plain",
+                "formality": "casual",
+                "channel": "spoken",
+                "honorific": "none"
+              },
+              "verdict": "full_credit",
+              "expected_target_evidence": "unaided_correct",
+              "unrequested_register_evidence": null,
+              "note": "つくる spells out that she'd make it.",
+              "slots": [
+                {
+                  "slot": "S1",
+                  "text": "母",
+                  "reading": "はは",
+                  "span": [
+                    0,
+                    1
+                  ],
+                  "lps": [
+                    "lp:lex.haha.my-mother"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S2",
+                  "text": "に",
+                  "reading": "に",
+                  "span": [
+                    1,
+                    2
+                  ],
+                  "lps": [
+                    "lp:gram.ni.recipient"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S3",
+                  "text": "ケーキ",
+                  "reading": "けーき",
+                  "span": [
+                    2,
+                    5
+                  ],
+                  "lps": [
+                    "lp:lex.keeki.cake"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S4",
+                  "text": "を",
+                  "reading": "を",
+                  "span": [
+                    5,
+                    6
+                  ],
+                  "lps": [
+                    "lp:gram.wo.direct-object"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "X1",
+                  "text": "作る",
+                  "reading": "つくる",
+                  "span": [
+                    6,
+                    8
+                  ],
+                  "lps": [
+                    "lp:lex.tsukuru.make",
+                    "lp:morph.dict.godan"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "X2",
+                  "text": "ように",
+                  "reading": "ように",
+                  "span": [
+                    8,
+                    11
+                  ],
+                  "lps": [
+                    "lp:gram.you-ni-iu.tell-to"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "TANOMU",
+                  "text": "頼んだ",
+                  "reading": "たのんだ",
+                  "span": [
+                    11,
+                    14
+                  ],
+                  "lps": [
+                    "lp:lex.tanomu.ask-favour",
+                    "lp:morph.plain-past.godan-nu-bu-mu"
+                  ],
+                  "form_lps": []
+                }
+              ],
+              "extra_support_lps": [
+                "lp:gram.you-ni-iu.tell-to",
+                "lp:lex.tsukuru.make",
+                "lp:morph.dict.godan"
+              ],
+              "form_only_lps": []
+            },
+            {
+              "japanese": "母にケーキを作ってと頼んだ。",
+              "reading": "ははにけーきをつくってとたのんだ",
+              "register": {
+                "politeness": "plain",
+                "formality": "casual",
+                "channel": "spoken",
+                "honorific": "none"
+              },
+              "verdict": "full_credit",
+              "expected_target_evidence": "unaided_correct",
+              "unrequested_register_evidence": null,
+              "note": "つくって and と quote what you said to her.",
+              "slots": [
+                {
+                  "slot": "S1",
+                  "text": "母",
+                  "reading": "はは",
+                  "span": [
+                    0,
+                    1
+                  ],
+                  "lps": [
+                    "lp:lex.haha.my-mother"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S2",
+                  "text": "に",
+                  "reading": "に",
+                  "span": [
+                    1,
+                    2
+                  ],
+                  "lps": [
+                    "lp:gram.ni.recipient"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S3",
+                  "text": "ケーキ",
+                  "reading": "けーき",
+                  "span": [
+                    2,
+                    5
+                  ],
+                  "lps": [
+                    "lp:lex.keeki.cake"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S4",
+                  "text": "を",
+                  "reading": "を",
+                  "span": [
+                    5,
+                    6
+                  ],
+                  "lps": [
+                    "lp:gram.wo.direct-object"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "X1",
+                  "text": "作って",
+                  "reading": "つくって",
+                  "span": [
+                    6,
+                    9
+                  ],
+                  "lps": [
+                    "lp:lex.tsukuru.make",
+                    "lp:morph.te-form.godan-u-tsu-ru"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "X2",
+                  "text": "と",
+                  "reading": "と",
+                  "span": [
+                    9,
+                    10
+                  ],
+                  "lps": [
+                    "lp:gram.to.quotative"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "TANOMU",
+                  "text": "頼んだ",
+                  "reading": "たのんだ",
+                  "span": [
+                    10,
+                    13
+                  ],
+                  "lps": [
+                    "lp:lex.tanomu.ask-favour",
+                    "lp:morph.plain-past.godan-nu-bu-mu"
+                  ],
+                  "form_lps": []
+                }
+              ],
+              "extra_support_lps": [
+                "lp:gram.to.quotative",
+                "lp:lex.tsukuru.make",
+                "lp:morph.te-form.godan-u-tsu-ru"
+              ],
+              "form_only_lps": []
+            },
+            {
+              "japanese": "母にケーキを作ってくれるよう頼んだ。",
+              "reading": "ははにけーきをつくってくれるようたのんだ",
+              "register": {
+                "politeness": "plain",
+                "formality": "casual",
+                "channel": "spoken",
+                "honorific": "none"
+              },
+              "verdict": "full_credit",
+              "expected_target_evidence": "unaided_correct",
+              "unrequested_register_evidence": null,
+              "note": "くれる shows that she'd be doing you a favour.",
+              "slots": [
+                {
+                  "slot": "S1",
+                  "text": "母",
+                  "reading": "はは",
+                  "span": [
+                    0,
+                    1
+                  ],
+                  "lps": [
+                    "lp:lex.haha.my-mother"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S2",
+                  "text": "に",
+                  "reading": "に",
+                  "span": [
+                    1,
+                    2
+                  ],
+                  "lps": [
+                    "lp:gram.ni.recipient"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S3",
+                  "text": "ケーキ",
+                  "reading": "けーき",
+                  "span": [
+                    2,
+                    5
+                  ],
+                  "lps": [
+                    "lp:lex.keeki.cake"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S4",
+                  "text": "を",
+                  "reading": "を",
+                  "span": [
+                    5,
+                    6
+                  ],
+                  "lps": [
+                    "lp:gram.wo.direct-object"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "X1",
+                  "text": "作って",
+                  "reading": "つくって",
+                  "span": [
+                    6,
+                    9
+                  ],
+                  "lps": [
+                    "lp:lex.tsukuru.make",
+                    "lp:morph.te-form.godan-u-tsu-ru"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "X2",
+                  "text": "くれる",
+                  "reading": "くれる",
+                  "span": [
+                    9,
+                    12
+                  ],
+                  "lps": [
+                    "lp:gram.te-kureru.favour",
+                    "lp:morph.dict.ichidan"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "X3",
+                  "text": "よう",
+                  "reading": "よう",
+                  "span": [
+                    12,
+                    14
+                  ],
+                  "lps": [
+                    "lp:gram.you-ni-iu.tell-to"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "TANOMU",
+                  "text": "頼んだ",
+                  "reading": "たのんだ",
+                  "span": [
+                    14,
+                    17
+                  ],
+                  "lps": [
+                    "lp:lex.tanomu.ask-favour",
+                    "lp:morph.plain-past.godan-nu-bu-mu"
+                  ],
+                  "form_lps": []
+                }
+              ],
+              "extra_support_lps": [
+                "lp:gram.te-kureru.favour",
+                "lp:gram.you-ni-iu.tell-to",
+                "lp:lex.tsukuru.make",
+                "lp:morph.dict.ichidan",
+                "lp:morph.te-form.godan-u-tsu-ru"
+              ],
+              "form_only_lps": []
+            },
+            {
+              "japanese": "母にケーキを作ってとお願いした。",
+              "reading": "ははにけーきをつくってとおねがいした",
+              "register": {
+                "politeness": "plain",
+                "formality": "casual",
+                "channel": "spoken",
+                "honorific": "none"
+              },
+              "verdict": "meaning_ok_no_target_credit",
+              "expected_target_evidence": "unobserved",
+              "unrequested_register_evidence": null,
+              "note": "おねがいする is a softer way to ask. たのむ is the plain verb for asking a favour.",
+              "slots": [
+                {
+                  "slot": "S1",
+                  "text": "母",
+                  "reading": "はは",
+                  "span": [
+                    0,
+                    1
+                  ],
+                  "lps": [
+                    "lp:lex.haha.my-mother"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S2",
+                  "text": "に",
+                  "reading": "に",
+                  "span": [
+                    1,
+                    2
+                  ],
+                  "lps": [
+                    "lp:gram.ni.recipient"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S3",
+                  "text": "ケーキ",
+                  "reading": "けーき",
+                  "span": [
+                    2,
+                    5
+                  ],
+                  "lps": [
+                    "lp:lex.keeki.cake"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S4",
+                  "text": "を",
+                  "reading": "を",
+                  "span": [
+                    5,
+                    6
+                  ],
+                  "lps": [
+                    "lp:gram.wo.direct-object"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "X1",
+                  "text": "作って",
+                  "reading": "つくって",
+                  "span": [
+                    6,
+                    9
+                  ],
+                  "lps": [
+                    "lp:lex.tsukuru.make",
+                    "lp:morph.te-form.godan-u-tsu-ru"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "X2",
+                  "text": "と",
+                  "reading": "と",
+                  "span": [
+                    9,
+                    10
+                  ],
+                  "lps": [
+                    "lp:gram.to.quotative"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "X3",
+                  "text": "お願いした",
+                  "reading": "おねがいした",
+                  "span": [
+                    10,
+                    15
+                  ],
+                  "lps": [],
+                  "form_lps": []
+                }
+              ],
+              "extra_support_lps": [
+                "lp:gram.to.quotative",
+                "lp:lex.tsukuru.make",
+                "lp:morph.te-form.godan-u-tsu-ru"
               ],
               "form_only_lps": []
             }

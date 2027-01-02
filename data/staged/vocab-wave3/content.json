@@ -3888,13 +3888,13 @@
       "status": "approved",
       "supersedes_starter_pack_entry": false,
       "production_contrast": {
-        "summary": "People other than you",
+        "summary": "People in general, or the others around you",
         "contrast_axis": "lexical_sense",
         "target_choice_tag": "lex.hito.other-people",
         "default_or_distractor_tags": [
           "lp:lex.haha.my-mother"
         ],
-        "falsifiable_criterion": "People other than you"
+        "falsifiable_criterion": "People in general, or the others around you"
       },
       "prereqs": {
         "any_of": []
@@ -9026,6 +9026,468 @@
               "extra_support_lps": [
                 "lp:disc.sumimasen.excuse-me-sorry"
               ],
+              "form_only_lps": []
+            },
+            {
+              "japanese": "二人ですが、テーブルはありますか？",
+              "reading": "ふたりですがてーぶるはありますか",
+              "register": {
+                "politeness": "polite",
+                "formality": "neutral",
+                "channel": "spoken",
+                "honorific": "none"
+              },
+              "verdict": "full_credit",
+              "expected_target_evidence": "unaided_correct",
+              "unrequested_register_evidence": null,
+              "note": "テーブル works. People usually ask for せき, a seat.",
+              "slots": [
+                {
+                  "slot": "FUTARI",
+                  "text": "二人",
+                  "reading": "ふたり",
+                  "span": [
+                    0,
+                    2
+                  ],
+                  "lps": [
+                    "lp:lex.futari.two-people"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S1",
+                  "text": "です",
+                  "reading": "です",
+                  "span": [
+                    2,
+                    4
+                  ],
+                  "lps": [
+                    "lp:gram.desu.polite-copula"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S2",
+                  "text": "が",
+                  "reading": "が",
+                  "span": [
+                    4,
+                    5
+                  ],
+                  "lps": [
+                    "lp:gram.ga.subject"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "X1",
+                  "text": "テーブル",
+                  "reading": "てーぶる",
+                  "span": [
+                    6,
+                    10
+                  ],
+                  "lps": [],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S4",
+                  "text": "は",
+                  "reading": "は",
+                  "span": [
+                    10,
+                    11
+                  ],
+                  "lps": [
+                    "lp:gram.wa.topic"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S5",
+                  "text": "あり",
+                  "reading": "あり",
+                  "span": [
+                    11,
+                    13
+                  ],
+                  "lps": [
+                    "lp:lex.aru.exist",
+                    "lp:morph.renyou-stem.godan"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S6",
+                  "text": "ます",
+                  "reading": "ます",
+                  "span": [
+                    13,
+                    15
+                  ],
+                  "lps": [
+                    "lp:morph.polite-nonpast.godan"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S7",
+                  "text": "か",
+                  "reading": "か",
+                  "span": [
+                    15,
+                    16
+                  ],
+                  "lps": [
+                    "lp:gram.ka.question"
+                  ],
+                  "form_lps": []
+                }
+              ],
+              "extra_support_lps": [],
+              "form_only_lps": []
+            },
+            {
+              "japanese": "二人ですけど、テーブルはありますか？",
+              "reading": "ふたりですけどてーぶるはありますか",
+              "register": {
+                "politeness": "polite",
+                "formality": "neutral",
+                "channel": "spoken",
+                "honorific": "none"
+              },
+              "verdict": "full_credit",
+              "expected_target_evidence": "unaided_correct",
+              "unrequested_register_evidence": null,
+              "note": "テーブル works. People usually ask for せき, a seat.",
+              "slots": [
+                {
+                  "slot": "FUTARI",
+                  "text": "二人",
+                  "reading": "ふたり",
+                  "span": [
+                    0,
+                    2
+                  ],
+                  "lps": [
+                    "lp:lex.futari.two-people"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S1",
+                  "text": "です",
+                  "reading": "です",
+                  "span": [
+                    2,
+                    4
+                  ],
+                  "lps": [
+                    "lp:gram.desu.polite-copula"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "X1",
+                  "text": "けど",
+                  "reading": "けど",
+                  "span": [
+                    4,
+                    6
+                  ],
+                  "lps": [
+                    "lp:gram.kedo.but"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "X2",
+                  "text": "テーブル",
+                  "reading": "てーぶる",
+                  "span": [
+                    7,
+                    11
+                  ],
+                  "lps": [],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S4",
+                  "text": "は",
+                  "reading": "は",
+                  "span": [
+                    11,
+                    12
+                  ],
+                  "lps": [
+                    "lp:gram.wa.topic"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S5",
+                  "text": "あり",
+                  "reading": "あり",
+                  "span": [
+                    12,
+                    14
+                  ],
+                  "lps": [
+                    "lp:lex.aru.exist",
+                    "lp:morph.renyou-stem.godan"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S6",
+                  "text": "ます",
+                  "reading": "ます",
+                  "span": [
+                    14,
+                    16
+                  ],
+                  "lps": [
+                    "lp:morph.polite-nonpast.godan"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S7",
+                  "text": "か",
+                  "reading": "か",
+                  "span": [
+                    16,
+                    17
+                  ],
+                  "lps": [
+                    "lp:gram.ka.question"
+                  ],
+                  "form_lps": []
+                }
+              ],
+              "extra_support_lps": [
+                "lp:gram.kedo.but"
+              ],
+              "form_only_lps": []
+            },
+            {
+              "japanese": "二人です。テーブルはありますか？",
+              "reading": "ふたりですてーぶるはありますか",
+              "register": {
+                "politeness": "polite",
+                "formality": "neutral",
+                "channel": "spoken",
+                "honorific": "none"
+              },
+              "verdict": "full_credit",
+              "expected_target_evidence": "unaided_correct",
+              "unrequested_register_evidence": null,
+              "note": "Two short sentences are fine. People usually ask for せき, a seat.",
+              "slots": [
+                {
+                  "slot": "FUTARI",
+                  "text": "二人",
+                  "reading": "ふたり",
+                  "span": [
+                    0,
+                    2
+                  ],
+                  "lps": [
+                    "lp:lex.futari.two-people"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S1",
+                  "text": "です",
+                  "reading": "です",
+                  "span": [
+                    2,
+                    4
+                  ],
+                  "lps": [
+                    "lp:gram.desu.polite-copula"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "X1",
+                  "text": "テーブル",
+                  "reading": "てーぶる",
+                  "span": [
+                    5,
+                    9
+                  ],
+                  "lps": [],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S4",
+                  "text": "は",
+                  "reading": "は",
+                  "span": [
+                    9,
+                    10
+                  ],
+                  "lps": [
+                    "lp:gram.wa.topic"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S5",
+                  "text": "あり",
+                  "reading": "あり",
+                  "span": [
+                    10,
+                    12
+                  ],
+                  "lps": [
+                    "lp:lex.aru.exist",
+                    "lp:morph.renyou-stem.godan"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S6",
+                  "text": "ます",
+                  "reading": "ます",
+                  "span": [
+                    12,
+                    14
+                  ],
+                  "lps": [
+                    "lp:morph.polite-nonpast.godan"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S7",
+                  "text": "か",
+                  "reading": "か",
+                  "span": [
+                    14,
+                    15
+                  ],
+                  "lps": [
+                    "lp:gram.ka.question"
+                  ],
+                  "form_lps": []
+                }
+              ],
+              "extra_support_lps": [],
+              "form_only_lps": []
+            },
+            {
+              "japanese": "二人です。席はありますか？",
+              "reading": "ふたりですせきはありますか",
+              "register": {
+                "politeness": "polite",
+                "formality": "neutral",
+                "channel": "spoken",
+                "honorific": "none"
+              },
+              "verdict": "full_credit",
+              "expected_target_evidence": "unaided_correct",
+              "unrequested_register_evidence": null,
+              "note": "Two short sentences are fine. が joins them more smoothly.",
+              "slots": [
+                {
+                  "slot": "FUTARI",
+                  "text": "二人",
+                  "reading": "ふたり",
+                  "span": [
+                    0,
+                    2
+                  ],
+                  "lps": [
+                    "lp:lex.futari.two-people"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S1",
+                  "text": "です",
+                  "reading": "です",
+                  "span": [
+                    2,
+                    4
+                  ],
+                  "lps": [
+                    "lp:gram.desu.polite-copula"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S3",
+                  "text": "席",
+                  "reading": "せき",
+                  "span": [
+                    5,
+                    6
+                  ],
+                  "lps": [
+                    "lp:lex.seki.seat"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S4",
+                  "text": "は",
+                  "reading": "は",
+                  "span": [
+                    6,
+                    7
+                  ],
+                  "lps": [
+                    "lp:gram.wa.topic"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S5",
+                  "text": "あり",
+                  "reading": "あり",
+                  "span": [
+                    7,
+                    9
+                  ],
+                  "lps": [
+                    "lp:lex.aru.exist",
+                    "lp:morph.renyou-stem.godan"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S6",
+                  "text": "ます",
+                  "reading": "ます",
+                  "span": [
+                    9,
+                    11
+                  ],
+                  "lps": [
+                    "lp:morph.polite-nonpast.godan"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S7",
+                  "text": "か",
+                  "reading": "か",
+                  "span": [
+                    11,
+                    12
+                  ],
+                  "lps": [
+                    "lp:gram.ka.question"
+                  ],
+                  "form_lps": []
+                }
+              ],
+              "extra_support_lps": [],
               "form_only_lps": []
             }
           ]
@@ -22259,6 +22721,16 @@
             "lp:lex.nani.what"
           ],
           "why": "この is \"this\", so you'd be asking \"Is it this talk?\". You want to know what it's about."
+        },
+        {
+          "japanese": "何の話はですか？",
+          "reading": "なんのはなしはですか",
+          "role": "contrast_near_miss",
+          "applies_to": "st:vw3.lex.hanashi.talk/delayed_1",
+          "fails_lps": [
+            "lp:gram.no.noun-link"
+          ],
+          "why": "Starting with はなしは asks what the talk itself is. Put the question word first to ask what it's about."
         }
       ],
       "vocab_spec": {

@@ -73,9 +73,9 @@ const WAVE3A_SPECS: [Wave3aSpec; 3] = [
         source_dispositions_sha256: "e95efe4c9cce5fa24e2ecaf256547ccdc9d64135a9c40281861b6f85bf6b1a37",
         review_verdicts_sha256: "d12268a86aafdfc1ae3b46c2d4f644a0942ad8b8d58806f8cdba2b2182b45c8b",
         review_report_sha256: "63414cfcb620e924e56f8474ac26ac6c02deef9824eb5db69e488a76ae30b5d5",
-        content_sha256: "0779bfc4e8c252868b4373596376b57ab03d6f6d71d46249bd7951b4100b27e4",
+        content_sha256: "53e3b21450bd0f3b471a7f0602a77a37e177c1df1b94673164fc1a313dd7b1ce",
         graph_sha256: "24814219f38bbf6dcef3dfe77a3116fba1ba13bfb71e51a274d7b2faa4932b73",
-        lps_sha256: "3e96595dfc0c31d7936612a425b4904c2acac1bd580776025fe77da27a1ac204",
+        lps_sha256: "179e5050d194a49dde74b769497d6f52fe30d3fdaf5ba4aee6a92af8e22f126c",
         rules_sha256: "1c2641e639a699d93ecc2425b171749639ba5b8b49c5481c539902add47ba6ba",
         crosswalk_sha256: "e818ce5fa579b36a7c783ff8d5a9d6382ff3766be573f0e5343a2d846eea6e39",
         lp_count: 36,
@@ -215,7 +215,7 @@ fn wave3a_staged_packs_and_dispositions_are_valid_verbatim_and_countersigned() {
             content_sha_cache.insert(name, sha256_hex(&fs::read(&cp).expect("read content")));
         }
     }
-    assert_eq!(graph_cache.len(), 90);
+    assert_eq!(graph_cache.len(), 93);
 
     let mut total_waiver_files = 0_usize;
     let mut total_waiver_rows = 0_usize;
@@ -533,9 +533,9 @@ fn wave3a_staged_packs_and_dispositions_are_valid_verbatim_and_countersigned() {
             merged.prompts.insert(pid.clone(), prompt.clone());
         }
     }
-    assert_eq!(raw_lps, 2840);
-    assert_eq!(unique_lps.len(), 2783);
-    assert_eq!(prompt_owners.len(), 11_201);
+    assert_eq!(raw_lps, 2933);
+    assert_eq!(unique_lps.len(), 2876);
+    assert_eq!(prompt_owners.len(), 11_573);
     assert!(detect_draft_cycles(&merged).is_empty());
     let merged_report = audit_graph(&merged, &strict_cfg);
     assert!(merged_report.draft_structural_cycles.is_empty());

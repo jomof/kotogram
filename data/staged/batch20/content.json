@@ -21072,6 +21072,151 @@
               ],
               "extra_support_lps": [],
               "form_only_lps": []
+            },
+            {
+              "japanese": "ニュースを見ない。",
+              "reading": "にゅーすをみない",
+              "register": {
+                "politeness": "plain",
+                "formality": "casual",
+                "channel": "spoken",
+                "honorific": "none"
+              },
+              "verdict": "full_credit",
+              "expected_target_evidence": "unaided_correct",
+              "unrequested_register_evidence": null,
+              "note": "を is fine. は hints that you do watch other things.",
+              "slots": [
+                {
+                  "slot": "S1",
+                  "text": "ニュース",
+                  "reading": "にゅーす",
+                  "span": [
+                    0,
+                    4
+                  ],
+                  "lps": [
+                    "lp:lex.nyuusu.news"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "X1",
+                  "text": "を",
+                  "reading": "を",
+                  "span": [
+                    4,
+                    5
+                  ],
+                  "lps": [
+                    "lp:gram.wo.direct-object"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "NEG",
+                  "text": "見ない",
+                  "reading": "みない",
+                  "span": [
+                    5,
+                    8
+                  ],
+                  "lps": [
+                    "lp:lex.miru.watch",
+                    "lp:morph.plain-neg.ichidan"
+                  ],
+                  "form_lps": [],
+                  "furigana": [
+                    [
+                      "見",
+                      "み"
+                    ]
+                  ]
+                }
+              ],
+              "extra_support_lps": [
+                "lp:gram.wo.direct-object"
+              ],
+              "form_only_lps": []
+            },
+            {
+              "japanese": "ニュースを見ないよ。",
+              "reading": "にゅーすをみないよ",
+              "register": {
+                "politeness": "plain",
+                "formality": "casual",
+                "channel": "spoken",
+                "honorific": "none"
+              },
+              "verdict": "full_credit",
+              "expected_target_evidence": "unaided_correct",
+              "unrequested_register_evidence": null,
+              "note": "を is fine. は hints that you do watch other things.",
+              "slots": [
+                {
+                  "slot": "S1",
+                  "text": "ニュース",
+                  "reading": "にゅーす",
+                  "span": [
+                    0,
+                    4
+                  ],
+                  "lps": [
+                    "lp:lex.nyuusu.news"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "X1",
+                  "text": "を",
+                  "reading": "を",
+                  "span": [
+                    4,
+                    5
+                  ],
+                  "lps": [
+                    "lp:gram.wo.direct-object"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "NEG",
+                  "text": "見ない",
+                  "reading": "みない",
+                  "span": [
+                    5,
+                    8
+                  ],
+                  "lps": [
+                    "lp:lex.miru.watch",
+                    "lp:morph.plain-neg.ichidan"
+                  ],
+                  "form_lps": [],
+                  "furigana": [
+                    [
+                      "見",
+                      "み"
+                    ]
+                  ]
+                },
+                {
+                  "slot": "S4",
+                  "text": "よ",
+                  "reading": "よ",
+                  "span": [
+                    8,
+                    9
+                  ],
+                  "lps": [
+                    "lp:disc.yo.informing"
+                  ],
+                  "form_lps": []
+                }
+              ],
+              "extra_support_lps": [
+                "lp:gram.wo.direct-object"
+              ],
+              "form_only_lps": []
             }
           ]
         },

@@ -3624,6 +3624,103 @@
                 "lp:gram.ni.time"
               ],
               "form_only_lps": []
+            },
+            {
+              "japanese": "日曜日は何しますか。",
+              "reading": "にちようびはなにしますか",
+              "register": {
+                "politeness": "polite",
+                "formality": "neutral",
+                "channel": "spoken",
+                "honorific": "none"
+              },
+              "verdict": "full_credit",
+              "expected_target_evidence": "unaided_correct",
+              "unrequested_register_evidence": null,
+              "note": "を often drops out after なに when you're talking.",
+              "slots": [
+                {
+                  "slot": "S1",
+                  "text": "日曜日",
+                  "reading": "にちようび",
+                  "span": [
+                    0,
+                    3
+                  ],
+                  "lps": [
+                    "lp:lex.nichiyoubi.sunday"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S2",
+                  "text": "は",
+                  "reading": "は",
+                  "span": [
+                    3,
+                    4
+                  ],
+                  "lps": [
+                    "lp:gram.wa.topic"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S3",
+                  "text": "何",
+                  "reading": "なに",
+                  "span": [
+                    4,
+                    5
+                  ],
+                  "lps": [
+                    "lp:lex.nani.what"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "FORM",
+                  "text": "し",
+                  "reading": "し",
+                  "span": [
+                    5,
+                    6
+                  ],
+                  "lps": [
+                    "lp:morph.irreg-suru.renyou",
+                    "lp:lex.suru.do"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S6",
+                  "text": "ます",
+                  "reading": "ます",
+                  "span": [
+                    6,
+                    8
+                  ],
+                  "lps": [
+                    "lp:morph.polite-nonpast.godan"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S7",
+                  "text": "か",
+                  "reading": "か",
+                  "span": [
+                    8,
+                    9
+                  ],
+                  "lps": [
+                    "lp:gram.ka.question"
+                  ],
+                  "form_lps": []
+                }
+              ],
+              "extra_support_lps": [],
+              "form_only_lps": []
             }
           ]
         }
@@ -3702,6 +3799,16 @@
             "lp:lex.suru.do"
           ],
           "why": "You're asking what someone does, so you need the verb for \"do\" here."
+        },
+        {
+          "japanese": "日曜日はなんしますか。",
+          "reading": "にちようびはなんしますか",
+          "role": "contrast_near_miss",
+          "applies_to": "st:d31.morph.irreg-suru.renyou/delayed_2",
+          "fails_lps": [
+            "lp:lex.nani.what"
+          ],
+          "why": "With する and します, it's なに. なん comes before sounds like the ones in です and の."
         }
       ],
       "split": {
@@ -4547,6 +4654,144 @@
                 "lp:lex.hanasu.speak",
                 "lp:morph.plain-past.godan-su"
               ],
+              "form_only_lps": []
+            },
+            {
+              "japanese": "昨夜、友達に電話した。",
+              "reading": "さくやともだちにでんわした",
+              "register": {
+                "politeness": "plain",
+                "formality": "neutral",
+                "channel": "written",
+                "honorific": "none"
+              },
+              "verdict": "full_credit",
+              "expected_target_evidence": "unaided_correct",
+              "unrequested_register_evidence": null,
+              "note": "さくや is \"last night\" in one word. It sounds written, so it suits a diary.",
+              "slots": [
+                {
+                  "slot": "X1",
+                  "text": "昨夜",
+                  "reading": "さくや",
+                  "span": [
+                    0,
+                    2
+                  ],
+                  "lps": [],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S4",
+                  "text": "友達",
+                  "reading": "ともだち",
+                  "span": [
+                    3,
+                    5
+                  ],
+                  "lps": [
+                    "lp:lex.tomodachi.friend"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S5",
+                  "text": "に",
+                  "reading": "に",
+                  "span": [
+                    5,
+                    6
+                  ],
+                  "lps": [
+                    "lp:gram.ni.recipient"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "FORM",
+                  "text": "電話した",
+                  "reading": "でんわした",
+                  "span": [
+                    6,
+                    10
+                  ],
+                  "lps": [
+                    "lp:morph.irreg-suru.plain-past",
+                    "lp:lex.denwa-suru.phone-someone"
+                  ],
+                  "form_lps": []
+                }
+              ],
+              "extra_support_lps": [],
+              "form_only_lps": []
+            },
+            {
+              "japanese": "ゆうべ、友達に電話した。",
+              "reading": "ゆうべともだちにでんわした",
+              "register": {
+                "politeness": "plain",
+                "formality": "neutral",
+                "channel": "written",
+                "honorific": "none"
+              },
+              "verdict": "full_credit",
+              "expected_target_evidence": "unaided_correct",
+              "unrequested_register_evidence": null,
+              "note": "ゆうべ is the everyday word for \"last night\".",
+              "slots": [
+                {
+                  "slot": "X1",
+                  "text": "ゆうべ",
+                  "reading": "ゆうべ",
+                  "span": [
+                    0,
+                    3
+                  ],
+                  "lps": [],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S4",
+                  "text": "友達",
+                  "reading": "ともだち",
+                  "span": [
+                    4,
+                    6
+                  ],
+                  "lps": [
+                    "lp:lex.tomodachi.friend"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S5",
+                  "text": "に",
+                  "reading": "に",
+                  "span": [
+                    6,
+                    7
+                  ],
+                  "lps": [
+                    "lp:gram.ni.recipient"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "FORM",
+                  "text": "電話した",
+                  "reading": "でんわした",
+                  "span": [
+                    7,
+                    11
+                  ],
+                  "lps": [
+                    "lp:morph.irreg-suru.plain-past",
+                    "lp:lex.denwa-suru.phone-someone"
+                  ],
+                  "form_lps": []
+                }
+              ],
+              "extra_support_lps": [],
               "form_only_lps": []
             }
           ]
@@ -5414,6 +5659,93 @@
                 "lp:disc.yo.informing"
               ],
               "form_only_lps": []
+            },
+            {
+              "japanese": "昨日、友達とお茶行った。",
+              "reading": "きのうともだちとおちゃいった",
+              "register": {
+                "politeness": "plain",
+                "formality": "casual",
+                "channel": "spoken",
+                "honorific": "none"
+              },
+              "verdict": "meaning_ok_no_target_credit",
+              "expected_target_evidence": "unobserved",
+              "unrequested_register_evidence": null,
+              "note": "Natural in chat, where に often drops out. The past is on いく here, not on する.",
+              "slots": [
+                {
+                  "slot": "S1",
+                  "text": "昨日",
+                  "reading": "きのう",
+                  "span": [
+                    0,
+                    2
+                  ],
+                  "lps": [
+                    "lp:lex.kinou.yesterday"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S2",
+                  "text": "友達",
+                  "reading": "ともだち",
+                  "span": [
+                    3,
+                    5
+                  ],
+                  "lps": [
+                    "lp:lex.tomodachi.friend"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S3",
+                  "text": "と",
+                  "reading": "と",
+                  "span": [
+                    5,
+                    6
+                  ],
+                  "lps": [
+                    "lp:gram.to.with"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S4",
+                  "text": "お茶",
+                  "reading": "おちゃ",
+                  "span": [
+                    6,
+                    8
+                  ],
+                  "lps": [
+                    "lp:lex.ocha.tea"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "X2",
+                  "text": "行った",
+                  "reading": "いった",
+                  "span": [
+                    8,
+                    11
+                  ],
+                  "lps": [
+                    "lp:lex.iku.go",
+                    "lp:exc.iku.plain-past"
+                  ],
+                  "form_lps": []
+                }
+              ],
+              "extra_support_lps": [
+                "lp:exc.iku.plain-past",
+                "lp:lex.iku.go"
+              ],
+              "form_only_lps": []
             }
           ]
         },
@@ -6043,6 +6375,26 @@
           "expected_target_evidence": "unaided_error",
           "expected_blamed_evidence": "unaided_error",
           "expected_view": "not_placed"
+        },
+        {
+          "japanese": "日曜日、何をする？",
+          "reading": "にちようびなにをする",
+          "role": "contrast_near_miss",
+          "applies_to": "st:d31.morph.irreg-suru.plain-past/delayed_2",
+          "fails_lps": [
+            "lp:morph.irreg-suru.plain-past"
+          ],
+          "why": "する asks what they do, or what they're going to do. Sunday's over, so use the past."
+        },
+        {
+          "japanese": "昨日、友達とお茶行く。",
+          "reading": "きのうともだちとおちゃいく",
+          "role": "contrast_near_miss",
+          "applies_to": "st:morph.irreg-suru.core/delayed_1",
+          "fails_lps": [
+            "lp:morph.irreg-suru.plain-past"
+          ],
+          "why": "いく sounds like you're still about to go. Yesterday's over, so use the past."
         }
       ],
       "split": {
@@ -16264,6 +16616,16 @@
             "lp:lex.obaachan.grandma"
           ],
           "why": "おばちゃん is \"auntie\". Hold the ば for one more beat and it's \"grandma\". It's news, so mark her with が too."
+        },
+        {
+          "japanese": "昨日、おばあちゃんが来る。",
+          "reading": "きのうおばあちゃんがくる",
+          "role": "contrast_near_miss",
+          "applies_to": "st:d31.morph.irreg-kuru.core/probe",
+          "fails_lps": [
+            "lp:lex.ashita.tomorrow"
+          ],
+          "why": "きのう is \"yesterday\". Grandma's visit is still to come."
         }
       ],
       "split": {

@@ -2677,6 +2677,16 @@
           "expected_target_evidence": "unaided_error",
           "expected_blamed_evidence": "unaided_error",
           "expected_view": "not_placed"
+        },
+        {
+          "japanese": "朝の朝は暇だよ。",
+          "reading": "あさのあさはひまだよ",
+          "role": "contrast_near_miss",
+          "applies_to": "st:b8.morph.na-adj.predicative/probe",
+          "fails_lps": [
+            "lp:gram.no.noun-link"
+          ],
+          "why": "あさの puts the morning first. Name the day first, and then the part of the day."
         }
       ]
     },

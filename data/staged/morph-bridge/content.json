@@ -5919,6 +5919,128 @@
                 "lp:morph.polite-nonpast.ichidan": "unobserved"
               },
               "note": "Right form, but too polite for a flatmate."
+            },
+            {
+              "id": "st:morph.te-form.godan-nu-bu-mu/intro#alt5",
+              "japanese": "読んでるよ。",
+              "reading": "よんでるよ",
+              "register": {
+                "politeness": "plain",
+                "formality": "casual",
+                "channel": "spoken",
+                "honorific": "none"
+              },
+              "verdict": "full_credit",
+              "slots": [
+                {
+                  "slot": "PRED.TE",
+                  "text": "読んで",
+                  "reading": "よんで",
+                  "span": [
+                    0,
+                    3
+                  ],
+                  "lps": [
+                    "lp:lex.yomu.read",
+                    "lp:morph.te-form.godan-nu-bu-mu"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "PRED.IRU",
+                  "text": "る",
+                  "reading": "る",
+                  "span": [
+                    3,
+                    4
+                  ],
+                  "lps": [
+                    "lp:gram.te-iru.progressive"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "X1",
+                  "text": "よ",
+                  "reading": "よ",
+                  "span": [
+                    4,
+                    5
+                  ],
+                  "lps": [
+                    "lp:disc.yo.informing"
+                  ],
+                  "form_lps": []
+                }
+              ],
+              "evidence": {
+                "lp:lex.yomu.read": "unaided_correct",
+                "lp:morph.te-form.godan-nu-bu-mu": "unaided_correct",
+                "lp:gram.te-iru.progressive": "unaided_correct",
+                "lp:disc.yo.informing": "unobserved"
+              },
+              "note": "よ tells your flatmate something they hadn't noticed."
+            },
+            {
+              "id": "st:morph.te-form.godan-nu-bu-mu/intro#alt6",
+              "japanese": "読んでいるよ。",
+              "reading": "よんでいるよ",
+              "register": {
+                "politeness": "plain",
+                "formality": "casual",
+                "channel": "spoken",
+                "honorific": "none"
+              },
+              "verdict": "full_credit",
+              "slots": [
+                {
+                  "slot": "PRED.TE",
+                  "text": "読んで",
+                  "reading": "よんで",
+                  "span": [
+                    0,
+                    3
+                  ],
+                  "lps": [
+                    "lp:lex.yomu.read",
+                    "lp:morph.te-form.godan-nu-bu-mu"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "X1",
+                  "text": "いる",
+                  "reading": "いる",
+                  "span": [
+                    3,
+                    5
+                  ],
+                  "lps": [
+                    "lp:gram.te-iru.progressive"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "X2",
+                  "text": "よ",
+                  "reading": "よ",
+                  "span": [
+                    5,
+                    6
+                  ],
+                  "lps": [
+                    "lp:disc.yo.informing"
+                  ],
+                  "form_lps": []
+                }
+              ],
+              "evidence": {
+                "lp:lex.yomu.read": "unaided_correct",
+                "lp:morph.te-form.godan-nu-bu-mu": "unaided_correct",
+                "lp:gram.te-iru.progressive": "unaided_correct",
+                "lp:disc.yo.informing": "unobserved"
+              },
+              "note": "The full form. In speech the い usually drops out."
             }
           ]
         },

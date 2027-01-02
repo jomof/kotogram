@@ -39,7 +39,7 @@ const HELD_ALT_TEXT: &str = "六十歳のことだ";
 /// `learning_points` entries after the mechanical `renyou` stem-tag migration
 /// and 1-to-1 canonical LP ID drift reconciliation (0 prose edits).
 const EXPECTED_LEARNING_POINTS_CANONICAL_SHA256: &str =
-    "221a8369b4ce6d28037af6e5027130eb28d9d1159540d7a1e7336577c44986a4";
+    "c6df1ccf87278d08e8bead466075d0a4144721edf69801bdceca611bae8301d9";
 
 const PRE_MIGRATION_LEARNING_POINTS_CANONICAL_SHA256: &str =
     "46f280e008ae80d6159c9e0cf341960a85382a7844d78581d55d15ff09755b3d";
@@ -138,7 +138,7 @@ const EXPECTED_PER_LP_CANONICAL_SHA256: [(&str, &str); 34] = [
     ),
     (
         "lp:gram.te-mo-nakute-mo.whether-or-not",
-        "080ceae0ede7a177fb1fb939424fb2793534f2c2450bc998d1035f27740d7ef2",
+        "db5c4c1afa52bd09eb20dfd52a1f4400c1df7433be4fa6b9e93a9fb63ca6142b",
     ),
     (
         "lp:gram.tokoro-wo.caught-mid-scene",
@@ -162,7 +162,7 @@ const EXPECTED_PER_LP_CANONICAL_SHA256: [(&str, &str); 34] = [
     ),
     (
         "lp:gram.ni-wa-oyobanai.no-match",
-        "6e5a5db6862a78551ccf1f0759e6a2c0e360be34067782c73ea99b4dbe16a7e8",
+        "bfb53c7d3b317f2734ab879124e8e3abecde7626bbc45d9541bc1c9d6535c57e",
     ),
     (
         "lp:gram.ni-wa-oyobanai.no-need",
@@ -178,7 +178,7 @@ const EXPECTED_PER_LP_CANONICAL_SHA256: [(&str, &str); 34] = [
     ),
     (
         "lp:gram.taru-ya.when-it-comes-to",
-        "d831a71ec615ca74b76bac438d9f52b6b5ffd3aada0c1cfa6935062bc9fd0bd3",
+        "4f423a4af09af7371a30f3f6b77c586a88e8b0b0dec72da92195eba04bb2fef3",
     ),
     (
         "lp:gram.nanra-nai.not-at-all",
@@ -652,7 +652,7 @@ fn batch0_lp_graph_deserializes_and_audits_cleanly() {
         }
     }
 
-    assert_eq!(graph.external_scaffolds.len(), 434);
+    assert_eq!(graph.external_scaffolds.len(), 436);
     assert!(
         graph
             .external_scaffolds

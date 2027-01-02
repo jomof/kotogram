@@ -60,9 +60,9 @@ const GATE25_SPECS: [Gate25Spec; 4] = [
         source_graph_sha256: "87eef5925c798c2444b800ee260d3df5ed61759410ea732bf34621219691e5a8",
         source_dispositions_sha256: None,
         review_report_sha256: "4fa05f1fa4792072a5fdd624e3403c4141859e706f4bb66c56746a64d770e09d",
-        content_sha256: "99388306dfa699579eeb06e22d9b39a45a3a7e51ab77b5a8c291d3f45c09688f",
+        content_sha256: "1482047bf024e1f088835b4c300f7ae326c32222bff7d6a03e22eff75e5873a6",
         graph_sha256: "446d4bee55d9a50c1829c01bd00b49748f3c25adc7982b88bc4d925e44a0ba4a",
-        lps_sha256: "42d166bdaed5cb6b9726e0ced1a647f50f33f356d135f458213aa2d4d01136dc",
+        lps_sha256: "9e0305a165e5e303ccbcf3c993f4023122cc888d236b1f5b6b9df98d70ac9108",
         rules_sha256: "6928e79cbd752065d8db6bb676409909d2b5d639c0188966ed574ee760035aa0",
         crosswalk_sha256: "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
         lp_count: 50,
@@ -84,9 +84,9 @@ const GATE25_SPECS: [Gate25Spec; 4] = [
             "d3a70803e8a3ed9e1583c34ce1ab001b427813c9393103cfa9526b5e58409373",
         ),
         review_report_sha256: "facad37a18ae9932a86e2bce0a0f56ef5f53f439db78e136cc7ef34098a2bb87",
-        content_sha256: "16832bbab4c27326617995b4e2a51dfb4d18ddc141b8acea0780e40a0e1fe2ac",
+        content_sha256: "8ce39d992989e128b15c1a90498516ba6477193defc70c07edb91ba185900040",
         graph_sha256: "a09819360f5b75ac62fb9744c7277dd42d1ea01dba644f3ba4c8ab92b4be96e9",
-        lps_sha256: "72b71655797b43f36060bee823b4c5135b515eb4f277cd43a5a7de91de9d3255",
+        lps_sha256: "9fe69c8037fbcfde645fb6cf528c8467345a54afd229afb15df2d5bba8b8f587",
         rules_sha256: "1c2641e639a699d93ecc2425b171749639ba5b8b49c5481c539902add47ba6ba",
         crosswalk_sha256: "3f37141e002d4f80c9009afecb9436d862a3952282ef9d6e64d750179fe3569e",
         lp_count: 32,
@@ -130,9 +130,9 @@ const GATE25_SPECS: [Gate25Spec; 4] = [
         source_graph_sha256: "61df0df3ed502e2dc63c23c29d88a82a740b04a2bec6012394ed392788e94aeb",
         source_dispositions_sha256: None,
         review_report_sha256: "e37c9ca615a88a594e23424bf308ab1a8759f1784a0cb1fab7b186a939d8fca6",
-        content_sha256: "8a9d228999a822366ceaff6c4b7d4ae74b4b382da4f46800ac89659f9a45d5b5",
+        content_sha256: "162c2afccf4d7f8694818616fac5bc3764c7e554d998d2ecee6d1e30c68bfe51",
         graph_sha256: "59f0a4515d2edc610f0bc8836ecaaa259a9985868d1fbd80e20b0c2b4aeec0d4",
-        lps_sha256: "607a2d4230c170ebd3bbc4d809e4dd84e22d31689897fb08340cc9b56d7d6374",
+        lps_sha256: "92957c806cf5ca53bcc2c8113cd551ca6a5b63d55654669a6a0bd224ac260edc",
         rules_sha256: "6928e79cbd752065d8db6bb676409909d2b5d639c0188966ed574ee760035aa0",
         crosswalk_sha256: "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
         lp_count: 50,
@@ -260,7 +260,7 @@ fn wave6_g25_packs_crosswalk_swaps_waves345_and_48pack_graph_are_valid() {
             content_sha_cache.insert(name, sha256_hex(&fs::read(&cp).expect("read content")));
         }
     }
-    assert_eq!(graph_cache.len(), 90);
+    assert_eq!(graph_cache.len(), 93);
 
     // Bridge-b must stay 100% byte-identical.
     assert_eq!(
@@ -275,7 +275,7 @@ fn wave6_g25_packs_crosswalk_swaps_waves345_and_48pack_graph_are_valid() {
     // Accepted Gate 26 prose-ruby.json.
     assert_eq!(
         sha256_hex(&fs::read(root.join("data/staged/prose-ruby.json")).expect("read prose-ruby")),
-        "b48a0453066601adf7b7f86553f204cdf7e65cae230902add467dac0ed59cd1e"
+        "ae7a265aa84f3c192ba42b4cbdf82517ab8b6d892001ab3fd9579a4f079cc4ad"
     );
 
     let mut total_waiver_files = 0_usize;
@@ -748,9 +748,9 @@ fn wave6_g25_packs_crosswalk_swaps_waves345_and_48pack_graph_are_valid() {
             "merged graph missing G25_CROSSWALK target {new_id}"
         );
     }
-    assert_eq!(raw_lps, 2840);
-    assert_eq!(unique_lps.len(), 2783);
-    assert_eq!(prompt_owners.len(), 11201);
+    assert_eq!(raw_lps, 2933);
+    assert_eq!(unique_lps.len(), 2876);
+    assert_eq!(prompt_owners.len(), 11573);
     assert!(detect_draft_cycles(&merged).is_empty());
     let merged_report = audit_graph(&merged, &strict_cfg);
     assert!(merged_report.draft_structural_cycles.is_empty());

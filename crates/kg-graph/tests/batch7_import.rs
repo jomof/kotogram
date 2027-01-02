@@ -53,7 +53,7 @@ const B8_GRAPH_SHA256: &str = "b96b74db465e36fa07b129ad03c19d4f124acf46771fac060
 const B8_CONTENT_REF: &str = "data/staged/batch8/content.json";
 const B8_V1_CONTENT_SHA256: &str =
     "5dc8f3ff4bbb9072dd0ce140f40d98ca0bde8a6650adee992dc6a3a8f173bd1b";
-const B8_CONTENT_SHA256: &str = "3ed5a73b442f6f22e97c1ddd31880b9c35c66ba3e9595d7aadbb341c04e04034";
+const B8_CONTENT_SHA256: &str = "07bbaf0d83195898db67ccc962b4bbc8902aaecdc2459d3bd28ec3bac9bc4212";
 const B8_REVIEW_VERDICTS_SHA256: &str =
     "9f37afcb6f96564bf7842dd9a0b8dce71edeb8b16e2ed7431a3e17c5c0f074b9";
 const B8_REVIEW_REPORT_SHA256: &str =
@@ -135,7 +135,7 @@ const BATCH0_PLANNED_OVERLAPS: [(&str, &str); 4] = [
 ];
 
 const EXPECTED_B7_LEARNING_POINTS_SHA256: &str =
-    "459f310beee74a79f038c5c3dc500cb7f807b8a8bee6fce861717c6be99dae02";
+    "8aef4205e878afd0a587917ca5cbd47534c64da5de358e2a201f7abfbca338ac";
 const EXPECTED_B7_RULES_SHA256: &str =
     "1c2641e639a699d93ecc2425b171749639ba5b8b49c5481c539902add47ba6ba";
 const EXPECTED_B7_ID_CROSSWALK_SHA256: &str =
@@ -295,9 +295,9 @@ const EXPECTED_B7_LP_PINS: [LpPin; 26] = [
     },
     LpPin {
         id: "lp:gram.wo-ii-koto-ni.taking-advantage",
-        sha256: "c1e554b272b2dbc480583641714d1dfba7f5f60682d47ed44a945e68e31a1a6d",
-        strings: 1193,
-        chars: 14419,
+        sha256: "29d387fbc33596693964a2b3ee1bb9cc8438c56e06c05cf4e7dda458bfd7046c",
+        strings: 1278,
+        chars: 15197,
     },
     LpPin {
         id: "lp:gram.taritomo-nai.not-even-one",
@@ -2029,8 +2029,8 @@ fn batch7_staged_content_matches_pinned_verbatim_opus_digests_form_lps_and_renyo
     );
 
     let (str_count, char_count) = count_strings_and_chars(&canonical_lps);
-    assert_eq!(str_count, 22_140);
-    assert_eq!(char_count, 270_491);
+    assert_eq!(str_count, 22_225);
+    assert_eq!(char_count, 271_269);
 
     let lps = canonical_lps.as_array().expect("learning_points array");
     assert_eq!(lps.len(), EXPECTED_B7_LP_PINS.len());

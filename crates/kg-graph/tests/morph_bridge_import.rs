@@ -54,7 +54,7 @@ const REVIEW_REPORT_SHA256: &str =
 const EXPECTED_RULES_SHA256: &str =
     "2ed4566c171aebf633f5124660f9fe932e21000e83d7387c0d372caeadf76004";
 const EXPECTED_LPS_SHA256: &str =
-    "55da011b2e2cc4812dec228046204fd24127c0530fe34295316c6df27eda47a0";
+    "c16ed04ffd71c2bf6021902936ea57d930ed5fbcb66379de4ee46be49a17bf74";
 
 const EXPECTED_HELD_IDS: [&str; 2] = ["lp:exc.iku.te-form", "lp:morph.polite-neg.masen"];
 
@@ -94,9 +94,9 @@ const MORPH_BRIDGE_PINS: [LpPin; 11] = [
     },
     LpPin {
         id: "lp:morph.te-form.godan-nu-bu-mu",
-        sha256: "9f7c80173e3c07f9d0713b823713bbd725643266967728b6392955dca4618fb8",
-        strings: 772,
-        chars: 10968,
+        sha256: "1cf19f6de7dd9e2ffc9dfbdfa73c2a16e8fb4e331879941c22a1f562abf53aed",
+        strings: 824,
+        chars: 11587,
     },
     LpPin {
         id: "lp:morph.te-form.godan-ku",
@@ -630,7 +630,7 @@ fn morph_bridge_staged_graph_and_content_are_valid_and_verbatim() {
     assert_eq!(lps.len(), MORPH_BRIDGE_PINS.len());
     assert_eq!(
         count_strings_and_chars(&Value::Array(restored_lps.clone())),
-        (9641, 128342)
+        (9693, 128961)
     );
 
     let mut content_lp_ids = BTreeSet::new();

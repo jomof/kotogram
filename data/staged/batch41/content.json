@@ -5863,6 +5863,121 @@
                 "lp:lex.ima.now"
               ],
               "form_only_lps": []
+            },
+            {
+              "japanese": "まだ寝ないよ。",
+              "reading": "まだねないよ",
+              "register": {
+                "politeness": "plain",
+                "formality": "casual",
+                "channel": "spoken",
+                "honorific": "none"
+              },
+              "verdict": "full_credit",
+              "expected_target_evidence": "unaided_correct",
+              "unrequested_register_evidence": null,
+              "note": "You can say who, but it's already clear.",
+              "slots": [
+                {
+                  "slot": "STILL",
+                  "text": "まだ",
+                  "reading": "まだ",
+                  "span": [
+                    0,
+                    2
+                  ],
+                  "lps": [
+                    "lp:lex.mada.still"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S4",
+                  "text": "寝ない",
+                  "reading": "ねない",
+                  "span": [
+                    2,
+                    5
+                  ],
+                  "lps": [
+                    "lp:lex.neru.sleep",
+                    "lp:morph.plain-neg.ichidan"
+                  ],
+                  "form_lps": [],
+                  "furigana": [
+                    [
+                      "寝",
+                      "ね"
+                    ]
+                  ]
+                },
+                {
+                  "slot": "S5",
+                  "text": "よ",
+                  "reading": "よ",
+                  "span": [
+                    5,
+                    6
+                  ],
+                  "lps": [
+                    "lp:disc.yo.informing"
+                  ],
+                  "form_lps": []
+                }
+              ],
+              "extra_support_lps": [],
+              "form_only_lps": []
+            },
+            {
+              "japanese": "まだ寝ない。",
+              "reading": "まだねない",
+              "register": {
+                "politeness": "plain",
+                "formality": "casual",
+                "channel": "spoken",
+                "honorific": "none"
+              },
+              "verdict": "full_credit",
+              "expected_target_evidence": "unaided_correct",
+              "unrequested_register_evidence": null,
+              "note": "You can say who, but it's already clear. よ would make it friendlier.",
+              "slots": [
+                {
+                  "slot": "STILL",
+                  "text": "まだ",
+                  "reading": "まだ",
+                  "span": [
+                    0,
+                    2
+                  ],
+                  "lps": [
+                    "lp:lex.mada.still"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S4",
+                  "text": "寝ない",
+                  "reading": "ねない",
+                  "span": [
+                    2,
+                    5
+                  ],
+                  "lps": [
+                    "lp:lex.neru.sleep",
+                    "lp:morph.plain-neg.ichidan"
+                  ],
+                  "form_lps": [],
+                  "furigana": [
+                    [
+                      "寝",
+                      "ね"
+                    ]
+                  ]
+                }
+              ],
+              "extra_support_lps": [],
+              "form_only_lps": []
             }
           ]
         },

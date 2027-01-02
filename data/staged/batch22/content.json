@@ -1396,7 +1396,7 @@
         {
           "id": "st:b22.lex.kuru.come/probe",
           "role": "probe",
-          "prompt_en": "You're making lunch at home next Sunday. Casually ask a friend if they're coming to your place with their dog this Sunday.",
+          "prompt_en": "You're making lunch at home on Sunday. Casually ask a friend if they're coming to your place with their dog this Sunday.",
           "register": {
             "politeness": "plain",
             "formality": "casual",
@@ -2215,6 +2215,536 @@
               "extra_support_lps": [
                 "lp:gram.ni.destination",
                 "lp:lex.ie.house"
+              ],
+              "form_only_lps": []
+            },
+            {
+              "japanese": "今度の日曜日、犬と一緒にうちに来る？",
+              "reading": "こんどのにちようびいぬといっしょにうちにくる",
+              "register": {
+                "politeness": "plain",
+                "formality": "casual",
+                "channel": "spoken",
+                "honorific": "none"
+              },
+              "verdict": "full_credit",
+              "expected_target_evidence": "unaided_correct",
+              "unrequested_register_evidence": null,
+              "note": "いっしょに adds \"together\", and うちに spells out where you'll be.",
+              "slots": [
+                {
+                  "slot": "S1",
+                  "text": "今度",
+                  "reading": "こんど",
+                  "span": [
+                    0,
+                    2
+                  ],
+                  "lps": [
+                    "lp:lex.kondo.this-time"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S2",
+                  "text": "の",
+                  "reading": "の",
+                  "span": [
+                    2,
+                    3
+                  ],
+                  "lps": [
+                    "lp:gram.no.noun-link"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S3",
+                  "text": "日曜日",
+                  "reading": "にちようび",
+                  "span": [
+                    3,
+                    6
+                  ],
+                  "lps": [
+                    "lp:lex.nichiyoubi.sunday"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S4",
+                  "text": "犬",
+                  "reading": "いぬ",
+                  "span": [
+                    7,
+                    8
+                  ],
+                  "lps": [
+                    "lp:lex.inu.dog"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S5",
+                  "text": "と",
+                  "reading": "と",
+                  "span": [
+                    8,
+                    9
+                  ],
+                  "lps": [
+                    "lp:gram.to.with"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "X1",
+                  "text": "一緒に",
+                  "reading": "いっしょに",
+                  "span": [
+                    9,
+                    12
+                  ],
+                  "lps": [],
+                  "form_lps": [],
+                  "furigana": [
+                    [
+                      "一緒",
+                      "いっしょ"
+                    ]
+                  ]
+                },
+                {
+                  "slot": "S6",
+                  "text": "うち",
+                  "reading": "うち",
+                  "span": [
+                    12,
+                    14
+                  ],
+                  "lps": [
+                    "lp:lex.uchi.my-home"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "X2",
+                  "text": "に",
+                  "reading": "に",
+                  "span": [
+                    14,
+                    15
+                  ],
+                  "lps": [
+                    "lp:gram.ni.destination"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "KURU",
+                  "text": "来る",
+                  "reading": "くる",
+                  "span": [
+                    15,
+                    17
+                  ],
+                  "lps": [
+                    "lp:lex.kuru.come",
+                    "lp:morph.irreg-kuru.core"
+                  ],
+                  "form_lps": [],
+                  "furigana": [
+                    [
+                      "来",
+                      "く"
+                    ]
+                  ]
+                }
+              ],
+              "extra_support_lps": [
+                "lp:gram.ni.destination"
+              ],
+              "form_only_lps": []
+            },
+            {
+              "japanese": "今度の日曜日に犬とうちに来る？",
+              "reading": "こんどのにちようびにいぬとうちにくる",
+              "register": {
+                "politeness": "plain",
+                "formality": "casual",
+                "channel": "spoken",
+                "honorific": "none"
+              },
+              "verdict": "full_credit",
+              "expected_target_evidence": "unaided_correct",
+              "unrequested_register_evidence": null,
+              "note": "You can add に after the day. Without it is just as good.",
+              "slots": [
+                {
+                  "slot": "S1",
+                  "text": "今度",
+                  "reading": "こんど",
+                  "span": [
+                    0,
+                    2
+                  ],
+                  "lps": [
+                    "lp:lex.kondo.this-time"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S2",
+                  "text": "の",
+                  "reading": "の",
+                  "span": [
+                    2,
+                    3
+                  ],
+                  "lps": [
+                    "lp:gram.no.noun-link"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S3",
+                  "text": "日曜日",
+                  "reading": "にちようび",
+                  "span": [
+                    3,
+                    6
+                  ],
+                  "lps": [
+                    "lp:lex.nichiyoubi.sunday"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "X1",
+                  "text": "に",
+                  "reading": "に",
+                  "span": [
+                    6,
+                    7
+                  ],
+                  "lps": [
+                    "lp:gram.ni.time"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S4",
+                  "text": "犬",
+                  "reading": "いぬ",
+                  "span": [
+                    7,
+                    8
+                  ],
+                  "lps": [
+                    "lp:lex.inu.dog"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S5",
+                  "text": "と",
+                  "reading": "と",
+                  "span": [
+                    8,
+                    9
+                  ],
+                  "lps": [
+                    "lp:gram.to.with"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S6",
+                  "text": "うち",
+                  "reading": "うち",
+                  "span": [
+                    9,
+                    11
+                  ],
+                  "lps": [
+                    "lp:lex.uchi.my-home"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "X2",
+                  "text": "に",
+                  "reading": "に",
+                  "span": [
+                    11,
+                    12
+                  ],
+                  "lps": [
+                    "lp:gram.ni.destination"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "KURU",
+                  "text": "来る",
+                  "reading": "くる",
+                  "span": [
+                    12,
+                    14
+                  ],
+                  "lps": [
+                    "lp:lex.kuru.come",
+                    "lp:morph.irreg-kuru.core"
+                  ],
+                  "form_lps": [],
+                  "furigana": [
+                    [
+                      "来",
+                      "く"
+                    ]
+                  ]
+                }
+              ],
+              "extra_support_lps": [
+                "lp:gram.ni.destination",
+                "lp:gram.ni.time"
+              ],
+              "form_only_lps": []
+            },
+            {
+              "japanese": "今週の日曜日、犬と来る？",
+              "reading": "こんしゅうのにちようびいぬとくる",
+              "register": {
+                "politeness": "plain",
+                "formality": "casual",
+                "channel": "spoken",
+                "honorific": "none"
+              },
+              "verdict": "full_credit",
+              "expected_target_evidence": "unaided_correct",
+              "unrequested_register_evidence": null,
+              "note": "こんしゅう is \"this week\". くる already points to where you'll be, so your place can go unsaid.",
+              "slots": [
+                {
+                  "slot": "X1",
+                  "text": "今週",
+                  "reading": "こんしゅう",
+                  "span": [
+                    0,
+                    2
+                  ],
+                  "lps": [
+                    "lp:lex.konshuu.this-week"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S2",
+                  "text": "の",
+                  "reading": "の",
+                  "span": [
+                    2,
+                    3
+                  ],
+                  "lps": [
+                    "lp:gram.no.noun-link"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S3",
+                  "text": "日曜日",
+                  "reading": "にちようび",
+                  "span": [
+                    3,
+                    6
+                  ],
+                  "lps": [
+                    "lp:lex.nichiyoubi.sunday"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S4",
+                  "text": "犬",
+                  "reading": "いぬ",
+                  "span": [
+                    7,
+                    8
+                  ],
+                  "lps": [
+                    "lp:lex.inu.dog"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S5",
+                  "text": "と",
+                  "reading": "と",
+                  "span": [
+                    8,
+                    9
+                  ],
+                  "lps": [
+                    "lp:gram.to.with"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "KURU",
+                  "text": "来る",
+                  "reading": "くる",
+                  "span": [
+                    9,
+                    11
+                  ],
+                  "lps": [
+                    "lp:lex.kuru.come",
+                    "lp:morph.irreg-kuru.core"
+                  ],
+                  "form_lps": [],
+                  "furigana": [
+                    [
+                      "来",
+                      "く"
+                    ]
+                  ]
+                }
+              ],
+              "extra_support_lps": [
+                "lp:lex.konshuu.this-week"
+              ],
+              "form_only_lps": []
+            },
+            {
+              "japanese": "今週の日曜日、犬とうちに来る？",
+              "reading": "こんしゅうのにちようびいぬとうちにくる",
+              "register": {
+                "politeness": "plain",
+                "formality": "casual",
+                "channel": "spoken",
+                "honorific": "none"
+              },
+              "verdict": "full_credit",
+              "expected_target_evidence": "unaided_correct",
+              "unrequested_register_evidence": null,
+              "note": "こんしゅう is \"this week\". こんど is the one coming up.",
+              "slots": [
+                {
+                  "slot": "X1",
+                  "text": "今週",
+                  "reading": "こんしゅう",
+                  "span": [
+                    0,
+                    2
+                  ],
+                  "lps": [
+                    "lp:lex.konshuu.this-week"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S2",
+                  "text": "の",
+                  "reading": "の",
+                  "span": [
+                    2,
+                    3
+                  ],
+                  "lps": [
+                    "lp:gram.no.noun-link"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S3",
+                  "text": "日曜日",
+                  "reading": "にちようび",
+                  "span": [
+                    3,
+                    6
+                  ],
+                  "lps": [
+                    "lp:lex.nichiyoubi.sunday"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S4",
+                  "text": "犬",
+                  "reading": "いぬ",
+                  "span": [
+                    7,
+                    8
+                  ],
+                  "lps": [
+                    "lp:lex.inu.dog"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S5",
+                  "text": "と",
+                  "reading": "と",
+                  "span": [
+                    8,
+                    9
+                  ],
+                  "lps": [
+                    "lp:gram.to.with"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S6",
+                  "text": "うち",
+                  "reading": "うち",
+                  "span": [
+                    9,
+                    11
+                  ],
+                  "lps": [
+                    "lp:lex.uchi.my-home"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "X2",
+                  "text": "に",
+                  "reading": "に",
+                  "span": [
+                    11,
+                    12
+                  ],
+                  "lps": [
+                    "lp:gram.ni.destination"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "KURU",
+                  "text": "来る",
+                  "reading": "くる",
+                  "span": [
+                    12,
+                    14
+                  ],
+                  "lps": [
+                    "lp:lex.kuru.come",
+                    "lp:morph.irreg-kuru.core"
+                  ],
+                  "form_lps": [],
+                  "furigana": [
+                    [
+                      "来",
+                      "く"
+                    ]
+                  ]
+                }
+              ],
+              "extra_support_lps": [
+                "lp:gram.ni.destination",
+                "lp:lex.konshuu.this-week"
               ],
               "form_only_lps": []
             }

@@ -11690,6 +11690,70 @@
                 "lp:gram.da.plain-copula": "unobserved"
               },
               "note": "A bare だ sounds a little blunter than だよ."
+            },
+            {
+              "id": "st:lex.daidokoro.kitchen/intro#alt6",
+              "japanese": "台所にいるよ。",
+              "reading": "だいどころにいるよ",
+              "register": {
+                "politeness": "plain",
+                "formality": "casual",
+                "channel": "spoken",
+                "honorific": "none"
+              },
+              "verdict": "full_credit",
+              "slots": [
+                {
+                  "slot": "N",
+                  "text": "台所",
+                  "reading": "だいどころ",
+                  "span": [
+                    0,
+                    2
+                  ],
+                  "lps": [
+                    "lp:lex.daidokoro.kitchen"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "X1",
+                  "text": "に",
+                  "reading": "に",
+                  "span": [
+                    2,
+                    3
+                  ],
+                  "lps": [],
+                  "form_lps": []
+                },
+                {
+                  "slot": "X2",
+                  "text": "いる",
+                  "reading": "いる",
+                  "span": [
+                    3,
+                    5
+                  ],
+                  "lps": [],
+                  "form_lps": []
+                },
+                {
+                  "slot": "X3",
+                  "text": "よ",
+                  "reading": "よ",
+                  "span": [
+                    5,
+                    6
+                  ],
+                  "lps": [],
+                  "form_lps": []
+                }
+              ],
+              "evidence": {
+                "lp:lex.daidokoro.kitchen": "unaided_correct"
+              },
+              "note": "よ makes it friendlier."
             }
           ]
         },
@@ -18572,6 +18636,16 @@
             "lp:gram.wo.direct-object"
           ],
           "why": "は sounds like the one who did the seeing. That was you, so mark the teacher with を."
+        },
+        {
+          "japanese": "昨日、町に先生を見た。",
+          "reading": "きのうまちにせんせいをみた",
+          "role": "contrast_near_miss",
+          "applies_to": "st:lex.machi.town/delayed_2",
+          "fails_lps": [
+            "lp:gram.de.action-place"
+          ],
+          "why": "に marks where someone is, or where they're going. Here you need the particle for where something happened."
         }
       ],
       "adjudication_notes": [

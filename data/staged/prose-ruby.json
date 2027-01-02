@@ -6568,6 +6568,23 @@
         "surface_occurrence_idx": 0
       }
     ],
+    "lp:lex.fuku.blow": [
+      {
+        "field": "explanation",
+        "item_id": null,
+        "lp_id": "lp:lex.fuku.blow",
+        "run_occurrence_idx": 1,
+        "segments": [
+          {
+            "reading": "かぜ",
+            "text": "風"
+          }
+        ],
+        "sha256": "de7ee35187f94bbaeca3e4c384a224994c467e1c602299b533cc941cff9bdedf",
+        "surface": "風",
+        "surface_occurrence_idx": 0
+      }
+    ],
     "lp:lex.fune.ship": [
       {
         "field": "explanation",
@@ -8887,6 +8904,23 @@
         "surface_occurrence_idx": 0
       }
     ],
+    "lp:lex.kara.empty": [
+      {
+        "field": "explanation",
+        "item_id": null,
+        "lp_id": "lp:lex.kara.empty",
+        "run_occurrence_idx": 0,
+        "segments": [
+          {
+            "reading": "から",
+            "text": "空"
+          }
+        ],
+        "sha256": "64f116e2f084700d2404d634ae9758624f5b0cf21fb882ba796362123ebb9cc3",
+        "surface": "空",
+        "surface_occurrence_idx": 0
+      }
+    ],
     "lp:lex.karada.body": [
       {
         "field": "explanation",
@@ -10316,6 +10350,398 @@
         ],
         "sha256": "4c875fb9370c44ae338698f629b65440ca330e639cea7462117d9dd9b558dd7a",
         "surface": "橋から西",
+        "surface_occurrence_idx": 0
+      }
+    ],
+    "lp:lex.number-byou.seconds": [
+      {
+        "field": "explanation",
+        "item_id": null,
+        "lp_id": "lp:lex.number-byou.seconds",
+        "run_occurrence_idx": 1,
+        "segments": [
+          {
+            "reading": "かん",
+            "text": "間"
+          }
+        ],
+        "sha256": "d0a63e7905d2d17b4cd01d566a8d64d031dd609aec0b019ff334e99de7d3843d",
+        "surface": "間",
+        "surface_occurrence_idx": 0
+      }
+    ],
+    "lp:lex.number-fun.minutes": [
+      {
+        "field": "explanation",
+        "item_id": null,
+        "lp_id": "lp:lex.number-fun.minutes",
+        "run_occurrence_idx": 0,
+        "segments": [
+          {
+            "reading": "ふん",
+            "text": "分"
+          }
+        ],
+        "sha256": "14c8b95ae241837dc9e68d4eed64911e49132539de7698a86cd708a26e325f62",
+        "surface": "分",
+        "surface_occurrence_idx": 0
+      }
+    ],
+    "lp:lex.number-gatsu.month-name": [
+      {
+        "field": "explanation",
+        "item_id": null,
+        "lp_id": "lp:lex.number-gatsu.month-name",
+        "run_occurrence_idx": 0,
+        "segments": [
+          {
+            "reading": "がつ",
+            "text": "月"
+          }
+        ],
+        "sha256": "d4a906beb9aa7c13a59ba7ba1c560c2a9f09e91b42e9a3df47d8afa3c7fa75af",
+        "surface": "月",
+        "surface_occurrence_idx": 0
+      },
+      {
+        "field": "explanation",
+        "item_id": null,
+        "lp_id": "lp:lex.number-gatsu.month-name",
+        "run_occurrence_idx": 1,
+        "segments": [
+          {
+            "reading": "げつ",
+            "text": "月"
+          }
+        ],
+        "sha256": "d4a906beb9aa7c13a59ba7ba1c560c2a9f09e91b42e9a3df47d8afa3c7fa75af",
+        "surface": "月",
+        "surface_occurrence_idx": 0
+      }
+    ],
+    "lp:lex.number-ji.clock-time": [
+      {
+        "field": "explanation",
+        "item_id": null,
+        "lp_id": "lp:lex.number-ji.clock-time",
+        "run_occurrence_idx": 0,
+        "segments": [
+          {
+            "reading": "じ",
+            "text": "時"
+          }
+        ],
+        "sha256": "000674c63f6329bc1462be69c027db87861c7a975455542e7bfbcd78dbd38148",
+        "surface": "時",
+        "surface_occurrence_idx": 0
+      },
+      {
+        "field": "explanation",
+        "item_id": null,
+        "lp_id": "lp:lex.number-ji.clock-time",
+        "run_occurrence_idx": 1,
+        "segments": [
+          {
+            "reading": "はん",
+            "text": "半"
+          }
+        ],
+        "sha256": "000674c63f6329bc1462be69c027db87861c7a975455542e7bfbcd78dbd38148",
+        "surface": "半",
+        "surface_occurrence_idx": 0
+      },
+      {
+        "field": "explanation",
+        "item_id": null,
+        "lp_id": "lp:lex.number-ji.clock-time",
+        "run_occurrence_idx": 2,
+        "segments": [
+          {
+            "reading": "かん",
+            "text": "間"
+          }
+        ],
+        "sha256": "000674c63f6329bc1462be69c027db87861c7a975455542e7bfbcd78dbd38148",
+        "surface": "間",
+        "surface_occurrence_idx": 0
+      }
+    ],
+    "lp:lex.number-jikan.hours": [
+      {
+        "field": "explanation",
+        "item_id": null,
+        "lp_id": "lp:lex.number-jikan.hours",
+        "run_occurrence_idx": 1,
+        "segments": [
+          {
+            "reading": "かん",
+            "text": "間"
+          }
+        ],
+        "sha256": "bb97759b40dc70e9afea566a6cdc96f3bdffe1fe6a2135f128a2c572b5562f5d",
+        "surface": "間",
+        "surface_occurrence_idx": 0
+      }
+    ],
+    "lp:lex.number-ka.days": [
+      {
+        "field": "explanation",
+        "item_id": null,
+        "lp_id": "lp:lex.number-ka.days",
+        "run_occurrence_idx": 0,
+        "segments": [
+          {
+            "reading": "かん",
+            "text": "間"
+          }
+        ],
+        "sha256": "eafbcb5166032cec32824bebfeb87608d1867fb682e01addb0aa669ed12109fd",
+        "surface": "間",
+        "surface_occurrence_idx": 0
+      }
+    ],
+    "lp:lex.number-kagetsu.months": [
+      {
+        "field": "explanation",
+        "item_id": null,
+        "lp_id": "lp:lex.number-kagetsu.months",
+        "run_occurrence_idx": 0,
+        "segments": [
+          {
+            "reading": "げつ",
+            "text": "月"
+          }
+        ],
+        "sha256": "761d320538d34e65393a1845a11d828e6aebf1f032f84e80c639ca409452799b",
+        "surface": "月",
+        "surface_occurrence_idx": 0
+      }
+    ],
+    "lp:lex.number-kai.times": [
+      {
+        "field": "explanation",
+        "item_id": null,
+        "lp_id": "lp:lex.number-kai.times",
+        "run_occurrence_idx": 2,
+        "segments": [
+          {
+            "reading": "め",
+            "text": "目"
+          }
+        ],
+        "sha256": "3e0369f2f347ee045b5d19cd79cfb0f6d9dfc0a79c6671bcbf55bd11727bd8a3",
+        "surface": "目",
+        "surface_occurrence_idx": 0
+      }
+    ],
+    "lp:lex.number-kaime.nth-time": [
+      {
+        "field": "explanation",
+        "item_id": null,
+        "lp_id": "lp:lex.number-kaime.nth-time",
+        "run_occurrence_idx": 2,
+        "segments": [
+          {
+            "reading": "め",
+            "text": "目"
+          }
+        ],
+        "sha256": "cfea321f08dca6628802176151a4f9ed0c20bf6e7230696e7091bbadc26b4843",
+        "surface": "目",
+        "surface_occurrence_idx": 0
+      }
+    ],
+    "lp:lex.number-mei.people-formal": [
+      {
+        "field": "explanation",
+        "item_id": null,
+        "lp_id": "lp:lex.number-mei.people-formal",
+        "run_occurrence_idx": 0,
+        "segments": [
+          {
+            "reading": "めい",
+            "text": "名"
+          }
+        ],
+        "sha256": "9442fd35a8a8d95caf39a315aad5aad582877035131d4bb89266ff1cbfffe98b",
+        "surface": "名",
+        "surface_occurrence_idx": 0
+      },
+      {
+        "field": "explanation",
+        "item_id": null,
+        "lp_id": "lp:lex.number-mei.people-formal",
+        "run_occurrence_idx": 1,
+        "segments": [
+          {
+            "reading": "にん",
+            "text": "人"
+          }
+        ],
+        "sha256": "9442fd35a8a8d95caf39a315aad5aad582877035131d4bb89266ff1cbfffe98b",
+        "surface": "人",
+        "surface_occurrence_idx": 0
+      }
+    ],
+    "lp:lex.number-nen.years": [
+      {
+        "field": "explanation",
+        "item_id": null,
+        "lp_id": "lp:lex.number-nen.years",
+        "run_occurrence_idx": 0,
+        "segments": [
+          {
+            "reading": "ねん",
+            "text": "年"
+          }
+        ],
+        "sha256": "cd5adb8fceffc53215b37f5d101414717899e485fa42d42ed6b2dcaebbd5d259",
+        "surface": "年",
+        "surface_occurrence_idx": 0
+      },
+      {
+        "field": "explanation",
+        "item_id": null,
+        "lp_id": "lp:lex.number-nen.years",
+        "run_occurrence_idx": 1,
+        "segments": [
+          {
+            "reading": "かん",
+            "text": "間"
+          }
+        ],
+        "sha256": "cd5adb8fceffc53215b37f5d101414717899e485fa42d42ed6b2dcaebbd5d259",
+        "surface": "間",
+        "surface_occurrence_idx": 0
+      }
+    ],
+    "lp:lex.number-nenkan.years-duration": [
+      {
+        "field": "explanation",
+        "item_id": null,
+        "lp_id": "lp:lex.number-nenkan.years-duration",
+        "run_occurrence_idx": 1,
+        "segments": [
+          {
+            "reading": "ねん",
+            "text": "年"
+          }
+        ],
+        "sha256": "76563dc3d0e6561fd764e1c13d16cba4e1f9935ef061dbb090becbbc11b0640a",
+        "surface": "年",
+        "surface_occurrence_idx": 0
+      },
+      {
+        "field": "explanation",
+        "item_id": null,
+        "lp_id": "lp:lex.number-nenkan.years-duration",
+        "run_occurrence_idx": 2,
+        "segments": [
+          {
+            "reading": "かん",
+            "text": "間"
+          }
+        ],
+        "sha256": "76563dc3d0e6561fd764e1c13d16cba4e1f9935ef061dbb090becbbc11b0640a",
+        "surface": "間",
+        "surface_occurrence_idx": 0
+      }
+    ],
+    "lp:lex.number-nichi.days": [
+      {
+        "field": "explanation",
+        "item_id": null,
+        "lp_id": "lp:lex.number-nichi.days",
+        "run_occurrence_idx": 0,
+        "segments": [
+          {
+            "reading": "にち",
+            "text": "日"
+          }
+        ],
+        "sha256": "c7e5878e351db20f2d50a281f4ae3b44ad7aa43d5a5cffd40afd3626fa9e6935",
+        "surface": "日",
+        "surface_occurrence_idx": 0
+      },
+      {
+        "field": "explanation",
+        "item_id": null,
+        "lp_id": "lp:lex.number-nichi.days",
+        "run_occurrence_idx": 1,
+        "segments": [
+          {
+            "reading": "かん",
+            "text": "間"
+          }
+        ],
+        "sha256": "c7e5878e351db20f2d50a281f4ae3b44ad7aa43d5a5cffd40afd3626fa9e6935",
+        "surface": "間",
+        "surface_occurrence_idx": 0
+      }
+    ],
+    "lp:lex.number-nin.people": [
+      {
+        "field": "explanation",
+        "item_id": null,
+        "lp_id": "lp:lex.number-nin.people",
+        "run_occurrence_idx": 0,
+        "segments": [
+          {
+            "reading": "にん",
+            "text": "人"
+          }
+        ],
+        "sha256": "52cbb64c875badb2829ea890282b145ea186d60a2b24e00d5916f883c3ba6aa6",
+        "surface": "人",
+        "surface_occurrence_idx": 0
+      },
+      {
+        "field": "explanation",
+        "item_id": null,
+        "lp_id": "lp:lex.number-nin.people",
+        "run_occurrence_idx": 3,
+        "segments": [
+          {
+            "reading": "めい",
+            "text": "名"
+          }
+        ],
+        "sha256": "52cbb64c875badb2829ea890282b145ea186d60a2b24e00d5916f883c3ba6aa6",
+        "surface": "名",
+        "surface_occurrence_idx": 0
+      }
+    ],
+    "lp:lex.number-shuukan.weeks": [
+      {
+        "field": "explanation",
+        "item_id": null,
+        "lp_id": "lp:lex.number-shuukan.weeks",
+        "run_occurrence_idx": 1,
+        "segments": [
+          {
+            "reading": "かん",
+            "text": "間"
+          }
+        ],
+        "sha256": "1de0568939e696ab763af3f1725560ad17286ca7167b1fa2966713e7e80005ce",
+        "surface": "間",
+        "surface_occurrence_idx": 0
+      }
+    ],
+    "lp:lex.number-wari.tenths": [
+      {
+        "field": "explanation",
+        "item_id": null,
+        "lp_id": "lp:lex.number-wari.tenths",
+        "run_occurrence_idx": 0,
+        "segments": [
+          {
+            "reading": "わり",
+            "text": "割"
+          }
+        ],
+        "sha256": "99f3f9c7b6f4693e34bdfd9c2bca935ae9f3375ecd18593feb53b2fe6f062497",
+        "surface": "割",
         "surface_occurrence_idx": 0
       }
     ],
@@ -17607,6 +18033,12 @@
         "text": "世界的"
       }
     ],
+    "世紀": [
+      {
+        "reading": "せいき",
+        "text": "世紀"
+      }
+    ],
     "世話": [
       {
         "reading": "せわ",
@@ -18456,6 +18888,12 @@
       {
         "reading": "にそく",
         "text": "二足"
+      }
+    ],
+    "二週間前": [
+      {
+        "reading": "にしゅうかんまえ",
+        "text": "二週間前"
       }
     ],
     "二階": [
@@ -21604,6 +22042,12 @@
         "text": "修理中"
       }
     ],
+    "俳優": [
+      {
+        "reading": "はいゆう",
+        "text": "俳優"
+      }
+    ],
     "俺": [
       {
         "reading": "おれ",
@@ -21623,6 +22067,12 @@
       {
         "reading": "そうこ",
         "text": "倉庫"
+      }
+    ],
+    "個": [
+      {
+        "reading": "こ",
+        "text": "個"
       }
     ],
     "個人的": [
@@ -22456,6 +22906,15 @@
         "text": "るべからず"
       }
     ],
+    "入れる": [
+      {
+        "reading": "い",
+        "text": "入"
+      },
+      {
+        "text": "れる"
+      }
+    ],
     "入ろう": [
       {
         "reading": "はい",
@@ -22689,6 +23148,12 @@
         "text": "八十年代"
       }
     ],
+    "八時": [
+      {
+        "reading": "はちじ",
+        "text": "八時"
+      }
+    ],
     "八時間立って": [
       {
         "reading": "はちじかんた",
@@ -22811,6 +23276,12 @@
       },
       {
         "text": "ねる"
+      }
+    ],
+    "円": [
+      {
+        "reading": "えん",
+        "text": "円"
       }
     ],
     "冊": [
@@ -24285,6 +24756,12 @@
         "text": "北風"
       }
     ],
+    "匹": [
+      {
+        "reading": "ひき",
+        "text": "匹"
+      }
+    ],
     "医学方面": [
       {
         "reading": "いがくほうめん",
@@ -24732,6 +25209,12 @@
       {
         "reading": "はんがく",
         "text": "半額"
+      }
+    ],
+    "卒業": [
+      {
+        "reading": "そつぎょう",
+        "text": "卒業"
       }
     ],
     "卒業する": [
@@ -26634,6 +27117,12 @@
         "text": "四月"
       }
     ],
+    "回": [
+      {
+        "reading": "かい",
+        "text": "回"
+      }
+    ],
     "回る": [
       {
         "reading": "まわ",
@@ -26650,6 +27139,12 @@
       },
       {
         "text": "ろう"
+      }
+    ],
+    "回目": [
+      {
+        "reading": "かいめ",
+        "text": "回目"
       }
     ],
     "困って": [
@@ -27158,6 +27653,12 @@
         "text": "えて"
       }
     ],
+    "声優": [
+      {
+        "reading": "せいゆう",
+        "text": "声優"
+      }
+    ],
     "売って": [
       {
         "reading": "う",
@@ -27535,6 +28036,15 @@
       },
       {
         "text": "して"
+      }
+    ],
+    "外す": [
+      {
+        "reading": "はず",
+        "text": "外"
+      },
+      {
+        "text": "す"
       }
     ],
     "外におります": [
@@ -28339,6 +28849,12 @@
         "text": "女"
       }
     ],
+    "女優": [
+      {
+        "reading": "じょゆう",
+        "text": "女優"
+      }
+    ],
     "奴": [
       {
         "reading": "やつ",
@@ -28361,6 +28877,15 @@
       },
       {
         "text": "きなだけあって"
+      }
+    ],
+    "好み": [
+      {
+        "reading": "この",
+        "text": "好"
+      },
+      {
+        "text": "み"
       }
     ],
     "好みにかなう": [
@@ -29365,6 +29890,12 @@
         "text": "容易"
       }
     ],
+    "宿": [
+      {
+        "reading": "やど",
+        "text": "宿"
+      }
+    ],
     "宿題": [
       {
         "reading": "しゅくだい",
@@ -30066,6 +30597,12 @@
         "text": "をなす"
       }
     ],
+    "山奥": [
+      {
+        "reading": "やまおく",
+        "text": "山奥"
+      }
+    ],
     "山小屋": [
       {
         "reading": "やまごや",
@@ -30628,10 +31165,22 @@
         "text": "年代"
       }
     ],
+    "年前": [
+      {
+        "reading": "ねんまえ",
+        "text": "年前"
+      }
+    ],
     "年賀状": [
       {
         "reading": "ねんがじょう",
         "text": "年賀状"
+      }
+    ],
+    "年間": [
+      {
+        "reading": "ねんかん",
+        "text": "年間"
       }
     ],
     "年齢": [
@@ -30858,6 +31407,18 @@
       {
         "reading": "てんちょう",
         "text": "店長"
+      }
+    ],
+    "度": [
+      {
+        "reading": "ど",
+        "text": "度"
+      }
+    ],
+    "度目": [
+      {
+        "reading": "どめ",
+        "text": "度目"
       }
     ],
     "座った": [
@@ -33199,6 +33760,24 @@
         "text": "い"
       }
     ],
+    "慌てて": [
+      {
+        "reading": "あわ",
+        "text": "慌"
+      },
+      {
+        "text": "てて"
+      }
+    ],
+    "慌てる": [
+      {
+        "reading": "あわ",
+        "text": "慌"
+      },
+      {
+        "text": "てる"
+      }
+    ],
     "慎重": [
       {
         "reading": "しんちょう",
@@ -33867,6 +34446,12 @@
       },
       {
         "text": "かれて"
+      }
+    ],
+    "招待": [
+      {
+        "reading": "しょうたい",
+        "text": "招待"
       }
     ],
     "招待する": [
@@ -34913,6 +35498,12 @@
         "text": "の"
       }
     ],
+    "旅人": [
+      {
+        "reading": "たびびと",
+        "text": "旅人"
+      }
+    ],
     "旅行": [
       {
         "reading": "りょこう",
@@ -35760,6 +36351,15 @@
         "text": "かかった"
       }
     ],
+    "暖かく": [
+      {
+        "reading": "あたた",
+        "text": "暖"
+      },
+      {
+        "text": "かく"
+      }
+    ],
     "暗い": [
       {
         "reading": "くら",
@@ -35850,6 +36450,15 @@
         "text": "曜日"
       }
     ],
+    "曲がっている": [
+      {
+        "reading": "ま",
+        "text": "曲"
+      },
+      {
+        "text": "がっている"
+      }
+    ],
     "曲がる": [
       {
         "reading": "ま",
@@ -35857,6 +36466,15 @@
       },
       {
         "text": "がる"
+      }
+    ],
+    "曲げる": [
+      {
+        "reading": "ま",
+        "text": "曲"
+      },
+      {
+        "text": "げる"
       }
     ],
     "曲は": [
@@ -37240,6 +37858,12 @@
         "text": "き"
       }
     ],
+    "杯": [
+      {
+        "reading": "はい",
+        "text": "杯"
+      }
+    ],
     "東": [
       {
         "reading": "ひがし",
@@ -38411,6 +39035,15 @@
         "text": "段々"
       }
     ],
+    "殺す": [
+      {
+        "reading": "ころ",
+        "text": "殺"
+      },
+      {
+        "text": "す"
+      }
+    ],
     "母": [
       {
         "reading": "はは",
@@ -38911,6 +39544,22 @@
         "text": "をつける"
       }
     ],
+    "気を遣う": [
+      {
+        "reading": "き",
+        "text": "気"
+      },
+      {
+        "text": "を"
+      },
+      {
+        "reading": "つか",
+        "text": "遣"
+      },
+      {
+        "text": "う"
+      }
+    ],
     "気候": [
       {
         "reading": "きこう",
@@ -38945,6 +39594,15 @@
       },
       {
         "text": "い"
+      }
+    ],
+    "気配り": [
+      {
+        "reading": "きくば",
+        "text": "気配"
+      },
+      {
+        "text": "り"
       }
     ],
     "水": [
@@ -41990,6 +42648,12 @@
         "text": "留守"
       }
     ],
+    "番": [
+      {
+        "reading": "ばん",
+        "text": "番"
+      }
+    ],
     "番号": [
       {
         "reading": "ばんごう",
@@ -43521,6 +44185,12 @@
         "text": "しい"
       }
     ],
+    "社員": [
+      {
+        "reading": "しゃいん",
+        "text": "社員"
+      }
+    ],
     "社長": [
       {
         "reading": "しゃちょう",
@@ -43862,6 +44532,12 @@
         "text": "科目"
       }
     ],
+    "秒": [
+      {
+        "reading": "びょう",
+        "text": "秒"
+      }
+    ],
     "秘密": [
       {
         "reading": "ひみつ",
@@ -44008,6 +44684,19 @@
       {
         "reading": "べや",
         "text": "部屋"
+      }
+    ],
+    "空の箱": [
+      {
+        "reading": "から",
+        "text": "空"
+      },
+      {
+        "text": "の"
+      },
+      {
+        "reading": "はこ",
+        "text": "箱"
       }
     ],
     "空は真っ暗": [
@@ -44688,6 +45377,12 @@
       {
         "reading": "かみ",
         "text": "紙"
+      }
+    ],
+    "紙一重": [
+      {
+        "reading": "かみひとえ",
+        "text": "紙一重"
       }
     ],
     "紙全体": [
@@ -46033,6 +46728,12 @@
       {
         "reading": "わき",
         "text": "脇"
+      }
+    ],
+    "脚": [
+      {
+        "reading": "あし",
+        "text": "脚"
       }
     ],
     "脚の間": [
@@ -47979,6 +48680,28 @@
         "text": "観客"
       }
     ],
+    "角": [
+      {
+        "reading": "かど",
+        "text": "角"
+      }
+    ],
+    "角を曲がる": [
+      {
+        "reading": "かど",
+        "text": "角"
+      },
+      {
+        "text": "を"
+      },
+      {
+        "reading": "ま",
+        "text": "曲"
+      },
+      {
+        "text": "がる"
+      }
+    ],
     "触っ": [
       {
         "reading": "さわ",
@@ -49379,6 +50102,12 @@
         "text": "謎"
       }
     ],
+    "講演": [
+      {
+        "reading": "こうえん",
+        "text": "講演"
+      }
+    ],
     "謝って": [
       {
         "reading": "あやま",
@@ -50568,6 +51297,12 @@
         "text": "同士"
       }
     ],
+    "軒": [
+      {
+        "reading": "けん",
+        "text": "軒"
+      }
+    ],
     "転ばないように気をつける": [
       {
         "reading": "ころ",
@@ -50669,6 +51404,18 @@
       {
         "reading": "じしょ",
         "text": "辞書"
+      }
+    ],
+    "農家": [
+      {
+        "reading": "のうか",
+        "text": "農家"
+      }
+    ],
+    "農業": [
+      {
+        "reading": "のうぎょう",
+        "text": "農業"
       }
     ],
     "辺り": [
@@ -51108,6 +51855,18 @@
       {
         "reading": "しゅうまつ",
         "text": "週末"
+      }
+    ],
+    "週間": [
+      {
+        "reading": "しゅうかん",
+        "text": "週間"
+      }
+    ],
+    "週間前": [
+      {
+        "reading": "しゅうかんまえ",
+        "text": "週間前"
       }
     ],
     "進む": [
@@ -51805,6 +52564,12 @@
         "text": "です"
       }
     ],
+    "避難": [
+      {
+        "reading": "ひなん",
+        "text": "避難"
+      }
+    ],
     "部分": [
       {
         "reading": "ぶぶん",
@@ -52412,6 +53177,15 @@
       },
       {
         "text": "けようとした"
+      }
+    ],
+    "開ける": [
+      {
+        "reading": "あ",
+        "text": "開"
+      },
+      {
+        "text": "ける"
       }
     ],
     "開こう": [
@@ -53708,6 +54482,12 @@
         "text": "す"
       }
     ],
+    "非常": [
+      {
+        "reading": "ひじょう",
+        "text": "非常"
+      }
+    ],
     "非常に": [
       {
         "reading": "ひじょう",
@@ -53717,10 +54497,29 @@
         "text": "に"
       }
     ],
+    "非常の時": [
+      {
+        "reading": "ひじょう",
+        "text": "非常"
+      },
+      {
+        "text": "の"
+      },
+      {
+        "reading": "とき",
+        "text": "時"
+      }
+    ],
     "非常口": [
       {
         "reading": "ひじょうぐち",
         "text": "非常口"
+      }
+    ],
+    "非難": [
+      {
+        "reading": "ひなん",
+        "text": "非難"
       }
     ],
     "非難には当たらない": [
@@ -55117,6 +55916,12 @@
       },
       {
         "text": "だ"
+      }
+    ],
+    "高々": [
+      {
+        "reading": "たかだか",
+        "text": "高々"
       }
     ],
     "高い": [

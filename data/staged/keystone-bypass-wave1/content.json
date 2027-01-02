@@ -1261,7 +1261,7 @@
         "use": "topic lead only"
       },
       "production_contrast": {
-        "summary": "Placing something directly next to another of the same sort, as opposed to just close by.",
+        "summary": "The place right next to another, like the house or seat next door, as opposed to just close by.",
         "contrast_axis": "lexical_sense",
         "target_choice_tag": "directly_next_to_with_nothing_between",
         "default_or_distractor_tags": [
@@ -3882,6 +3882,26 @@
           "expected_target_evidence": "unaided_error",
           "expected_blamed_evidence": "unaided_error",
           "expected_view": "not_placed"
+        },
+        {
+          "japanese": "明日は行く？",
+          "reading": "あしたはいく",
+          "role": "contrast_near_miss",
+          "applies_to": "st:kbw1.morph.dict.godan/bypass_1",
+          "fails_lps": [
+            "lp:gram.mo.also"
+          ],
+          "why": "は sets tomorrow apart from today. They're here today as well, so you need the particle for \"too\"."
+        },
+        {
+          "japanese": "明日が行く？",
+          "reading": "あしたがいく",
+          "role": "contrast_near_miss",
+          "applies_to": "st:kbw1.morph.dict.godan/bypass_1",
+          "fails_lps": [
+            "lp:gram.mo.also"
+          ],
+          "why": "が would make tomorrow the one who's going. You need the particle for \"too\"."
         }
       ],
       "sentences": [
@@ -11902,7 +11922,7 @@
         "use": "topic lead only"
       },
       "production_contrast": {
-        "summary": "Saying what something sells for, as opposed to what you paid or what a whole trip cost.",
+        "summary": "To cost a certain amount, for something on sale, as opposed to what you paid or what a whole trip cost.",
         "contrast_axis": "lexical_sense",
         "target_choice_tag": "a_thing_has_this_price",
         "default_or_distractor_tags": [
@@ -19076,6 +19096,178 @@
                 }
               ],
               "extra_support_lps": [],
+              "form_only_lps": []
+            },
+            {
+              "japanese": "お茶とお水をください。",
+              "reading": "おちゃとおみずをください",
+              "register": {
+                "politeness": "polite",
+                "formality": "neutral",
+                "channel": "spoken",
+                "honorific": "none"
+              },
+              "verdict": "full_credit",
+              "expected_target_evidence": "unaided_correct",
+              "unrequested_register_evidence": null,
+              "note": "お makes the water sound softer. Many people say it when they order.",
+              "slots": [
+                {
+                  "slot": "FIRST",
+                  "text": "お茶",
+                  "reading": "おちゃ",
+                  "span": [
+                    0,
+                    2
+                  ],
+                  "lps": [
+                    "lp:lex.ocha.tea"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "TO",
+                  "text": "と",
+                  "reading": "と",
+                  "span": [
+                    2,
+                    3
+                  ],
+                  "lps": [
+                    "lp:gram.to.and"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "X1",
+                  "text": "お水",
+                  "reading": "おみず",
+                  "span": [
+                    3,
+                    5
+                  ],
+                  "lps": [
+                    "lp:lex.mizu.water",
+                    "lp:reg.o-prefix.polite"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S4",
+                  "text": "を",
+                  "reading": "を",
+                  "span": [
+                    5,
+                    6
+                  ],
+                  "lps": [
+                    "lp:gram.wo.direct-object"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S5",
+                  "text": "ください",
+                  "reading": "ください",
+                  "span": [
+                    6,
+                    10
+                  ],
+                  "lps": [
+                    "lp:gram.kudasai.request"
+                  ],
+                  "form_lps": []
+                }
+              ],
+              "extra_support_lps": [
+                "lp:reg.o-prefix.polite"
+              ],
+              "form_only_lps": []
+            },
+            {
+              "japanese": "お水とお茶をください。",
+              "reading": "おみずとおちゃをください",
+              "register": {
+                "politeness": "polite",
+                "formality": "neutral",
+                "channel": "spoken",
+                "honorific": "none"
+              },
+              "verdict": "full_credit",
+              "expected_target_evidence": "unaided_correct",
+              "unrequested_register_evidence": null,
+              "note": "お makes the water sound softer. The order doesn't matter.",
+              "slots": [
+                {
+                  "slot": "X1",
+                  "text": "お水",
+                  "reading": "おみず",
+                  "span": [
+                    0,
+                    2
+                  ],
+                  "lps": [
+                    "lp:lex.mizu.water",
+                    "lp:reg.o-prefix.polite"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "TO",
+                  "text": "と",
+                  "reading": "と",
+                  "span": [
+                    2,
+                    3
+                  ],
+                  "lps": [
+                    "lp:gram.to.and"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "FIRST",
+                  "text": "お茶",
+                  "reading": "おちゃ",
+                  "span": [
+                    3,
+                    5
+                  ],
+                  "lps": [
+                    "lp:lex.ocha.tea"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S4",
+                  "text": "を",
+                  "reading": "を",
+                  "span": [
+                    5,
+                    6
+                  ],
+                  "lps": [
+                    "lp:gram.wo.direct-object"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S5",
+                  "text": "ください",
+                  "reading": "ください",
+                  "span": [
+                    6,
+                    10
+                  ],
+                  "lps": [
+                    "lp:gram.kudasai.request"
+                  ],
+                  "form_lps": []
+                }
+              ],
+              "extra_support_lps": [
+                "lp:reg.o-prefix.polite"
+              ],
               "form_only_lps": []
             }
           ],

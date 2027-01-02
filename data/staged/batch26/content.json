@@ -10065,6 +10065,606 @@
                 "lp:lex.anna-ni.that-much-known"
               ],
               "form_only_lps": []
+            },
+            {
+              "japanese": "あんな大きい犬は初めて見た。",
+              "reading": "あんなおおきいいぬははじめてみた",
+              "register": {
+                "politeness": "plain",
+                "formality": "casual",
+                "channel": "spoken",
+                "honorific": "none"
+              },
+              "verdict": "full_credit",
+              "expected_target_evidence": "unaided_correct",
+              "unrequested_register_evidence": null,
+              "note": "は works too. It sets this dog against the ones you've seen before.",
+              "slots": [
+                {
+                  "slot": "KIND",
+                  "text": "あんな",
+                  "reading": "あんな",
+                  "span": [
+                    0,
+                    3
+                  ],
+                  "lps": [
+                    "lp:lex.anna.that-kind-of"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S2",
+                  "text": "大きい",
+                  "reading": "おおきい",
+                  "span": [
+                    3,
+                    6
+                  ],
+                  "lps": [
+                    "lp:lex.ookii.big"
+                  ],
+                  "form_lps": [],
+                  "furigana": [
+                    [
+                      "大",
+                      "おお"
+                    ]
+                  ]
+                },
+                {
+                  "slot": "S3",
+                  "text": "犬",
+                  "reading": "いぬ",
+                  "span": [
+                    6,
+                    7
+                  ],
+                  "lps": [
+                    "lp:lex.inu.dog"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "X1",
+                  "text": "は",
+                  "reading": "は",
+                  "span": [
+                    7,
+                    8
+                  ],
+                  "lps": [
+                    "lp:gram.wa.topic"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S4",
+                  "text": "初めて",
+                  "reading": "はじめて",
+                  "span": [
+                    8,
+                    11
+                  ],
+                  "lps": [
+                    "lp:lex.hajimete.for-first-time"
+                  ],
+                  "form_lps": [],
+                  "furigana": [
+                    [
+                      "初",
+                      "はじ"
+                    ]
+                  ]
+                },
+                {
+                  "slot": "S5",
+                  "text": "見た",
+                  "reading": "みた",
+                  "span": [
+                    11,
+                    13
+                  ],
+                  "lps": [
+                    "lp:lex.miru.watch",
+                    "lp:morph.plain-past.ichidan"
+                  ],
+                  "form_lps": [],
+                  "furigana": [
+                    [
+                      "見",
+                      "み"
+                    ]
+                  ]
+                }
+              ],
+              "extra_support_lps": [
+                "lp:gram.wa.topic"
+              ],
+              "form_only_lps": []
+            },
+            {
+              "japanese": "あんな大きい犬は初めて見たよ。",
+              "reading": "あんなおおきいいぬははじめてみたよ",
+              "register": {
+                "politeness": "plain",
+                "formality": "casual",
+                "channel": "spoken",
+                "honorific": "none"
+              },
+              "verdict": "full_credit",
+              "expected_target_evidence": "unaided_correct",
+              "unrequested_register_evidence": null,
+              "note": "は works too. It sets this dog against the ones you've seen before.",
+              "slots": [
+                {
+                  "slot": "KIND",
+                  "text": "あんな",
+                  "reading": "あんな",
+                  "span": [
+                    0,
+                    3
+                  ],
+                  "lps": [
+                    "lp:lex.anna.that-kind-of"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S2",
+                  "text": "大きい",
+                  "reading": "おおきい",
+                  "span": [
+                    3,
+                    6
+                  ],
+                  "lps": [
+                    "lp:lex.ookii.big"
+                  ],
+                  "form_lps": [],
+                  "furigana": [
+                    [
+                      "大",
+                      "おお"
+                    ]
+                  ]
+                },
+                {
+                  "slot": "S3",
+                  "text": "犬",
+                  "reading": "いぬ",
+                  "span": [
+                    6,
+                    7
+                  ],
+                  "lps": [
+                    "lp:lex.inu.dog"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "X1",
+                  "text": "は",
+                  "reading": "は",
+                  "span": [
+                    7,
+                    8
+                  ],
+                  "lps": [
+                    "lp:gram.wa.topic"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S4",
+                  "text": "初めて",
+                  "reading": "はじめて",
+                  "span": [
+                    8,
+                    11
+                  ],
+                  "lps": [
+                    "lp:lex.hajimete.for-first-time"
+                  ],
+                  "form_lps": [],
+                  "furigana": [
+                    [
+                      "初",
+                      "はじ"
+                    ]
+                  ]
+                },
+                {
+                  "slot": "S5",
+                  "text": "見た",
+                  "reading": "みた",
+                  "span": [
+                    11,
+                    13
+                  ],
+                  "lps": [
+                    "lp:lex.miru.watch",
+                    "lp:morph.plain-past.ichidan"
+                  ],
+                  "form_lps": [],
+                  "furigana": [
+                    [
+                      "見",
+                      "み"
+                    ]
+                  ]
+                },
+                {
+                  "slot": "S6",
+                  "text": "よ",
+                  "reading": "よ",
+                  "span": [
+                    13,
+                    14
+                  ],
+                  "lps": [
+                    "lp:disc.yo.informing"
+                  ],
+                  "form_lps": []
+                }
+              ],
+              "extra_support_lps": [
+                "lp:gram.wa.topic"
+              ],
+              "form_only_lps": []
+            },
+            {
+              "japanese": "あんな大きな犬は初めて見た。",
+              "reading": "あんなおおきないぬははじめてみた",
+              "register": {
+                "politeness": "plain",
+                "formality": "casual",
+                "channel": "spoken",
+                "honorific": "none"
+              },
+              "verdict": "full_credit",
+              "expected_target_evidence": "unaided_correct",
+              "unrequested_register_evidence": null,
+              "note": "おおきな means the same as おおきい. It only goes before a noun.",
+              "slots": [
+                {
+                  "slot": "KIND",
+                  "text": "あんな",
+                  "reading": "あんな",
+                  "span": [
+                    0,
+                    3
+                  ],
+                  "lps": [
+                    "lp:lex.anna.that-kind-of"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "X1",
+                  "text": "大きな",
+                  "reading": "おおきな",
+                  "span": [
+                    3,
+                    6
+                  ],
+                  "lps": [
+                    "lp:lex.ookina.big-attributive"
+                  ],
+                  "form_lps": [],
+                  "furigana": [
+                    [
+                      "大",
+                      "おお"
+                    ]
+                  ]
+                },
+                {
+                  "slot": "S3",
+                  "text": "犬",
+                  "reading": "いぬ",
+                  "span": [
+                    6,
+                    7
+                  ],
+                  "lps": [
+                    "lp:lex.inu.dog"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "X2",
+                  "text": "は",
+                  "reading": "は",
+                  "span": [
+                    7,
+                    8
+                  ],
+                  "lps": [
+                    "lp:gram.wa.topic"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S4",
+                  "text": "初めて",
+                  "reading": "はじめて",
+                  "span": [
+                    8,
+                    11
+                  ],
+                  "lps": [
+                    "lp:lex.hajimete.for-first-time"
+                  ],
+                  "form_lps": [],
+                  "furigana": [
+                    [
+                      "初",
+                      "はじ"
+                    ]
+                  ]
+                },
+                {
+                  "slot": "S5",
+                  "text": "見た",
+                  "reading": "みた",
+                  "span": [
+                    11,
+                    13
+                  ],
+                  "lps": [
+                    "lp:lex.miru.watch",
+                    "lp:morph.plain-past.ichidan"
+                  ],
+                  "form_lps": [],
+                  "furigana": [
+                    [
+                      "見",
+                      "み"
+                    ]
+                  ]
+                }
+              ],
+              "extra_support_lps": [
+                "lp:gram.wa.topic",
+                "lp:lex.ookina.big-attributive"
+              ],
+              "form_only_lps": []
+            },
+            {
+              "japanese": "あんな大きな犬を初めて見た。",
+              "reading": "あんなおおきないぬをはじめてみた",
+              "register": {
+                "politeness": "plain",
+                "formality": "casual",
+                "channel": "spoken",
+                "honorific": "none"
+              },
+              "verdict": "full_credit",
+              "expected_target_evidence": "unaided_correct",
+              "unrequested_register_evidence": null,
+              "note": "を is fine. In speech it often drops out.",
+              "slots": [
+                {
+                  "slot": "KIND",
+                  "text": "あんな",
+                  "reading": "あんな",
+                  "span": [
+                    0,
+                    3
+                  ],
+                  "lps": [
+                    "lp:lex.anna.that-kind-of"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "X1",
+                  "text": "大きな",
+                  "reading": "おおきな",
+                  "span": [
+                    3,
+                    6
+                  ],
+                  "lps": [
+                    "lp:lex.ookina.big-attributive"
+                  ],
+                  "form_lps": [],
+                  "furigana": [
+                    [
+                      "大",
+                      "おお"
+                    ]
+                  ]
+                },
+                {
+                  "slot": "S3",
+                  "text": "犬",
+                  "reading": "いぬ",
+                  "span": [
+                    6,
+                    7
+                  ],
+                  "lps": [
+                    "lp:lex.inu.dog"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "X2",
+                  "text": "を",
+                  "reading": "を",
+                  "span": [
+                    7,
+                    8
+                  ],
+                  "lps": [
+                    "lp:gram.wo.direct-object"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S4",
+                  "text": "初めて",
+                  "reading": "はじめて",
+                  "span": [
+                    8,
+                    11
+                  ],
+                  "lps": [
+                    "lp:lex.hajimete.for-first-time"
+                  ],
+                  "form_lps": [],
+                  "furigana": [
+                    [
+                      "初",
+                      "はじ"
+                    ]
+                  ]
+                },
+                {
+                  "slot": "S5",
+                  "text": "見た",
+                  "reading": "みた",
+                  "span": [
+                    11,
+                    13
+                  ],
+                  "lps": [
+                    "lp:lex.miru.watch",
+                    "lp:morph.plain-past.ichidan"
+                  ],
+                  "form_lps": [],
+                  "furigana": [
+                    [
+                      "見",
+                      "み"
+                    ]
+                  ]
+                }
+              ],
+              "extra_support_lps": [
+                "lp:gram.wo.direct-object",
+                "lp:lex.ookina.big-attributive"
+              ],
+              "form_only_lps": []
+            },
+            {
+              "japanese": "あんな大きな犬、初めて見たよ。",
+              "reading": "あんなおおきないぬはじめてみたよ",
+              "register": {
+                "politeness": "plain",
+                "formality": "casual",
+                "channel": "spoken",
+                "honorific": "none"
+              },
+              "verdict": "full_credit",
+              "expected_target_evidence": "unaided_correct",
+              "unrequested_register_evidence": null,
+              "note": "おおきな means the same as おおきい. It only goes before a noun.",
+              "slots": [
+                {
+                  "slot": "KIND",
+                  "text": "あんな",
+                  "reading": "あんな",
+                  "span": [
+                    0,
+                    3
+                  ],
+                  "lps": [
+                    "lp:lex.anna.that-kind-of"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "X1",
+                  "text": "大きな",
+                  "reading": "おおきな",
+                  "span": [
+                    3,
+                    6
+                  ],
+                  "lps": [
+                    "lp:lex.ookina.big-attributive"
+                  ],
+                  "form_lps": [],
+                  "furigana": [
+                    [
+                      "大",
+                      "おお"
+                    ]
+                  ]
+                },
+                {
+                  "slot": "S3",
+                  "text": "犬",
+                  "reading": "いぬ",
+                  "span": [
+                    6,
+                    7
+                  ],
+                  "lps": [
+                    "lp:lex.inu.dog"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S4",
+                  "text": "初めて",
+                  "reading": "はじめて",
+                  "span": [
+                    8,
+                    11
+                  ],
+                  "lps": [
+                    "lp:lex.hajimete.for-first-time"
+                  ],
+                  "form_lps": [],
+                  "furigana": [
+                    [
+                      "初",
+                      "はじ"
+                    ]
+                  ]
+                },
+                {
+                  "slot": "S5",
+                  "text": "見た",
+                  "reading": "みた",
+                  "span": [
+                    11,
+                    13
+                  ],
+                  "lps": [
+                    "lp:lex.miru.watch",
+                    "lp:morph.plain-past.ichidan"
+                  ],
+                  "form_lps": [],
+                  "furigana": [
+                    [
+                      "見",
+                      "み"
+                    ]
+                  ]
+                },
+                {
+                  "slot": "S6",
+                  "text": "よ",
+                  "reading": "よ",
+                  "span": [
+                    13,
+                    14
+                  ],
+                  "lps": [
+                    "lp:disc.yo.informing"
+                  ],
+                  "form_lps": []
+                }
+              ],
+              "extra_support_lps": [
+                "lp:lex.ookina.big-attributive"
+              ],
+              "form_only_lps": []
             }
           ]
         },

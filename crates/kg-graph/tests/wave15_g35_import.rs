@@ -23,7 +23,7 @@ use serde_json::Value;
 const EDITION_DIGEST: &str =
     "sha256:ef0bca9739c10f8bc40f6ad9e1697254d0cce3e42b2557c516412178c3c3d334";
 const PROSE_RUBY_SHA256: &str =
-    "b48a0453066601adf7b7f86553f204cdf7e65cae230902add467dac0ed59cd1e";
+    "ae7a265aa84f3c192ba42b4cbdf82517ab8b6d892001ab3fd9579a4f079cc4ad";
 
 struct Gate35Spec {
     pack: &'static str,
@@ -177,7 +177,7 @@ fn wave15_g35_packs_d39_bridge_b_prose_ruby_and_90pack_graph_are_valid() {
             content_sha_cache.insert(name, sha256_hex(&fs::read(&cp).expect("read content")));
         }
     }
-    assert_eq!(graph_cache.len(), 90);
+    assert_eq!(graph_cache.len(), 93);
 
     // D39 bridge-b v1.1.0 SHA-256 pins + merged Gate 35 prose-ruby pin.
     assert_eq!(
@@ -366,9 +366,9 @@ fn wave15_g35_packs_d39_bridge_b_prose_ruby_and_90pack_graph_are_valid() {
             merged.prompts.insert(pid.clone(), prompt.clone());
         }
     }
-    assert_eq!(raw_lps, 2840);
-    assert_eq!(unique_lps.len(), 2783);
-    assert_eq!(prompt_owners.len(), 11201);
+    assert_eq!(raw_lps, 2933);
+    assert_eq!(unique_lps.len(), 2876);
+    assert_eq!(prompt_owners.len(), 11573);
     assert!(detect_draft_cycles(&merged).is_empty());
 
     let merged_report = audit_graph(&merged, &strict_cfg);

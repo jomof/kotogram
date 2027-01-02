@@ -1532,6 +1532,103 @@
                 "lp:lex.kono.this",
                 "lp:lex.machi.town"
               ]
+            },
+            {
+              "japanese": "ここは夜でも静かだ。",
+              "reading": "ここはよるでもしずかだ",
+              "register": {
+                "politeness": "plain",
+                "formality": "neutral",
+                "channel": "written",
+                "honorific": "none"
+              },
+              "verdict": "full_credit",
+              "expected_target_evidence": "unaided_correct",
+              "unrequested_register_evidence": null,
+              "note": "でも says \"even\" a little more strongly than も.",
+              "slots": [
+                {
+                  "slot": "HERE",
+                  "text": "ここ",
+                  "reading": "ここ",
+                  "span": [
+                    0,
+                    2
+                  ],
+                  "lps": [
+                    "lp:lex.koko.here"
+                  ]
+                },
+                {
+                  "slot": "S2",
+                  "text": "は",
+                  "reading": "は",
+                  "span": [
+                    2,
+                    3
+                  ],
+                  "lps": [
+                    "lp:gram.wa.topic"
+                  ]
+                },
+                {
+                  "slot": "S3",
+                  "text": "夜",
+                  "reading": "よる",
+                  "span": [
+                    3,
+                    4
+                  ],
+                  "lps": [
+                    "lp:lex.yoru.night"
+                  ]
+                },
+                {
+                  "slot": "X1",
+                  "text": "でも",
+                  "reading": "でも",
+                  "span": [
+                    4,
+                    6
+                  ],
+                  "lps": [
+                    "lp:gram.demo.even"
+                  ]
+                },
+                {
+                  "slot": "S5",
+                  "text": "静か",
+                  "reading": "しずか",
+                  "span": [
+                    6,
+                    8
+                  ],
+                  "lps": [
+                    "lp:lex.shizuka.quiet"
+                  ],
+                  "furigana": [
+                    [
+                      "静",
+                      "しず"
+                    ]
+                  ]
+                },
+                {
+                  "slot": "S6",
+                  "text": "だ",
+                  "reading": "だ",
+                  "span": [
+                    8,
+                    9
+                  ],
+                  "lps": [
+                    "lp:morph.na-adj.predicative"
+                  ]
+                }
+              ],
+              "extra_support_lps": [
+                "lp:gram.demo.even"
+              ]
             }
           ]
         },

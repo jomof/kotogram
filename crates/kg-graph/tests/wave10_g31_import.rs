@@ -44,7 +44,7 @@ const GATE31_SPECS: [Gate31Spec; 6] = [
         reviewer_id: "review-vocab-wave11",
         review_ticket: "review-vocab-wave11:lse_600",
         expected_lineage_origin: LineageOrigin::Created,
-        content_sha256: "5852e198d27d89051e749fc7772df580291806c14f91683d75cd4c0cc6d02333",
+        content_sha256: "c828b4b445bd9d632720290a10ac678f716ac27608ce51d1105209f8bda5200a",
         graph_sha256: "aaeac8da2e4e5993ad745a25cf5da2edf72becb258644d903d609c14364bb6a4",
         lp_count: 50,
         ext_scaffolds: 319,
@@ -89,7 +89,7 @@ const GATE31_SPECS: [Gate31Spec; 6] = [
         reviewer_id: "review-b53",
         review_ticket: "review-b53:lse_610",
         expected_lineage_origin: LineageOrigin::DerivedLegacy,
-        content_sha256: "2e37a497e678047f15bb137ce10f8b6f10c9c75c0a90a27809fe3baa716daaf7",
+        content_sha256: "ce4ac116507a4fabaaf0698f3c4c0bb90ec65e2d75e1cbca2baf28334f4c6fbe",
         graph_sha256: "84ba80c814de95f211b618026d80abe06e22c12d4ca3ddc1f1dca629d955d3ea",
         lp_count: 29,
         ext_scaffolds: 367,
@@ -133,31 +133,31 @@ const GATE31_SPECS: [Gate31Spec; 6] = [
 const WAVE9_PACK_SHAS: [(&str, &str); 7] = [
     (
         "batch1",
-        "94bdc391ef6702d86d2c06f3730dc775495bec88dd4f688d0ec566b8ee093c30",
+        "115a027773ce0ecd248aa533e92ef627567989ffd93351486548e36dbd04fc94",
     ),
     (
         "batch8",
-        "3ed5a73b442f6f22e97c1ddd31880b9c35c66ba3e9595d7aadbb341c04e04034",
+        "07bbaf0d83195898db67ccc962b4bbc8902aaecdc2459d3bd28ec3bac9bc4212",
     ),
     (
         "d31-morph-split",
-        "969ca8d7a04cd9495cb9766def3bde653fb5da32af3c3fe2846e3951c38cd227",
+        "f7eeec3db8cd973b2f96c366746bc5f6cd6980cff6f65a13f10f5b502594140e",
     ),
     (
         "p1",
-        "b2f7365c2872831c72c0637adb7b7c290ff1f4374b41fca515e68b9cefa1b867",
+        "605b12f3e53d70a86bc1f039f0f350e84477778a4c8b12baba895a0bced221bc",
     ),
     (
         "vocab-wave3",
-        "9ad63dba028ca9324d76810f6d8150ef32a4f9bc14d1548e898c03ed7a9f0ac3",
+        "9fae499315324dd013cdb9924e0d36b92a42d3795a44932814aae5f21c9472fd",
     ),
     (
         "vocab-wave4",
-        "581a80f19cb8f6c7fd495d3d243aff55218ade37c3b42b1058bd9b783551318a",
+        "db937bdfd4cbdf244bbf594e395974b89935c008b4f7a087f78b66222341e63b",
     ),
     (
         "vocab-wave5",
-        "5a75617442fdd385b624be36671713d08ac3ef8638a106d1ea0f24cb5cc49443",
+        "ac2d7ec1bbbdc13ef557beb53ab95b194abb14df5675d9747f5c5ea57b036651",
     ),
 ];
 
@@ -273,7 +273,7 @@ fn wave10_g31_packs_dispositions_wave9_and_77pack_graph_are_valid() {
             content_sha_cache.insert(name, sha256_hex(&fs::read(&cp).expect("read content")));
         }
     }
-    assert_eq!(graph_cache.len(), 90);
+    assert_eq!(graph_cache.len(), 93);
 
     assert_eq!(
         content_sha_cache["bridge-b"],
@@ -285,7 +285,7 @@ fn wave10_g31_packs_dispositions_wave9_and_77pack_graph_are_valid() {
     );
     assert_eq!(
         sha256_hex(&fs::read(root.join("data/staged/prose-ruby.json")).expect("read prose-ruby")),
-        "b48a0453066601adf7b7f86553f204cdf7e65cae230902add467dac0ed59cd1e"
+        "ae7a265aa84f3c192ba42b4cbdf82517ab8b6d892001ab3fd9579a4f079cc4ad"
     );
 
     for (pack, expected_sha) in WAVE9_PACK_SHAS {
@@ -539,9 +539,9 @@ fn wave10_g31_packs_dispositions_wave9_and_77pack_graph_are_valid() {
             merged.prompts.insert(pid.clone(), prompt.clone());
         }
     }
-    assert_eq!(raw_lps, 2840);
-    assert_eq!(unique_lps.len(), 2783);
-    assert_eq!(prompt_owners.len(), 11201);
+    assert_eq!(raw_lps, 2933);
+    assert_eq!(unique_lps.len(), 2876);
+    assert_eq!(prompt_owners.len(), 11573);
     assert!(detect_draft_cycles(&merged).is_empty());
     let merged_report = audit_graph(&merged, &strict_cfg);
     assert!(merged_report.draft_structural_cycles.is_empty());

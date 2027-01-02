@@ -51577,6 +51577,243 @@
                 "lp:lex.aida.while"
               ],
               "form_only_lps": []
+            },
+            {
+              "japanese": "弟は、私が寝ているのをいいことに、ケーキを全部食べた。",
+              "reading": "おとうとはわたしがねているのをいいことにけーきをぜんぶたべた",
+              "register": {
+                "politeness": "plain",
+                "formality": "neutral",
+                "channel": "written",
+                "honorific": "none"
+              },
+              "verdict": "full_credit",
+              "expected_target_evidence": "unaided_correct",
+              "unrequested_register_evidence": null,
+              "note": "You can start with your brother too.",
+              "slots": [
+                {
+                  "slot": "S10",
+                  "text": "弟",
+                  "reading": "おとうと",
+                  "span": [
+                    0,
+                    1
+                  ],
+                  "lps": [
+                    "lp:lex.otouto.my-little-brother"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S11",
+                  "text": "は",
+                  "reading": "は",
+                  "span": [
+                    1,
+                    2
+                  ],
+                  "lps": [
+                    "lp:gram.wa.topic"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "CHANCE.1",
+                  "text": "私",
+                  "reading": "わたし",
+                  "span": [
+                    3,
+                    4
+                  ],
+                  "lps": [
+                    "lp:lex.watashi.i"
+                  ],
+                  "form_lps": [],
+                  "group": "CHANCE"
+                },
+                {
+                  "slot": "CHANCE.2",
+                  "text": "が",
+                  "reading": "が",
+                  "span": [
+                    4,
+                    5
+                  ],
+                  "lps": [
+                    "lp:gram.ga.subject"
+                  ],
+                  "form_lps": [],
+                  "group": "CHANCE"
+                },
+                {
+                  "slot": "CHANCE.3",
+                  "text": "寝て",
+                  "reading": "ねて",
+                  "span": [
+                    5,
+                    7
+                  ],
+                  "lps": [
+                    "lp:lex.neru.sleep",
+                    "lp:morph.te-form.ichidan"
+                  ],
+                  "form_lps": [],
+                  "furigana": [
+                    [
+                      "寝",
+                      "ね"
+                    ]
+                  ],
+                  "group": "CHANCE"
+                },
+                {
+                  "slot": "CHANCE.4",
+                  "text": "いる",
+                  "reading": "いる",
+                  "span": [
+                    7,
+                    9
+                  ],
+                  "lps": [
+                    "lp:gram.te-iru.progressive",
+                    "lp:morph.dict.ichidan"
+                  ],
+                  "form_lps": [],
+                  "group": "CHANCE"
+                },
+                {
+                  "slot": "NOM",
+                  "text": "の",
+                  "reading": "の",
+                  "span": [
+                    9,
+                    10
+                  ],
+                  "lps": [
+                    "lp:gram.no.nominalizer"
+                  ],
+                  "form_lps": [],
+                  "group": "CHANCE"
+                },
+                {
+                  "slot": "WO1",
+                  "text": "を",
+                  "reading": "を",
+                  "span": [
+                    10,
+                    11
+                  ],
+                  "lps": [
+                    "lp:gram.wo-ii-koto-ni.taking-advantage"
+                  ],
+                  "form_lps": [],
+                  "group": "IIKOTO"
+                },
+                {
+                  "slot": "IIKOTO.1",
+                  "text": "いい",
+                  "reading": "いい",
+                  "span": [
+                    11,
+                    13
+                  ],
+                  "lps": [
+                    "lp:gram.wo-ii-koto-ni.taking-advantage"
+                  ],
+                  "form_lps": [],
+                  "group": "IIKOTO"
+                },
+                {
+                  "slot": "IIKOTO.2",
+                  "text": "こと",
+                  "reading": "こと",
+                  "span": [
+                    13,
+                    15
+                  ],
+                  "lps": [
+                    "lp:gram.wo-ii-koto-ni.taking-advantage"
+                  ],
+                  "form_lps": [],
+                  "group": "IIKOTO"
+                },
+                {
+                  "slot": "IIKOTO.3",
+                  "text": "に",
+                  "reading": "に",
+                  "span": [
+                    15,
+                    16
+                  ],
+                  "lps": [
+                    "lp:gram.wo-ii-koto-ni.taking-advantage"
+                  ],
+                  "form_lps": [],
+                  "group": "IIKOTO"
+                },
+                {
+                  "slot": "S12",
+                  "text": "ケーキ",
+                  "reading": "けーき",
+                  "span": [
+                    17,
+                    20
+                  ],
+                  "lps": [
+                    "lp:lex.keeki.cake"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "WO2",
+                  "text": "を",
+                  "reading": "を",
+                  "span": [
+                    20,
+                    21
+                  ],
+                  "lps": [
+                    "lp:gram.wo.direct-object"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S14",
+                  "text": "全部",
+                  "reading": "ぜんぶ",
+                  "span": [
+                    21,
+                    23
+                  ],
+                  "lps": [
+                    "lp:lex.zenbu.all"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S15",
+                  "text": "食べた",
+                  "reading": "たべた",
+                  "span": [
+                    23,
+                    26
+                  ],
+                  "lps": [
+                    "lp:lex.taberu.eat",
+                    "lp:morph.plain-past.ichidan"
+                  ],
+                  "form_lps": [],
+                  "furigana": [
+                    [
+                      "食",
+                      "た"
+                    ]
+                  ]
+                }
+              ],
+              "extra_support_lps": [],
+              "form_only_lps": []
             }
           ]
         },

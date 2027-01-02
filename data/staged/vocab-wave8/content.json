@@ -21997,7 +21997,7 @@
             "honorific": "none"
           },
           "register_gating": "required_min_politeness",
-          "japanese": "弟は海で色々なものを拾う。",
+          "japanese": "弟は海でいろいろなものを拾う。",
           "reading": "おとうとはうみでいろいろなものをひろう",
           "has_katakana": false,
           "idiomatic_en": "My little brother picks up all kinds of things by the sea.",
@@ -22056,11 +22056,11 @@
             },
             {
               "slot": "S5",
-              "text": "色々",
+              "text": "いろいろ",
               "reading": "いろいろ",
               "span": [
                 4,
-                6
+                8
               ],
               "lps": [
                 "lp:lex.iroiro.various"
@@ -22072,8 +22072,8 @@
               "text": "な",
               "reading": "な",
               "span": [
-                6,
-                7
+                8,
+                9
               ],
               "lps": [
                 "lp:morph.na-adj.attributive"
@@ -22085,8 +22085,8 @@
               "text": "もの",
               "reading": "もの",
               "span": [
-                7,
-                9
+                9,
+                11
               ],
               "lps": [
                 "lp:lex.mono.thing"
@@ -22098,8 +22098,8 @@
               "text": "を",
               "reading": "を",
               "span": [
-                9,
-                10
+                11,
+                12
               ],
               "lps": [
                 "lp:gram.wo.direct-object"
@@ -22111,8 +22111,8 @@
               "text": "拾う",
               "reading": "ひろう",
               "span": [
-                10,
-                12
+                12,
+                14
               ],
               "lps": [
                 "lp:lex.hirou.pick-up",
@@ -22129,8 +22129,8 @@
                 "HIROU"
               ],
               "span": [
-                10,
-                12
+                12,
+                14
               ]
             }
           ],
@@ -22328,7 +22328,7 @@
               "form_only_lps": []
             },
             {
-              "japanese": "弟は海で色々なものを拾うよ。",
+              "japanese": "弟は海でいろいろなものを拾うよ。",
               "reading": "おとうとはうみでいろいろなものをひろうよ",
               "register": {
                 "politeness": "plain",
@@ -22395,11 +22395,11 @@
                 },
                 {
                   "slot": "S5",
-                  "text": "色々",
+                  "text": "いろいろ",
                   "reading": "いろいろ",
                   "span": [
                     4,
-                    6
+                    8
                   ],
                   "lps": [
                     "lp:lex.iroiro.various"
@@ -22411,8 +22411,8 @@
                   "text": "な",
                   "reading": "な",
                   "span": [
-                    6,
-                    7
+                    8,
+                    9
                   ],
                   "lps": [
                     "lp:morph.na-adj.attributive"
@@ -22424,8 +22424,8 @@
                   "text": "もの",
                   "reading": "もの",
                   "span": [
-                    7,
-                    9
+                    9,
+                    11
                   ],
                   "lps": [
                     "lp:lex.mono.thing"
@@ -22437,8 +22437,8 @@
                   "text": "を",
                   "reading": "を",
                   "span": [
-                    9,
-                    10
+                    11,
+                    12
                   ],
                   "lps": [
                     "lp:gram.wo.direct-object"
@@ -22450,8 +22450,8 @@
                   "text": "拾う",
                   "reading": "ひろう",
                   "span": [
-                    10,
-                    12
+                    12,
+                    14
                   ],
                   "lps": [
                     "lp:lex.hirou.pick-up",
@@ -22464,8 +22464,8 @@
                   "text": "よ",
                   "reading": "よ",
                   "span": [
-                    12,
-                    13
+                    14,
+                    15
                   ],
                   "lps": [
                     "lp:disc.yo.informing"
@@ -22476,6 +22476,142 @@
               "extra_support_lps": [
                 "lp:disc.yo.informing"
               ],
+              "form_only_lps": []
+            },
+            {
+              "japanese": "海で弟はいろいろなものを拾う。",
+              "reading": "うみでおとうとはいろいろなものをひろう",
+              "register": {
+                "politeness": "plain",
+                "formality": "casual",
+                "channel": "spoken",
+                "honorific": "none"
+              },
+              "verdict": "full_credit",
+              "expected_target_evidence": "unaided_correct",
+              "unrequested_register_evidence": null,
+              "note": "The place can come first.",
+              "slots": [
+                {
+                  "slot": "S3",
+                  "text": "海",
+                  "reading": "うみ",
+                  "span": [
+                    0,
+                    1
+                  ],
+                  "lps": [
+                    "lp:lex.umi.sea"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S4",
+                  "text": "で",
+                  "reading": "で",
+                  "span": [
+                    1,
+                    2
+                  ],
+                  "lps": [
+                    "lp:gram.de.action-place"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S1",
+                  "text": "弟",
+                  "reading": "おとうと",
+                  "span": [
+                    2,
+                    3
+                  ],
+                  "lps": [
+                    "lp:lex.otouto.my-little-brother"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S2",
+                  "text": "は",
+                  "reading": "は",
+                  "span": [
+                    3,
+                    4
+                  ],
+                  "lps": [
+                    "lp:gram.wa.topic"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "X1",
+                  "text": "いろいろ",
+                  "reading": "いろいろ",
+                  "span": [
+                    4,
+                    8
+                  ],
+                  "lps": [
+                    "lp:lex.iroiro.various"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S6",
+                  "text": "な",
+                  "reading": "な",
+                  "span": [
+                    8,
+                    9
+                  ],
+                  "lps": [
+                    "lp:morph.na-adj.attributive"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S7",
+                  "text": "もの",
+                  "reading": "もの",
+                  "span": [
+                    9,
+                    11
+                  ],
+                  "lps": [
+                    "lp:lex.mono.thing"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S8",
+                  "text": "を",
+                  "reading": "を",
+                  "span": [
+                    11,
+                    12
+                  ],
+                  "lps": [
+                    "lp:gram.wo.direct-object"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "HIROU",
+                  "text": "拾う",
+                  "reading": "ひろう",
+                  "span": [
+                    12,
+                    14
+                  ],
+                  "lps": [
+                    "lp:lex.hirou.pick-up",
+                    "lp:morph.dict.godan"
+                  ],
+                  "form_lps": []
+                }
+              ],
+              "extra_support_lps": [],
               "form_only_lps": []
             }
           ]
@@ -22531,7 +22667,7 @@
           "expected_view": "not_placed"
         },
         {
-          "japanese": "弟は海で色々なものを見つける。",
+          "japanese": "弟は海でいろいろなものを見つける。",
           "reading": "おとうとはうみでいろいろなものをみつける",
           "role": "contrast_near_miss",
           "error_class": "wrong_lp",

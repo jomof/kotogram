@@ -4925,6 +4925,176 @@
                 "lp:lex.totemo.very"
               ],
               "form_only_lps": []
+            },
+            {
+              "japanese": "駅の前の新しい店は、すごく便利だよ。",
+              "reading": "えきのまえのあたらしいみせはすごくべんりだよ",
+              "register": {
+                "politeness": "plain",
+                "formality": "casual",
+                "channel": "spoken",
+                "honorific": "none"
+              },
+              "verdict": "full_credit",
+              "expected_target_evidence": "unaided_correct",
+              "unrequested_register_evidence": null,
+              "note": "えきのまえ means the same. えきまえ is the short form you'll see on signs.",
+              "slots": [
+                {
+                  "slot": "X1",
+                  "text": "駅",
+                  "reading": "えき",
+                  "span": [
+                    0,
+                    1
+                  ],
+                  "lps": [
+                    "lp:lex.eki.station"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S2",
+                  "text": "の",
+                  "reading": "の",
+                  "span": [
+                    1,
+                    2
+                  ],
+                  "lps": [
+                    "lp:gram.no.noun-link"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "X2",
+                  "text": "前",
+                  "reading": "まえ",
+                  "span": [
+                    2,
+                    3
+                  ],
+                  "lps": [
+                    "lp:lex.mae.front"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "X3",
+                  "text": "の",
+                  "reading": "の",
+                  "span": [
+                    3,
+                    4
+                  ],
+                  "lps": [
+                    "lp:gram.no.noun-link"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S3",
+                  "text": "新しい",
+                  "reading": "あたらしい",
+                  "span": [
+                    4,
+                    7
+                  ],
+                  "lps": [
+                    "lp:lex.atarashii.new"
+                  ],
+                  "form_lps": [],
+                  "furigana": [
+                    [
+                      "新",
+                      "あたら"
+                    ]
+                  ]
+                },
+                {
+                  "slot": "S4",
+                  "text": "店",
+                  "reading": "みせ",
+                  "span": [
+                    7,
+                    8
+                  ],
+                  "lps": [
+                    "lp:lex.mise.shop"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S5",
+                  "text": "は",
+                  "reading": "は",
+                  "span": [
+                    8,
+                    9
+                  ],
+                  "lps": [
+                    "lp:gram.wa.topic"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "REALLY",
+                  "text": "すごく",
+                  "reading": "すごく",
+                  "span": [
+                    10,
+                    13
+                  ],
+                  "lps": [
+                    "lp:lex.sugoku.really-casual"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S7",
+                  "text": "便利",
+                  "reading": "べんり",
+                  "span": [
+                    13,
+                    15
+                  ],
+                  "lps": [
+                    "lp:lex.benri.convenient"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S8",
+                  "text": "だ",
+                  "reading": "だ",
+                  "span": [
+                    15,
+                    16
+                  ],
+                  "lps": [
+                    "lp:morph.na-adj.predicative"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S9",
+                  "text": "よ",
+                  "reading": "よ",
+                  "span": [
+                    16,
+                    17
+                  ],
+                  "lps": [
+                    "lp:disc.yo.informing"
+                  ],
+                  "form_lps": []
+                }
+              ],
+              "extra_support_lps": [
+                "lp:lex.eki.station",
+                "lp:lex.mae.front"
+              ],
+              "form_only_lps": []
             }
           ]
         },

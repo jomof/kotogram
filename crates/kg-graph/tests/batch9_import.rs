@@ -39,7 +39,7 @@ const B9_REVIEW_REPORT_SHA256: &str =
 const B9_GRAPH_REF: &str = "data/staged/batch9/lp-graph.json";
 const B9_GRAPH_SHA256: &str = "13fd0a096b0670a2521271c953a063b0dfaf40c48893ba200c9058ef291fd56a";
 const B9_CONTENT_REF: &str = "data/staged/batch9/content.json";
-const B9_CONTENT_SHA256: &str = "002c539507dfde3a1b013c62f1c1f197deb0d98ed6f686046151740f195aab42";
+const B9_CONTENT_SHA256: &str = "e30fc863376351181242fbaf9bec622abe9760d79b32915e91f52387b50e0984";
 const B9_SOURCE_MANIFEST_SHA256: &str =
     "4df741e1fb953911d9140546e3a873476035cbe595460df619d0982fc6d479f7";
 
@@ -60,11 +60,11 @@ const P1_REVIEW_VERDICTS_SHA256: &str =
 const P1_GRAPH_REF: &str = "data/staged/p1/lp-graph.json";
 const P1_GRAPH_SHA256: &str = "7df028feab844aba37ff52ef2b1e2cda60c39243c878fa59d734932633af6559";
 const P1_LIVE_GRAPH_SHA256: &str =
-    "502c7c7687813d223b34d68336d5e5611b195c6ef3bdd207d95e945eeabee36a";
+    "fb4e3c28a13d32b652625c0128b50bc8ca1d18bba59b1201090a70809531be84";
 const P1_CONTENT_REF: &str = "data/staged/p1/content.json";
 const P1_CONTENT_SHA256: &str = "9c61ee0b62b83988298f9882119adbc68d8a9a4a3eec6712c1ef8945fae60bd5";
 const P1_LIVE_CONTENT_SHA256: &str =
-    "b2f7365c2872831c72c0637adb7b7c290ff1f4374b41fca515e68b9cefa1b867";
+    "605b12f3e53d70a86bc1f039f0f350e84477778a4c8b12baba895a0bced221bc";
 const P1_TO_QUOT_CANONICAL_SHA256: &str =
     "a8bbbbe5cfd27ce49a7ee80ac3686b2fbed0149e1286ec61ecb5150ae127990c";
 const P1_LIVE_TO_QUOT_CANONICAL_SHA256: &str =
@@ -113,7 +113,7 @@ const BATCH0_PLANNED_OVERLAPS: [(&str, &str); 4] = [
 ];
 
 const EXPECTED_B9_LEARNING_POINTS_SHA256: &str =
-    "6ed6668502fefd6cf47a20b951a9f5fddb10653a46105f0528620c001c972c5a";
+    "23787f32e6aad9e0ae5adbe195b59f5ccf34768d0b203c3661fe20f32559ca06";
 const EXPECTED_B9_RULES_SHA256: &str =
     "1c2641e639a699d93ecc2425b171749639ba5b8b49c5481c539902add47ba6ba";
 const EXPECTED_B9_ID_CROSSWALK_SHA256: &str =
@@ -273,9 +273,9 @@ const EXPECTED_B9_LP_PINS: [LpPin; 25] = [
     },
     LpPin {
         id: "lp:lex.suru.cost",
-        sha256: "a97b5c66ba7a850016502d39911bd485ad88570a1ec97cb7f3e1d917a67a1eee",
+        sha256: "9d4512cc7df122aa6fce61e089d440b5395624325c69e4d68cb54fdebf36fbc0",
         strings: 733,
-        chars: 9162,
+        chars: 9178,
     },
 ];
 
@@ -2057,7 +2057,7 @@ fn batch9_staged_content_matches_pinned_verbatim_opus_digests_form_lps_and_renyo
 
     let (str_count, char_count) = count_strings_and_chars(&canonical_lps);
     assert_eq!(str_count, 24_446);
-    assert_eq!(char_count, 301_196);
+    assert_eq!(char_count, 301_212);
 
     let lps = canonical_lps.as_array().expect("learning_points array");
     assert_eq!(lps.len(), EXPECTED_B9_LP_PINS.len());

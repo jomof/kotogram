@@ -2695,6 +2695,95 @@
                 "lp:morph.polite-past.mashita": "unaided_error"
               },
               "note": "Right words, but the prompt asks for polite."
+            },
+            {
+              "id": "st:lex.naku.cry/delayed_2#alt4",
+              "japanese": "昨日、友達と泣きました。",
+              "reading": "きのうともだちとなきました",
+              "register": {
+                "politeness": "polite_desu_masu",
+                "formality": "neutral",
+                "channel": "spoken",
+                "honorific": "none"
+              },
+              "verdict": "full_credit",
+              "slots": [
+                {
+                  "slot": "TIME",
+                  "text": "昨日",
+                  "reading": "きのう",
+                  "span": [
+                    0,
+                    2
+                  ],
+                  "lps": [
+                    "lp:lex.kinou.yesterday"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "WITH.N",
+                  "text": "友達",
+                  "reading": "ともだち",
+                  "span": [
+                    3,
+                    5
+                  ],
+                  "lps": [
+                    "lp:lex.tomodachi.friend"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "WITH.P",
+                  "text": "と",
+                  "reading": "と",
+                  "span": [
+                    5,
+                    6
+                  ],
+                  "lps": [
+                    "lp:gram.to.with"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "PRED.STEM",
+                  "text": "泣き",
+                  "reading": "なき",
+                  "span": [
+                    6,
+                    8
+                  ],
+                  "lps": [
+                    "lp:lex.naku.cry"
+                  ],
+                  "form_lps": [
+                    "lp:morph.polite-nonpast.godan"
+                  ]
+                },
+                {
+                  "slot": "PRED.POL",
+                  "text": "ました",
+                  "reading": "ました",
+                  "span": [
+                    8,
+                    11
+                  ],
+                  "lps": [
+                    "lp:morph.polite-past.mashita"
+                  ],
+                  "form_lps": []
+                }
+              ],
+              "evidence": {
+                "lp:lex.kinou.yesterday": "unaided_correct",
+                "lp:lex.tomodachi.friend": "unaided_correct",
+                "lp:gram.to.with": "unaided_correct",
+                "lp:lex.naku.cry": "unaided_correct",
+                "lp:morph.polite-past.mashita": "unaided_correct"
+              },
+              "note": "きのう can stand by itself. は picks up the \"yesterday\" your colleague asked about."
             }
           ]
         }
@@ -2729,6 +2818,16 @@
             "lp:morph.plain-past.godan-ku"
           ],
           "why": "Before てる, a く verb changes to いて, so it's 泣いてる."
+        },
+        {
+          "japanese": "弟が泣きました。",
+          "reading": "おとうとがなきました",
+          "role": "contrast_near_miss",
+          "applies_to": "st:lex.naku.cry/probe",
+          "fails_lps": [
+            "lp:gram.wa.topic"
+          ],
+          "why": "が would answer \"who cried?\". Your neighbour has just asked about him, so he's already the topic."
         }
       ],
       "adjudication_notes": [
@@ -10508,6 +10607,235 @@
                 "lp:morph.polite-past.mashita": "unaided_error"
               },
               "note": "Right words, but the prompt asks for polite."
+            },
+            {
+              "id": "st:lex.nomu.take-medicine/probe#alt4",
+              "japanese": "薬を飲みました。",
+              "reading": "くすりをのみました",
+              "register": {
+                "politeness": "polite_desu_masu",
+                "formality": "neutral",
+                "channel": "spoken",
+                "honorific": "none"
+              },
+              "verdict": "full_credit",
+              "slots": [
+                {
+                  "slot": "TOPIC.N",
+                  "text": "薬",
+                  "reading": "くすり",
+                  "span": [
+                    0,
+                    1
+                  ],
+                  "lps": [
+                    "lp:lex.kusuri.medicine"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "X1",
+                  "text": "を",
+                  "reading": "を",
+                  "span": [
+                    1,
+                    2
+                  ],
+                  "lps": [
+                    "lp:gram.wo.direct-object"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "PRED.STEM",
+                  "text": "飲み",
+                  "reading": "のみ",
+                  "span": [
+                    2,
+                    4
+                  ],
+                  "lps": [
+                    "lp:lex.nomu.take-medicine"
+                  ],
+                  "form_lps": [
+                    "lp:morph.polite-nonpast.godan"
+                  ]
+                },
+                {
+                  "slot": "PRED.POL",
+                  "text": "ました",
+                  "reading": "ました",
+                  "span": [
+                    4,
+                    7
+                  ],
+                  "lps": [
+                    "lp:morph.polite-past.mashita"
+                  ],
+                  "form_lps": []
+                }
+              ],
+              "evidence": {
+                "lp:lex.kusuri.medicine": "unaided_correct",
+                "lp:gram.wo.direct-object": "unobserved",
+                "lp:lex.nomu.take-medicine": "unaided_correct",
+                "lp:morph.polite-past.mashita": "unaided_correct"
+              },
+              "note": "を is fine. は suits a checklist, where each thing comes up in turn."
+            },
+            {
+              "id": "st:lex.nomu.take-medicine/probe#alt5",
+              "japanese": "お薬は飲みました。",
+              "reading": "おくすりはのみました",
+              "register": {
+                "politeness": "polite_desu_masu",
+                "formality": "neutral",
+                "channel": "spoken",
+                "honorific": "none"
+              },
+              "verdict": "full_credit",
+              "slots": [
+                {
+                  "slot": "X1",
+                  "text": "お薬",
+                  "reading": "おくすり",
+                  "span": [
+                    0,
+                    2
+                  ],
+                  "lps": [
+                    "lp:lex.kusuri.medicine",
+                    "lp:reg.o-prefix.polite"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "TOPIC.P",
+                  "text": "は",
+                  "reading": "は",
+                  "span": [
+                    2,
+                    3
+                  ],
+                  "lps": [
+                    "lp:gram.wa.topic"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "PRED.STEM",
+                  "text": "飲み",
+                  "reading": "のみ",
+                  "span": [
+                    3,
+                    5
+                  ],
+                  "lps": [
+                    "lp:lex.nomu.take-medicine"
+                  ],
+                  "form_lps": [
+                    "lp:morph.polite-nonpast.godan"
+                  ]
+                },
+                {
+                  "slot": "PRED.POL",
+                  "text": "ました",
+                  "reading": "ました",
+                  "span": [
+                    5,
+                    8
+                  ],
+                  "lps": [
+                    "lp:morph.polite-past.mashita"
+                  ],
+                  "form_lps": []
+                }
+              ],
+              "evidence": {
+                "lp:lex.kusuri.medicine": "unaided_correct",
+                "lp:reg.o-prefix.polite": "unobserved",
+                "lp:gram.wa.topic": "unaided_correct",
+                "lp:lex.nomu.take-medicine": "unaided_correct",
+                "lp:morph.polite-past.mashita": "unaided_correct"
+              },
+              "note": "おくすり is a softer way to say it. You'll hear it a lot from nurses."
+            },
+            {
+              "id": "st:lex.nomu.take-medicine/probe#alt6",
+              "japanese": "お薬を飲みました。",
+              "reading": "おくすりをのみました",
+              "register": {
+                "politeness": "polite_desu_masu",
+                "formality": "neutral",
+                "channel": "spoken",
+                "honorific": "none"
+              },
+              "verdict": "full_credit",
+              "slots": [
+                {
+                  "slot": "X1",
+                  "text": "お薬",
+                  "reading": "おくすり",
+                  "span": [
+                    0,
+                    2
+                  ],
+                  "lps": [
+                    "lp:lex.kusuri.medicine",
+                    "lp:reg.o-prefix.polite"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "X2",
+                  "text": "を",
+                  "reading": "を",
+                  "span": [
+                    2,
+                    3
+                  ],
+                  "lps": [
+                    "lp:gram.wo.direct-object"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "PRED.STEM",
+                  "text": "飲み",
+                  "reading": "のみ",
+                  "span": [
+                    3,
+                    5
+                  ],
+                  "lps": [
+                    "lp:lex.nomu.take-medicine"
+                  ],
+                  "form_lps": [
+                    "lp:morph.polite-nonpast.godan"
+                  ]
+                },
+                {
+                  "slot": "PRED.POL",
+                  "text": "ました",
+                  "reading": "ました",
+                  "span": [
+                    5,
+                    8
+                  ],
+                  "lps": [
+                    "lp:morph.polite-past.mashita"
+                  ],
+                  "form_lps": []
+                }
+              ],
+              "evidence": {
+                "lp:lex.kusuri.medicine": "unaided_correct",
+                "lp:reg.o-prefix.polite": "unobserved",
+                "lp:gram.wo.direct-object": "unobserved",
+                "lp:lex.nomu.take-medicine": "unaided_correct",
+                "lp:morph.polite-past.mashita": "unaided_correct"
+              },
+              "note": "おくすり is a softer way to say it. You'll hear it a lot from nurses."
             }
           ]
         },
@@ -17264,6 +17592,184 @@
                 "lp:morph.polite-nonpast.ichidan": "unobserved"
               },
               "note": "Right words, but too polite for a friend."
+            },
+            {
+              "id": "st:lex.utau.sing/delayed_1#alt4",
+              "japanese": "おばあちゃんが歌ってるよ。",
+              "reading": "おばあちゃんがうたってるよ",
+              "register": {
+                "politeness": "plain",
+                "formality": "casual",
+                "channel": "spoken",
+                "honorific": "none"
+              },
+              "verdict": "full_credit",
+              "slots": [
+                {
+                  "slot": "SUBJ.N",
+                  "text": "おばあちゃん",
+                  "reading": "おばあちゃん",
+                  "span": [
+                    0,
+                    6
+                  ],
+                  "lps": [
+                    "lp:lex.obaachan.grandma"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "SUBJ.P",
+                  "text": "が",
+                  "reading": "が",
+                  "span": [
+                    6,
+                    7
+                  ],
+                  "lps": [
+                    "lp:gram.ga.subject"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "PRED.TE",
+                  "text": "歌って",
+                  "reading": "うたって",
+                  "span": [
+                    7,
+                    10
+                  ],
+                  "lps": [
+                    "lp:lex.utau.sing"
+                  ],
+                  "form_lps": [
+                    "lp:morph.plain-past.godan-u-tsu-ru"
+                  ]
+                },
+                {
+                  "slot": "PRED.IRU",
+                  "text": "る",
+                  "reading": "る",
+                  "span": [
+                    10,
+                    11
+                  ],
+                  "lps": [
+                    "lp:gram.te-iru.progressive"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "X1",
+                  "text": "よ",
+                  "reading": "よ",
+                  "span": [
+                    11,
+                    12
+                  ],
+                  "lps": [
+                    "lp:disc.yo.informing"
+                  ],
+                  "form_lps": []
+                }
+              ],
+              "evidence": {
+                "lp:lex.obaachan.grandma": "unaided_correct",
+                "lp:gram.ga.subject": "unaided_correct",
+                "lp:lex.utau.sing": "unaided_correct",
+                "lp:gram.te-iru.progressive": "unaided_correct",
+                "lp:disc.yo.informing": "unobserved"
+              },
+              "note": "よ tells your friend what they can't see."
+            },
+            {
+              "id": "st:lex.utau.sing/delayed_1#alt5",
+              "japanese": "おばあちゃんが歌っているよ。",
+              "reading": "おばあちゃんがうたっているよ",
+              "register": {
+                "politeness": "plain",
+                "formality": "casual",
+                "channel": "spoken",
+                "honorific": "none"
+              },
+              "verdict": "full_credit",
+              "slots": [
+                {
+                  "slot": "SUBJ.N",
+                  "text": "おばあちゃん",
+                  "reading": "おばあちゃん",
+                  "span": [
+                    0,
+                    6
+                  ],
+                  "lps": [
+                    "lp:lex.obaachan.grandma"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "SUBJ.P",
+                  "text": "が",
+                  "reading": "が",
+                  "span": [
+                    6,
+                    7
+                  ],
+                  "lps": [
+                    "lp:gram.ga.subject"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "PRED.TE",
+                  "text": "歌って",
+                  "reading": "うたって",
+                  "span": [
+                    7,
+                    10
+                  ],
+                  "lps": [
+                    "lp:lex.utau.sing"
+                  ],
+                  "form_lps": [
+                    "lp:morph.plain-past.godan-u-tsu-ru"
+                  ]
+                },
+                {
+                  "slot": "X1",
+                  "text": "いる",
+                  "reading": "いる",
+                  "span": [
+                    10,
+                    12
+                  ],
+                  "lps": [
+                    "lp:gram.te-iru.progressive"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "X2",
+                  "text": "よ",
+                  "reading": "よ",
+                  "span": [
+                    12,
+                    13
+                  ],
+                  "lps": [
+                    "lp:disc.yo.informing"
+                  ],
+                  "form_lps": []
+                }
+              ],
+              "evidence": {
+                "lp:lex.obaachan.grandma": "unaided_correct",
+                "lp:gram.ga.subject": "unaided_correct",
+                "lp:lex.utau.sing": "unaided_correct",
+                "lp:gram.te-iru.progressive": "unaided_correct",
+                "lp:disc.yo.informing": "unobserved"
+              },
+              "note": "The full form. In speech the い usually drops out."
             }
           ]
         },
@@ -22164,6 +22670,36 @@
             "lp:morph.plain-past.ichidan"
           ],
           "why": "Right verb, but it never takes a small っ."
+        },
+        {
+          "japanese": "この本、来た？",
+          "reading": "このほんきた",
+          "role": "contrast_near_miss",
+          "applies_to": "st:lex.kariru.borrow/delayed_1",
+          "fails_lps": [
+            "lp:lex.kariru.borrow"
+          ],
+          "why": "きた is \"came\", or \"wore\". You want to know if they borrowed it."
+        },
+        {
+          "japanese": "この本、切った？",
+          "reading": "このほんきった",
+          "role": "contrast_near_miss",
+          "applies_to": "st:lex.kariru.borrow/delayed_1",
+          "fails_lps": [
+            "lp:lex.kariru.borrow"
+          ],
+          "why": "きった is \"cut\". You want to know if they borrowed it."
+        },
+        {
+          "japanese": "この本、聞いた？",
+          "reading": "このほんきいた",
+          "role": "contrast_near_miss",
+          "applies_to": "st:lex.kariru.borrow/delayed_1",
+          "fails_lps": [
+            "lp:lex.kariru.borrow"
+          ],
+          "why": "きいた is \"heard\" or \"asked\". You want to know if they borrowed it."
         }
       ],
       "adjudication_notes": [
@@ -22188,7 +22724,7 @@
       "root": null,
       "production_contrast": {
         "axis": "lexical_sense",
-        "summary": "Being taught by someone, as opposed to teaching them.",
+        "summary": "Learning something from a teacher, as opposed to teaching it.",
         "rivals": [
           "lp:lex.oshieru.teach"
         ]
@@ -26650,6 +27186,37 @@
             "lp:morph.plain-past.godan-u-tsu-ru"
           ],
           "why": "Says the teacher is about to stand. You've already seen it happen."
+        },
+        {
+          "japanese": "弟が立つ。",
+          "reading": "おとうとがたつ",
+          "role": "contrast_near_miss",
+          "applies_to": "st:lex.tatsu.stand/probe",
+          "fails_lps": [
+            "lp:morph.polite-past.mashita"
+          ],
+          "why": "たつ says that he stands up, or that he's about to. The cheers mean that it's already happened."
+        },
+        {
+          "japanese": "弟が立ちます。",
+          "reading": "おとうとがたちます",
+          "role": "contrast_near_miss",
+          "applies_to": "st:lex.tatsu.stand/probe",
+          "fails_lps": [
+            "lp:morph.polite-past.mashita"
+          ],
+          "why": "たちます says that he stands up, or that he's about to. The cheers mean that it's already happened."
+        },
+        {
+          "japanese": "弟が待ちます。",
+          "reading": "おとうとがまちます",
+          "role": "contrast_near_miss",
+          "applies_to": "st:lex.tatsu.stand/probe",
+          "fails_lps": [
+            "lp:lex.tatsu.stand",
+            "lp:morph.polite-past.mashita"
+          ],
+          "why": "まちます is \"waits\". He got up on his feet, and it's already happened."
         }
       ],
       "adjudication_notes": [

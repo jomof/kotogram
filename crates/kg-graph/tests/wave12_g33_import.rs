@@ -44,7 +44,7 @@ const GATE33_SPECS: [Gate33Spec; 4] = [
         pack: "vocab-wave15",
         reviewer_id: "review-vocab-wave15",
         review_ticket: "review-vocab-wave15:#1833",
-        content_sha256: "e03bf7b588ac112c24b0168d3f766f865bad90de008e57d2ca17a11f743fb3d4",
+        content_sha256: "f5bb70808836741f8d71b9553d2a8eb3220108bd1754c16d5aabf541618fa817",
         graph_sha256: "8c7c7d6c75380e2abc053951867480ccbec601ceea5d2dc57eb91d1be416abeb",
         lp_count: 50,
         ext_scaffolds: 293,
@@ -62,8 +62,8 @@ const GATE33_SPECS: [Gate33Spec; 4] = [
         pack: "vocab-wave16",
         reviewer_id: "review-vocab-wave16",
         review_ticket: "review-vocab-wave16:#1884",
-        content_sha256: "e2d758681311e8b8793a2503102ece49a10ae894f3dc2e46bcbf806342c1d3b1",
-        graph_sha256: "e970c21a7a218fe6f4a0250f6bf14759ace9c6f026155f771f5ae9e0d85f852a",
+        content_sha256: "bc74a901840a44951017027fdcc74103ebf4fa1c62fa6268b9bcd56db60907a7",
+        graph_sha256: "2c80c0014c92373cd9ef15d69bee365f19760d49c66245b06280849cb2202a07",
         lp_count: 50,
         ext_scaffolds: 308,
     },
@@ -181,7 +181,7 @@ fn wave12_g33_packs_d39_bridge_b_prose_ruby_and_85pack_graph_are_valid() {
             content_sha_cache.insert(name, sha256_hex(&fs::read(&cp).expect("read content")));
         }
     }
-    assert_eq!(graph_cache.len(), 90);
+    assert_eq!(graph_cache.len(), 93);
 
     // Immediate D39 re-pin for native v1.1.0 bridge-b.
     assert_eq!(
@@ -194,7 +194,7 @@ fn wave12_g33_packs_d39_bridge_b_prose_ruby_and_85pack_graph_are_valid() {
     );
     assert_eq!(
         sha256_hex(&fs::read(root.join("data/staged/prose-ruby.json")).expect("read prose-ruby")),
-        "b48a0453066601adf7b7f86553f204cdf7e65cae230902add467dac0ed59cd1e"
+        "ae7a265aa84f3c192ba42b4cbdf82517ab8b6d892001ab3fd9579a4f079cc4ad"
     );
 
     for spec in GATE33_SPECS {
@@ -350,9 +350,9 @@ fn wave12_g33_packs_d39_bridge_b_prose_ruby_and_85pack_graph_are_valid() {
             merged.prompts.insert(pid.clone(), prompt.clone());
         }
     }
-    assert_eq!(raw_lps, 2840);
-    assert_eq!(unique_lps.len(), 2783);
-    assert_eq!(prompt_owners.len(), 11201);
+    assert_eq!(raw_lps, 2933);
+    assert_eq!(unique_lps.len(), 2876);
+    assert_eq!(prompt_owners.len(), 11573);
     assert!(detect_draft_cycles(&merged).is_empty());
     let merged_report = audit_graph(&merged, &strict_cfg);
     assert!(merged_report.draft_structural_cycles.is_empty());

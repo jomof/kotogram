@@ -9601,6 +9601,16 @@
             "lp:lex.kau.buy"
           ],
           "why": "きいた is \"asked\" or \"heard\". You want \"bought\"."
+        },
+        {
+          "japanese": "明日のお茶が買った？",
+          "reading": "あしたのおちゃがかった",
+          "role": "contrast_near_miss",
+          "applies_to": "st:gram.no.noun-link/delayed_2",
+          "fails_lps": [
+            "lp:gram.wo.direct-object"
+          ],
+          "why": "が would make the tea the one that went shopping. The tea is what gets bought."
         }
       ],
       "adjudication_notes": [

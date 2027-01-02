@@ -68158,6 +68158,92 @@
                 "lp:disc.ne.agreement"
               ],
               "form_only_lps": []
+            },
+            {
+              "japanese": "お客さんの数が減った。",
+              "reading": "おきゃくさんのかずがへった",
+              "register": {
+                "politeness": "plain",
+                "formality": "casual",
+                "channel": "spoken",
+                "honorific": "none"
+              },
+              "verdict": "full_credit",
+              "expected_target_evidence": "unaided_correct",
+              "unrequested_register_evidence": null,
+              "note": "おきゃくさん is friendlier. きゃく on its own is matter-of-fact.",
+              "slots": [
+                {
+                  "slot": "X1",
+                  "text": "お客さん",
+                  "reading": "おきゃくさん",
+                  "span": [
+                    0,
+                    4
+                  ],
+                  "lps": [
+                    "lp:lex.okyakusan.customer"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S2",
+                  "text": "の",
+                  "reading": "の",
+                  "span": [
+                    4,
+                    5
+                  ],
+                  "lps": [
+                    "lp:gram.no.noun-link"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "KAZU",
+                  "text": "数",
+                  "reading": "かず",
+                  "span": [
+                    5,
+                    6
+                  ],
+                  "lps": [
+                    "lp:lex.kazu.number"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S3",
+                  "text": "が",
+                  "reading": "が",
+                  "span": [
+                    6,
+                    7
+                  ],
+                  "lps": [
+                    "lp:gram.ga.subject"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S4",
+                  "text": "減った",
+                  "reading": "へった",
+                  "span": [
+                    7,
+                    10
+                  ],
+                  "lps": [
+                    "lp:lex.heru.decrease",
+                    "lp:morph.plain-past.godan-u-tsu-ru"
+                  ],
+                  "form_lps": []
+                }
+              ],
+              "extra_support_lps": [
+                "lp:lex.okyakusan.customer"
+              ],
+              "form_only_lps": []
             }
           ]
         },

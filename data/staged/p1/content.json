@@ -5522,7 +5522,7 @@
       "root": null,
       "production_contrast": {
         "axis": "lexical_sense",
-        "summary": "Getting something, told from the receiver's side.",
+        "summary": "Getting something, told from the receiver's side",
         "rivals": [
           "lp:lex.kureru.give-me"
         ]
@@ -11276,6 +11276,239 @@
                 "lp:lex.tsumetai.cold-touch": "unaided_correct"
               },
               "note": "が is right, but it's too polite for a friend."
+            },
+            {
+              "id": "st:gram.ga.subject/delayed_2#alt7",
+              "japanese": "水が冷たいんだ。",
+              "reading": "みずがつめたいんだ",
+              "register": {
+                "politeness": "plain",
+                "formality": "casual",
+                "channel": "spoken",
+                "honorific": "none"
+              },
+              "verdict": "full_credit",
+              "slots": [
+                {
+                  "slot": "SUBJ.N",
+                  "text": "水",
+                  "reading": "みず",
+                  "span": [
+                    0,
+                    1
+                  ],
+                  "lps": [
+                    "lp:lex.mizu.water"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "SUBJ.P",
+                  "text": "が",
+                  "reading": "が",
+                  "span": [
+                    1,
+                    2
+                  ],
+                  "lps": [
+                    "lp:gram.ga.subject"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "PRED",
+                  "text": "冷たい",
+                  "reading": "つめたい",
+                  "span": [
+                    2,
+                    5
+                  ],
+                  "lps": [
+                    "lp:lex.tsumetai.cold-touch"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "X1",
+                  "text": "んだ",
+                  "reading": "んだ",
+                  "span": [
+                    5,
+                    7
+                  ],
+                  "lps": [
+                    "lp:gram.no-da.explanatory"
+                  ],
+                  "form_lps": []
+                }
+              ],
+              "evidence": {
+                "lp:lex.mizu.water": "unaided_correct",
+                "lp:gram.ga.subject": "unaided_correct",
+                "lp:lex.tsumetai.cold-touch": "unaided_correct",
+                "lp:gram.no-da.explanatory": "unobserved"
+              },
+              "note": "んだ explains why you jumped back."
+            },
+            {
+              "id": "st:gram.ga.subject/delayed_2#alt8",
+              "japanese": "水が冷たいんだよ。",
+              "reading": "みずがつめたいんだよ",
+              "register": {
+                "politeness": "plain",
+                "formality": "casual",
+                "channel": "spoken",
+                "honorific": "none"
+              },
+              "verdict": "full_credit",
+              "slots": [
+                {
+                  "slot": "SUBJ.N",
+                  "text": "水",
+                  "reading": "みず",
+                  "span": [
+                    0,
+                    1
+                  ],
+                  "lps": [
+                    "lp:lex.mizu.water"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "SUBJ.P",
+                  "text": "が",
+                  "reading": "が",
+                  "span": [
+                    1,
+                    2
+                  ],
+                  "lps": [
+                    "lp:gram.ga.subject"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "PRED",
+                  "text": "冷たい",
+                  "reading": "つめたい",
+                  "span": [
+                    2,
+                    5
+                  ],
+                  "lps": [
+                    "lp:lex.tsumetai.cold-touch"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "X1",
+                  "text": "んだ",
+                  "reading": "んだ",
+                  "span": [
+                    5,
+                    7
+                  ],
+                  "lps": [
+                    "lp:gram.no-da.explanatory"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "X2",
+                  "text": "よ",
+                  "reading": "よ",
+                  "span": [
+                    7,
+                    8
+                  ],
+                  "lps": [
+                    "lp:disc.yo.informing"
+                  ],
+                  "form_lps": []
+                }
+              ],
+              "evidence": {
+                "lp:lex.mizu.water": "unaided_correct",
+                "lp:gram.ga.subject": "unaided_correct",
+                "lp:lex.tsumetai.cold-touch": "unaided_correct",
+                "lp:gram.no-da.explanatory": "unobserved",
+                "lp:disc.yo.informing": "unobserved"
+              },
+              "note": "んだ explains why you jumped back, and よ makes sure that your friend knows."
+            },
+            {
+              "id": "st:gram.ga.subject/delayed_2#alt9",
+              "japanese": "水が冷たいの。",
+              "reading": "みずがつめたいの",
+              "register": {
+                "politeness": "plain",
+                "formality": "casual",
+                "channel": "spoken",
+                "honorific": "none"
+              },
+              "verdict": "full_credit",
+              "slots": [
+                {
+                  "slot": "SUBJ.N",
+                  "text": "水",
+                  "reading": "みず",
+                  "span": [
+                    0,
+                    1
+                  ],
+                  "lps": [
+                    "lp:lex.mizu.water"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "SUBJ.P",
+                  "text": "が",
+                  "reading": "が",
+                  "span": [
+                    1,
+                    2
+                  ],
+                  "lps": [
+                    "lp:gram.ga.subject"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "PRED",
+                  "text": "冷たい",
+                  "reading": "つめたい",
+                  "span": [
+                    2,
+                    5
+                  ],
+                  "lps": [
+                    "lp:lex.tsumetai.cold-touch"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "X1",
+                  "text": "の",
+                  "reading": "の",
+                  "span": [
+                    5,
+                    6
+                  ],
+                  "lps": [
+                    "lp:gram.no-da.explanatory"
+                  ],
+                  "form_lps": []
+                }
+              ],
+              "evidence": {
+                "lp:lex.mizu.water": "unaided_correct",
+                "lp:gram.ga.subject": "unaided_correct",
+                "lp:lex.tsumetai.cold-touch": "unaided_correct",
+                "lp:gram.no-da.explanatory": "unobserved"
+              },
+              "note": "の explains why you jumped back. It sounds softer than んだ."
             }
           ],
           "revision": {

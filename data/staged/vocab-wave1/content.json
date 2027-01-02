@@ -15459,7 +15459,7 @@
         {
           "id": "st:vw1.lex.kodomo.child/delayed_1",
           "role": "delayed_1",
-          "prompt_en": "Politely say that this book is for children.",
+          "prompt_en": "Politely say that this book is a children's book.",
           "register": {
             "politeness": "polite",
             "formality": "neutral",
@@ -15829,6 +15829,143 @@
               ],
               "extra_support_lps": [
                 "lp:disc.yo.informing"
+              ],
+              "form_only_lps": []
+            },
+            {
+              "japanese": "この本は子供のための本です。",
+              "reading": "このほんはこどものためのほんです",
+              "register": {
+                "politeness": "polite",
+                "formality": "neutral",
+                "channel": "spoken",
+                "honorific": "none"
+              },
+              "verdict": "full_credit",
+              "expected_target_evidence": "unaided_correct",
+              "unrequested_register_evidence": null,
+              "note": "ための spells out \"meant for\".",
+              "slots": [
+                {
+                  "slot": "S1",
+                  "text": "この",
+                  "reading": "この",
+                  "span": [
+                    0,
+                    2
+                  ],
+                  "lps": [
+                    "lp:lex.kono.this"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S2",
+                  "text": "本",
+                  "reading": "ほん",
+                  "span": [
+                    2,
+                    3
+                  ],
+                  "lps": [
+                    "lp:lex.hon.book"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S3",
+                  "text": "は",
+                  "reading": "は",
+                  "span": [
+                    3,
+                    4
+                  ],
+                  "lps": [
+                    "lp:gram.wa.topic"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "KODOMO",
+                  "text": "子供",
+                  "reading": "こども",
+                  "span": [
+                    4,
+                    6
+                  ],
+                  "lps": [
+                    "lp:lex.kodomo.child"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S4",
+                  "text": "の",
+                  "reading": "の",
+                  "span": [
+                    6,
+                    7
+                  ],
+                  "lps": [
+                    "lp:gram.no.noun-link"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "X1",
+                  "text": "ため",
+                  "reading": "ため",
+                  "span": [
+                    7,
+                    9
+                  ],
+                  "lps": [
+                    "lp:gram.tame.for-sake"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "X2",
+                  "text": "の",
+                  "reading": "の",
+                  "span": [
+                    9,
+                    10
+                  ],
+                  "lps": [
+                    "lp:gram.no.noun-link"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S5",
+                  "text": "本",
+                  "reading": "ほん",
+                  "span": [
+                    10,
+                    11
+                  ],
+                  "lps": [
+                    "lp:lex.hon.book"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S6",
+                  "text": "です",
+                  "reading": "です",
+                  "span": [
+                    11,
+                    13
+                  ],
+                  "lps": [
+                    "lp:gram.desu.polite-copula"
+                  ],
+                  "form_lps": []
+                }
+              ],
+              "extra_support_lps": [
+                "lp:gram.tame.for-sake"
               ],
               "form_only_lps": []
             }
@@ -16278,6 +16415,16 @@
             "lp:gram.no.noun-link"
           ],
           "why": "に can mean \"to\" someone, but it can't join two nouns. の does that."
+        },
+        {
+          "japanese": "この本は子供のためです。",
+          "reading": "このほんはこどものためです",
+          "role": "contrast_near_miss",
+          "applies_to": "st:vw1.lex.kodomo.child/delayed_1",
+          "fails_lps": [
+            "lp:gram.no.noun-link"
+          ],
+          "why": "ため by itself sounds like \"for the children's sake\". Say what kind of book it is instead."
         }
       ],
       "vocab_spec": {
@@ -43907,6 +44054,65 @@
                 "lp:lex.kono.this"
               ],
               "form_only_lps": []
+            },
+            {
+              "japanese": "荷物は重い。",
+              "reading": "にもつはおもい",
+              "register": {
+                "politeness": "plain",
+                "formality": "casual",
+                "channel": "spoken",
+                "honorific": "none"
+              },
+              "verdict": "full_credit",
+              "expected_target_evidence": "unaided_correct",
+              "unrequested_register_evidence": null,
+              "note": "は works if the luggage has already come up. が suits something you've just noticed.",
+              "slots": [
+                {
+                  "slot": "NIMOTSU",
+                  "text": "荷物",
+                  "reading": "にもつ",
+                  "span": [
+                    0,
+                    2
+                  ],
+                  "lps": [
+                    "lp:lex.nimotsu.luggage"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "X1",
+                  "text": "は",
+                  "reading": "は",
+                  "span": [
+                    2,
+                    3
+                  ],
+                  "lps": [
+                    "lp:gram.wa.topic"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S2",
+                  "text": "重い",
+                  "reading": "おもい",
+                  "span": [
+                    3,
+                    5
+                  ],
+                  "lps": [
+                    "lp:lex.omoi.heavy"
+                  ],
+                  "form_lps": []
+                }
+              ],
+              "extra_support_lps": [
+                "lp:gram.wa.topic"
+              ],
+              "form_only_lps": []
             }
           ]
         },
@@ -47313,6 +47519,65 @@
               "form_only_lps": [
                 "lp:gram.desu.polite-copula"
               ]
+            },
+            {
+              "japanese": "ちょっと高いです。",
+              "reading": "ちょっとたかいです",
+              "register": {
+                "politeness": "polite",
+                "formality": "neutral",
+                "channel": "spoken",
+                "honorific": "none"
+              },
+              "verdict": "full_credit",
+              "expected_target_evidence": "unaided_correct",
+              "unrequested_register_evidence": null,
+              "note": "ちょっと is the chattier word for \"a little\".",
+              "slots": [
+                {
+                  "slot": "X1",
+                  "text": "ちょっと",
+                  "reading": "ちょっと",
+                  "span": [
+                    0,
+                    4
+                  ],
+                  "lps": [
+                    "lp:lex.chotto.a-bit"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "TAKAI",
+                  "text": "高い",
+                  "reading": "たかい",
+                  "span": [
+                    4,
+                    6
+                  ],
+                  "lps": [
+                    "lp:lex.takai.expensive"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S2",
+                  "text": "です",
+                  "reading": "です",
+                  "span": [
+                    6,
+                    8
+                  ],
+                  "lps": [],
+                  "form_lps": [
+                    "lp:gram.desu.polite-copula"
+                  ]
+                }
+              ],
+              "extra_support_lps": [
+                "lp:lex.chotto.a-bit"
+              ],
+              "form_only_lps": []
             }
           ]
         },

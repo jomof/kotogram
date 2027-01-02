@@ -68695,7 +68695,7 @@
         {
           "id": "st:vw15.lex.umai.tasty/probe",
           "role": "probe",
-          "prompt_en": "Politely ask whether the bread here is tasty.",
+          "prompt_en": "You get chatting with another customer at a bakery. Politely, but in a relaxed way, ask whether the bread here is tasty.",
           "register": {
             "politeness": "polite",
             "formality": "neutral",
@@ -69062,13 +69062,124 @@
               "form_only_lps": [
                 "lp:gram.desu.polite-copula"
               ]
+            },
+            {
+              "japanese": "ここのパンはおいしいですか？",
+              "reading": "ここのぱんはおいしいですか",
+              "register": {
+                "politeness": "polite",
+                "formality": "neutral",
+                "channel": "spoken",
+                "honorific": "none"
+              },
+              "verdict": "meaning_ok_no_target_credit",
+              "expected_target_evidence": "unobserved",
+              "unrequested_register_evidence": null,
+              "note": "おいしい means the same and suits any company. うまい is more relaxed.",
+              "slots": [
+                {
+                  "slot": "S1",
+                  "text": "ここ",
+                  "reading": "ここ",
+                  "span": [
+                    0,
+                    2
+                  ],
+                  "lps": [
+                    "lp:lex.koko.here"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S2",
+                  "text": "の",
+                  "reading": "の",
+                  "span": [
+                    2,
+                    3
+                  ],
+                  "lps": [
+                    "lp:gram.no.noun-link"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S3",
+                  "text": "パン",
+                  "reading": "ぱん",
+                  "span": [
+                    3,
+                    5
+                  ],
+                  "lps": [
+                    "lp:lex.pan.bread"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S4",
+                  "text": "は",
+                  "reading": "は",
+                  "span": [
+                    5,
+                    6
+                  ],
+                  "lps": [
+                    "lp:gram.wa.topic"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "X1",
+                  "text": "おいしい",
+                  "reading": "おいしい",
+                  "span": [
+                    6,
+                    10
+                  ],
+                  "lps": [
+                    "lp:lex.oishii.tasty"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S5",
+                  "text": "です",
+                  "reading": "です",
+                  "span": [
+                    10,
+                    12
+                  ],
+                  "lps": [],
+                  "form_lps": [
+                    "lp:gram.desu.polite-copula"
+                  ]
+                },
+                {
+                  "slot": "S6",
+                  "text": "か",
+                  "reading": "か",
+                  "span": [
+                    12,
+                    13
+                  ],
+                  "lps": [
+                    "lp:gram.ka.question"
+                  ],
+                  "form_lps": []
+                }
+              ],
+              "extra_support_lps": [
+                "lp:lex.oishii.tasty"
+              ],
+              "form_only_lps": []
             }
           ]
         },
         {
           "id": "st:vw15.lex.umai.tasty/delayed_1",
           "role": "delayed_1",
-          "prompt_en": "Politely say that your father's curry is tasty.",
+          "prompt_en": "You're chatting with a neighbour over the fence. Politely, but in a relaxed way, say that your father's curry is tasty.",
           "register": {
             "politeness": "polite",
             "formality": "neutral",
@@ -69421,6 +69532,104 @@
               "form_only_lps": [
                 "lp:gram.desu.polite-copula"
               ]
+            },
+            {
+              "japanese": "父のカレーはおいしいです。",
+              "reading": "ちちのかれーはおいしいです",
+              "register": {
+                "politeness": "polite",
+                "formality": "neutral",
+                "channel": "spoken",
+                "honorific": "none"
+              },
+              "verdict": "meaning_ok_no_target_credit",
+              "expected_target_evidence": "unobserved",
+              "unrequested_register_evidence": null,
+              "note": "おいしい means the same and suits any company. うまい is more relaxed.",
+              "slots": [
+                {
+                  "slot": "S1",
+                  "text": "父",
+                  "reading": "ちち",
+                  "span": [
+                    0,
+                    1
+                  ],
+                  "lps": [
+                    "lp:lex.chichi.my-father"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S2",
+                  "text": "の",
+                  "reading": "の",
+                  "span": [
+                    1,
+                    2
+                  ],
+                  "lps": [
+                    "lp:gram.no.noun-link"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S3",
+                  "text": "カレー",
+                  "reading": "かれー",
+                  "span": [
+                    2,
+                    5
+                  ],
+                  "lps": [
+                    "lp:lex.karee.curry"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S4",
+                  "text": "は",
+                  "reading": "は",
+                  "span": [
+                    5,
+                    6
+                  ],
+                  "lps": [
+                    "lp:gram.wa.topic"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "X1",
+                  "text": "おいしい",
+                  "reading": "おいしい",
+                  "span": [
+                    6,
+                    10
+                  ],
+                  "lps": [
+                    "lp:lex.oishii.tasty"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S5",
+                  "text": "です",
+                  "reading": "です",
+                  "span": [
+                    10,
+                    12
+                  ],
+                  "lps": [],
+                  "form_lps": [
+                    "lp:gram.desu.polite-copula"
+                  ]
+                }
+              ],
+              "extra_support_lps": [
+                "lp:lex.oishii.tasty"
+              ],
+              "form_only_lps": []
             }
           ]
         },
@@ -69704,6 +69913,79 @@
               "extra_support_lps": [
                 "lp:gram.wa.topic",
                 "lp:lex.watashi.i"
+              ],
+              "form_only_lps": []
+            },
+            {
+              "japanese": "おいしいスープを飲んだ。",
+              "reading": "おいしいすーぷをのんだ",
+              "register": {
+                "politeness": "plain",
+                "formality": "casual",
+                "channel": "spoken",
+                "honorific": "none"
+              },
+              "verdict": "meaning_ok_no_target_credit",
+              "expected_target_evidence": "unobserved",
+              "unrequested_register_evidence": null,
+              "note": "おいしい means the same and suits any company. うまい is more relaxed.",
+              "slots": [
+                {
+                  "slot": "X1",
+                  "text": "おいしい",
+                  "reading": "おいしい",
+                  "span": [
+                    0,
+                    4
+                  ],
+                  "lps": [
+                    "lp:lex.oishii.tasty"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S1",
+                  "text": "スープ",
+                  "reading": "すーぷ",
+                  "span": [
+                    4,
+                    7
+                  ],
+                  "lps": [
+                    "lp:lex.suupu.soup"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S2",
+                  "text": "を",
+                  "reading": "を",
+                  "span": [
+                    7,
+                    8
+                  ],
+                  "lps": [
+                    "lp:gram.wo.direct-object"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S3",
+                  "text": "飲んだ",
+                  "reading": "のんだ",
+                  "span": [
+                    8,
+                    11
+                  ],
+                  "lps": [
+                    "lp:lex.nomu.drink",
+                    "lp:morph.plain-past.godan-nu-bu-mu"
+                  ],
+                  "form_lps": []
+                }
+              ],
+              "extra_support_lps": [
+                "lp:lex.oishii.tasty"
               ],
               "form_only_lps": []
             }

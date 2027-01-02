@@ -2784,6 +2784,358 @@
                 "lp:morph.te-form.godan-ku"
               ],
               "form_only_lps": []
+            },
+            {
+              "japanese": "母は、暗くなったら一人で歩くなと言った。",
+              "reading": "はははくらくなったらひとりであるくなといった",
+              "register": {
+                "politeness": "plain",
+                "formality": "neutral",
+                "channel": "written",
+                "honorific": "none"
+              },
+              "verdict": "full_credit",
+              "expected_target_evidence": "unaided_correct",
+              "unrequested_register_evidence": null,
+              "note": "くらくなったら is \"once it gets dark\".",
+              "slots": [
+                {
+                  "slot": "S1",
+                  "text": "母",
+                  "reading": "はは",
+                  "span": [
+                    0,
+                    1
+                  ],
+                  "lps": [
+                    "lp:lex.haha.my-mother"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S2",
+                  "text": "は",
+                  "reading": "は",
+                  "span": [
+                    1,
+                    2
+                  ],
+                  "lps": [
+                    "lp:gram.wa.topic"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "X1",
+                  "text": "暗く",
+                  "reading": "くらく",
+                  "span": [
+                    3,
+                    5
+                  ],
+                  "lps": [
+                    "lp:lex.kurai.dark",
+                    "lp:morph.i-adj.adv-ku"
+                  ],
+                  "form_lps": [],
+                  "furigana": [
+                    [
+                      "暗",
+                      "くら"
+                    ]
+                  ]
+                },
+                {
+                  "slot": "X2",
+                  "text": "なったら",
+                  "reading": "なったら",
+                  "span": [
+                    5,
+                    9
+                  ],
+                  "lps": [
+                    "lp:gram.ni-naru.become",
+                    "lp:gram.tara.if-when",
+                    "lp:morph.conditional-tara.godan-u-tsu-ru"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S5",
+                  "text": "一人で",
+                  "reading": "ひとりで",
+                  "span": [
+                    9,
+                    12
+                  ],
+                  "lps": [
+                    "lp:lex.hitori-de.alone"
+                  ],
+                  "form_lps": [],
+                  "furigana": [
+                    [
+                      "一人",
+                      "ひとり"
+                    ]
+                  ]
+                },
+                {
+                  "slot": "S6",
+                  "text": "歩く",
+                  "reading": "あるく",
+                  "span": [
+                    12,
+                    14
+                  ],
+                  "lps": [
+                    "lp:lex.aruku.walk",
+                    "lp:morph.dict.godan"
+                  ],
+                  "form_lps": [],
+                  "furigana": [
+                    [
+                      "歩",
+                      "ある"
+                    ]
+                  ]
+                },
+                {
+                  "slot": "DONT",
+                  "text": "な",
+                  "reading": "な",
+                  "span": [
+                    14,
+                    15
+                  ],
+                  "lps": [
+                    "lp:gram.na.prohibition"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S8",
+                  "text": "と",
+                  "reading": "と",
+                  "span": [
+                    15,
+                    16
+                  ],
+                  "lps": [
+                    "lp:gram.to.quotative"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S9",
+                  "text": "言った",
+                  "reading": "いった",
+                  "span": [
+                    16,
+                    19
+                  ],
+                  "lps": [
+                    "lp:lex.iu.say",
+                    "lp:morph.plain-past.godan-u-tsu-ru"
+                  ],
+                  "form_lps": [],
+                  "furigana": [
+                    [
+                      "言",
+                      "い"
+                    ]
+                  ]
+                }
+              ],
+              "extra_support_lps": [
+                "lp:gram.ni-naru.become",
+                "lp:gram.tara.if-when",
+                "lp:lex.kurai.dark",
+                "lp:morph.conditional-tara.godan-u-tsu-ru",
+                "lp:morph.i-adj.adv-ku"
+              ],
+              "form_only_lps": []
+            },
+            {
+              "japanese": "母は、暗くなってから一人で歩くなと言った。",
+              "reading": "はははくらくなってからひとりであるくなといった",
+              "register": {
+                "politeness": "plain",
+                "formality": "neutral",
+                "channel": "written",
+                "honorific": "none"
+              },
+              "verdict": "full_credit",
+              "expected_target_evidence": "unaided_correct",
+              "unrequested_register_evidence": null,
+              "note": "くらくなってから is \"after it gets dark\".",
+              "slots": [
+                {
+                  "slot": "S1",
+                  "text": "母",
+                  "reading": "はは",
+                  "span": [
+                    0,
+                    1
+                  ],
+                  "lps": [
+                    "lp:lex.haha.my-mother"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S2",
+                  "text": "は",
+                  "reading": "は",
+                  "span": [
+                    1,
+                    2
+                  ],
+                  "lps": [
+                    "lp:gram.wa.topic"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "X1",
+                  "text": "暗く",
+                  "reading": "くらく",
+                  "span": [
+                    3,
+                    5
+                  ],
+                  "lps": [
+                    "lp:lex.kurai.dark",
+                    "lp:morph.i-adj.adv-ku"
+                  ],
+                  "form_lps": [],
+                  "furigana": [
+                    [
+                      "暗",
+                      "くら"
+                    ]
+                  ]
+                },
+                {
+                  "slot": "X2",
+                  "text": "なって",
+                  "reading": "なって",
+                  "span": [
+                    5,
+                    8
+                  ],
+                  "lps": [
+                    "lp:gram.ni-naru.become",
+                    "lp:morph.te-form.godan-u-tsu-ru"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "X3",
+                  "text": "から",
+                  "reading": "から",
+                  "span": [
+                    8,
+                    10
+                  ],
+                  "lps": [
+                    "lp:gram.te-kara.after"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S5",
+                  "text": "一人で",
+                  "reading": "ひとりで",
+                  "span": [
+                    10,
+                    13
+                  ],
+                  "lps": [
+                    "lp:lex.hitori-de.alone"
+                  ],
+                  "form_lps": [],
+                  "furigana": [
+                    [
+                      "一人",
+                      "ひとり"
+                    ]
+                  ]
+                },
+                {
+                  "slot": "S6",
+                  "text": "歩く",
+                  "reading": "あるく",
+                  "span": [
+                    13,
+                    15
+                  ],
+                  "lps": [
+                    "lp:lex.aruku.walk",
+                    "lp:morph.dict.godan"
+                  ],
+                  "form_lps": [],
+                  "furigana": [
+                    [
+                      "歩",
+                      "ある"
+                    ]
+                  ]
+                },
+                {
+                  "slot": "DONT",
+                  "text": "な",
+                  "reading": "な",
+                  "span": [
+                    15,
+                    16
+                  ],
+                  "lps": [
+                    "lp:gram.na.prohibition"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S8",
+                  "text": "と",
+                  "reading": "と",
+                  "span": [
+                    16,
+                    17
+                  ],
+                  "lps": [
+                    "lp:gram.to.quotative"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "S9",
+                  "text": "言った",
+                  "reading": "いった",
+                  "span": [
+                    17,
+                    20
+                  ],
+                  "lps": [
+                    "lp:lex.iu.say",
+                    "lp:morph.plain-past.godan-u-tsu-ru"
+                  ],
+                  "form_lps": [],
+                  "furigana": [
+                    [
+                      "言",
+                      "い"
+                    ]
+                  ]
+                }
+              ],
+              "extra_support_lps": [
+                "lp:gram.ni-naru.become",
+                "lp:gram.te-kara.after",
+                "lp:lex.kurai.dark",
+                "lp:morph.i-adj.adv-ku",
+                "lp:morph.te-form.godan-u-tsu-ru"
+              ],
+              "form_only_lps": []
             }
           ]
         }

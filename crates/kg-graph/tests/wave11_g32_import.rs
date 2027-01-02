@@ -34,7 +34,7 @@ const GATE32_SPECS: [Gate32Spec; 4] = [
         pack: "vocab-wave12",
         reviewer_id: "review-vocab-wave12",
         review_ticket: "review-vocab-wave12:#1778",
-        content_sha256: "4d5f03348af862f1fade10f26f4c16a1a27183295689a376ad3e9d6551d928ec",
+        content_sha256: "125d2a7db32faa80a444f41f612ab67c8225e1ef09f1e12cc251b35a2116dd13",
         graph_sha256: "57bd489a0cba4b0e054549c4dd84fc2612b968149c2748310d373b472bba19e0",
         lp_count: 50,
         ext_scaffolds: 317,
@@ -180,7 +180,7 @@ fn wave11_g32_packs_prose_ruby_and_81pack_graph_are_valid() {
             content_sha_cache.insert(name, sha256_hex(&fs::read(&cp).expect("read content")));
         }
     }
-    assert_eq!(graph_cache.len(), 90);
+    assert_eq!(graph_cache.len(), 93);
 
     assert_eq!(
         content_sha_cache["bridge-b"],
@@ -192,7 +192,7 @@ fn wave11_g32_packs_prose_ruby_and_81pack_graph_are_valid() {
     );
     assert_eq!(
         sha256_hex(&fs::read(root.join("data/staged/prose-ruby.json")).expect("read prose-ruby")),
-        "b48a0453066601adf7b7f86553f204cdf7e65cae230902add467dac0ed59cd1e"
+        "ae7a265aa84f3c192ba42b4cbdf82517ab8b6d892001ab3fd9579a4f079cc4ad"
     );
 
     for spec in GATE32_SPECS {
@@ -348,9 +348,9 @@ fn wave11_g32_packs_prose_ruby_and_81pack_graph_are_valid() {
             merged.prompts.insert(pid.clone(), prompt.clone());
         }
     }
-    assert_eq!(raw_lps, 2840);
-    assert_eq!(unique_lps.len(), 2783);
-    assert_eq!(prompt_owners.len(), 11201);
+    assert_eq!(raw_lps, 2933);
+    assert_eq!(unique_lps.len(), 2876);
+    assert_eq!(prompt_owners.len(), 11573);
     assert!(detect_draft_cycles(&merged).is_empty());
     let merged_report = audit_graph(&merged, &strict_cfg);
     assert!(merged_report.draft_structural_cycles.is_empty());

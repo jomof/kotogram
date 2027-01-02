@@ -123,11 +123,11 @@ fn full_39_pack_grade_session_before_vs_after_and_zero_cross_product() {
     )
     .expect("compile_staged_dir");
 
-    assert_eq!(artifact.summary.pack_count, 90);
-    assert_eq!(artifact.summary.item_count, 11201);
-    assert_eq!(artifact.summary.verified_canonical_count, 11201);
+    assert_eq!(artifact.summary.pack_count, 93);
+    assert_eq!(artifact.summary.item_count, 11573);
+    assert_eq!(artifact.summary.verified_canonical_count, 11573);
     assert_eq!(artifact.summary.false_nm_completions, 0);
-    assert_eq!(artifact.summary.alt_compiled_count, 23346);
+    assert_eq!(artifact.summary.alt_compiled_count, 24561);
     assert_eq!(artifact.summary.alt_dropped_count, 139);
 
     let staged_alts = collect_staged_alts();
@@ -254,14 +254,14 @@ fn full_39_pack_grade_session_before_vs_after_and_zero_cross_product() {
     println!(
         "AUDIT full_credit: total={fc_total} before_accepted={fc_before_accepted} after_jp_accepted={fc_after_accepted} after_rd_accepted={fc_reading_after_accepted}; meaning_ok: total={mok_total} before={mok_before_completed} after={mok_after_completed} branch_conflicts={mok_branch_conflicts}; tco_reg_rejected={tco_reg_rejected_after}"
     );
-    assert_eq!(fc_total, 16213);
+    assert_eq!(fc_total, 17290);
     assert!(
-        fc_before_accepted < 7000,
-        "expected ~6000 BEFORE accepted, got {fc_before_accepted}"
+        fc_before_accepted < 7500,
+        "expected <7500 BEFORE accepted, got {fc_before_accepted}"
     );
-    assert_eq!(fc_after_accepted, 16213);
-    assert_eq!(fc_reading_after_accepted, 16213);
-    assert_eq!(mok_total, 6882);
+    assert_eq!(fc_after_accepted, 17290);
+    assert_eq!(fc_reading_after_accepted, 17290);
+    assert_eq!(mok_total, 7020);
     assert_eq!(
         mok_branch_conflicts, 0,
         "zero meaning_ok_no_target_credit alts may hit REJECT_BRANCH_CONFLICT"
@@ -683,8 +683,8 @@ fn gate33_d37_d38_d39_staged_items_grade_end_to_end() {
         },
     )
     .expect("compile uniform v1.1.0 90-pack data/staged");
-    assert_eq!(artifact.summary.pack_count, 90);
-    assert_eq!(artifact.summary.item_count, 11201);
+    assert_eq!(artifact.summary.pack_count, 93);
+    assert_eq!(artifact.summary.item_count, 11573);
 
     let full_doc: Value =
         serde_json::from_str(&artifact.encoded_json).expect("parse compiled preview pack");

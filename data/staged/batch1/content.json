@@ -3222,6 +3222,191 @@
               ],
               "extra_support_lps": [],
               "form_only_lps": []
+            },
+            {
+              "japanese": "朝、いつもニュースを見る。",
+              "reading": "あさいつもにゅーすをみる",
+              "register": {
+                "politeness": "plain",
+                "formality": "casual",
+                "channel": "spoken",
+                "honorific": "none"
+              },
+              "verdict": "full_credit",
+              "expected_target_evidence": "unaided_correct",
+              "unrequested_register_evidence": null,
+              "note": "は can go unsaid. It picks up the mornings that your friend asked about.",
+              "slots": [
+                {
+                  "slot": "S1",
+                  "text": "朝",
+                  "reading": "あさ",
+                  "span": [
+                    0,
+                    1
+                  ],
+                  "lps": [
+                    "lp:lex.asa.morning"
+                  ]
+                },
+                {
+                  "slot": "S3",
+                  "text": "いつも",
+                  "reading": "いつも",
+                  "span": [
+                    2,
+                    5
+                  ],
+                  "lps": [
+                    "lp:lex.itsumo.always"
+                  ]
+                },
+                {
+                  "slot": "S4",
+                  "text": "ニュース",
+                  "reading": "にゅーす",
+                  "span": [
+                    5,
+                    9
+                  ],
+                  "lps": [
+                    "lp:lex.nyuusu.news"
+                  ]
+                },
+                {
+                  "slot": "S5",
+                  "text": "を",
+                  "reading": "を",
+                  "span": [
+                    9,
+                    10
+                  ],
+                  "lps": [
+                    "lp:gram.wo.direct-object"
+                  ]
+                },
+                {
+                  "slot": "V",
+                  "text": "見る",
+                  "reading": "みる",
+                  "span": [
+                    10,
+                    12
+                  ],
+                  "lps": [
+                    "lp:lex.miru.watch",
+                    "lp:morph.dict.ichidan"
+                  ],
+                  "furigana": [
+                    [
+                      "見",
+                      "み"
+                    ]
+                  ]
+                }
+              ],
+              "extra_support_lps": [],
+              "form_only_lps": []
+            },
+            {
+              "japanese": "朝、いつもニュースを見るよ。",
+              "reading": "あさいつもにゅーすをみるよ",
+              "register": {
+                "politeness": "plain",
+                "formality": "casual",
+                "channel": "spoken",
+                "honorific": "none"
+              },
+              "verdict": "full_credit",
+              "expected_target_evidence": "unaided_correct",
+              "unrequested_register_evidence": null,
+              "note": "は can go unsaid. よ makes it friendlier.",
+              "slots": [
+                {
+                  "slot": "S1",
+                  "text": "朝",
+                  "reading": "あさ",
+                  "span": [
+                    0,
+                    1
+                  ],
+                  "lps": [
+                    "lp:lex.asa.morning"
+                  ]
+                },
+                {
+                  "slot": "S3",
+                  "text": "いつも",
+                  "reading": "いつも",
+                  "span": [
+                    2,
+                    5
+                  ],
+                  "lps": [
+                    "lp:lex.itsumo.always"
+                  ]
+                },
+                {
+                  "slot": "S4",
+                  "text": "ニュース",
+                  "reading": "にゅーす",
+                  "span": [
+                    5,
+                    9
+                  ],
+                  "lps": [
+                    "lp:lex.nyuusu.news"
+                  ]
+                },
+                {
+                  "slot": "S5",
+                  "text": "を",
+                  "reading": "を",
+                  "span": [
+                    9,
+                    10
+                  ],
+                  "lps": [
+                    "lp:gram.wo.direct-object"
+                  ]
+                },
+                {
+                  "slot": "V",
+                  "text": "見る",
+                  "reading": "みる",
+                  "span": [
+                    10,
+                    12
+                  ],
+                  "lps": [
+                    "lp:lex.miru.watch",
+                    "lp:morph.dict.ichidan"
+                  ],
+                  "furigana": [
+                    [
+                      "見",
+                      "み"
+                    ]
+                  ]
+                },
+                {
+                  "slot": "X1",
+                  "text": "よ",
+                  "reading": "よ",
+                  "span": [
+                    12,
+                    13
+                  ],
+                  "lps": [
+                    "lp:disc.yo.informing"
+                  ],
+                  "form_lps": []
+                }
+              ],
+              "extra_support_lps": [
+                "lp:disc.yo.informing"
+              ],
+              "form_only_lps": []
             }
           ]
         },

@@ -64,9 +64,9 @@ const GATE27_SPECS: [Gate27Spec; 4] = [
             "893e7b564d8c4e0db3b4732f840d518bcea7fe15415d8faee4651648b8a07d79",
         ),
         review_report_sha256: "516f036cca5e97206d51b6204ff20f56f816764641104e8d255d3c31164354e7",
-        content_sha256: "d7a3d6e4f5822dfb32c4c95378df0d59a86ce55184b30472efdf1903f62b1a9e",
+        content_sha256: "0d9cafa1d738de91f1e196f5ead917cb6f13cc834485b4345cb80a368321d42e",
         graph_sha256: "85fb688d3cacd7d5093656524430f6a318879f83289481aecf96d0c719039533",
-        lps_sha256: "cec83fac0fd8c1c9def941b3dd19b6dec764d3751e72bbf8fed91bfdfe279899",
+        lps_sha256: "f213b2eb76172af8e021503d8da337fedd76d0149f0f23969049ceb24262551e",
         rules_sha256: "1c2641e639a699d93ecc2425b171749639ba5b8b49c5481c539902add47ba6ba",
         crosswalk_sha256: "5c16b76d2f082b7c07f536f3eed32a0edf4b41abc1a21ba4f52fbd8ea57c6cdf",
         lp_count: 25,
@@ -86,9 +86,9 @@ const GATE27_SPECS: [Gate27Spec; 4] = [
         source_graph_sha256: "4b5b1d1ef1c2e0ead3406db7be65db31eb131c7eb5557c7cf4153932358a23af",
         source_dispositions_sha256: None,
         review_report_sha256: "d46e5f810b127af59047ea6118b81ebb908ecc6c8260c6e9fea3f8092cab997b",
-        content_sha256: "5a75617442fdd385b624be36671713d08ac3ef8638a106d1ea0f24cb5cc49443",
+        content_sha256: "ac2d7ec1bbbdc13ef557beb53ab95b194abb14df5675d9747f5c5ea57b036651",
         graph_sha256: "c1503532e63677a6362e5385894f57573f876f9457b1134e1176e1e43052f64e",
-        lps_sha256: "d5d42360cea3120ef1c74e820f7ea7cdc5ed865cd5d38b28c25d35f0543e2ebd",
+        lps_sha256: "26735a5bf91a054e3025c842163f05dc68f9583b653bb85c20a66c86a6ae7286",
         rules_sha256: "6928e79cbd752065d8db6bb676409909d2b5d639c0188966ed574ee760035aa0",
         crosswalk_sha256: "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
         lp_count: 50,
@@ -132,9 +132,9 @@ const GATE27_SPECS: [Gate27Spec; 4] = [
         source_graph_sha256: "96209603ec6a698998e7de5b14f80b12fae75a87cc3505fafea24ac0d47f967e",
         source_dispositions_sha256: None,
         review_report_sha256: "726321b1e032e62d7fde4a46df4053e838f1417390e1759f18e9b51a7916264e",
-        content_sha256: "a3b16ab1015d575528914ec7b17d884828660beddb6101d13c09010b4a6d49d3",
+        content_sha256: "161dfe20364f8a7158407ebaa3999a0929d0cc5618955f415225fc15f8ad0c8e",
         graph_sha256: "f5f2413114c7358a8b087d06d93179a6f0cc379d6f604d9e35a647a84c725fd8",
-        lps_sha256: "b0a1535058bbd4173936cc4c250659e8ce3e413f218da4f3c96cec450163efff",
+        lps_sha256: "1e9185b2d71dde00a99f7341c20ba42ac39e1719fe7f666ef204b762317983ed",
         rules_sha256: "6928e79cbd752065d8db6bb676409909d2b5d639c0188966ed574ee760035aa0",
         crosswalk_sha256: "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
         lp_count: 50,
@@ -155,11 +155,11 @@ const G27_CROSSWALK_RENAMES: [(&str, &str); 2] = [
 const R5_PATCHED_FILES: [(&str, &str); 8] = [
     (
         "data/staged/batch0/content.json",
-        "733a7563b97d46f839d5c0dd83189e06a8a579b175796a6d22dcc108dc3fbedc",
+        "f3b274a7fad5b909903523c81201b199c9c6b760e7a36b50619509235824823d",
     ),
     (
         "data/staged/batch0/lp-graph.json",
-        "9e5003abb132ac0b25b3dfa772dca32a527a0aadc12a54bfe87a354436730216",
+        "609889826c1738f225bb779e386031b6c60a91c74c9a2438090506fdd25f50e2",
     ),
     (
         "data/staged/batch16/content.json",
@@ -179,7 +179,7 @@ const R5_PATCHED_FILES: [(&str, &str); 8] = [
     ),
     (
         "data/staged/batch33/content.json",
-        "84764cd8d7e78b91eb558105ca8b2732909ae43e9bb0ccd93213a1429fb07c43",
+        "6cf686e92c4b2dbde0384a3332b2a13889850589a11792a67e260e84ae8213de",
     ),
     (
         "data/staged/batch33/lp-graph.json",
@@ -309,7 +309,7 @@ fn wave6_g27_packs_crosswalk_r5_traps_prose_ruby_and_58pack_graph_are_valid() {
             content_sha_cache.insert(name, sha256_hex(&fs::read(&cp).expect("read content")));
         }
     }
-    assert_eq!(graph_cache.len(), 90);
+    assert_eq!(graph_cache.len(), 93);
 
     // Bridge-b must stay 100% byte-identical.
     assert_eq!(
@@ -324,7 +324,7 @@ fn wave6_g27_packs_crosswalk_r5_traps_prose_ruby_and_58pack_graph_are_valid() {
     // Accepted Gate 27 prose-ruby.json.
     assert_eq!(
         sha256_hex(&fs::read(root.join("data/staged/prose-ruby.json")).expect("read prose-ruby")),
-        "b48a0453066601adf7b7f86553f204cdf7e65cae230902add467dac0ed59cd1e"
+        "ae7a265aa84f3c192ba42b4cbdf82517ab8b6d892001ab3fd9579a4f079cc4ad"
     );
 
     let mut total_waiver_files = 0_usize;
@@ -738,9 +738,9 @@ fn wave6_g27_packs_crosswalk_r5_traps_prose_ruby_and_58pack_graph_are_valid() {
             "merged graph missing G27_CROSSWALK target {new_id}"
         );
     }
-    assert_eq!(raw_lps, 2840);
-    assert_eq!(unique_lps.len(), 2783);
-    assert_eq!(prompt_owners.len(), 11201);
+    assert_eq!(raw_lps, 2933);
+    assert_eq!(unique_lps.len(), 2876);
+    assert_eq!(prompt_owners.len(), 11573);
     assert!(detect_draft_cycles(&merged).is_empty());
     let merged_report = audit_graph(&merged, &strict_cfg);
     assert!(merged_report.draft_structural_cycles.is_empty());
