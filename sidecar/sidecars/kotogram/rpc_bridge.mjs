@@ -7,7 +7,16 @@
  */
 
 import { spawn } from 'node:child_process';
-import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  existsSync,
+  lstatSync,
+  mkdirSync,
+  readFileSync,
+  realpathSync,
+  renameSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
 import { basename, dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -83,6 +92,13 @@ export const DB_FILE_REGEX = /^learner(?:-[a-z0-9][a-z0-9-]{0,31})?\.redb$/;
 const MAX_PROFILE_NAME_LENGTH = 64;
 let registryTmpSeq = 0;
 
+function assertNotSymlink(targetPath, label) {
+  const st = lstatSync(targetPath, { throwIfNoEntry: false });
+  if (st && st.isSymbolicLink()) {
+    throw new Error(`${label} must not be a symbolic link`);
+  }
+}
+
 export function validateProfileId(profileId) {
   if (typeof profileId !== 'string' || !PROFILE_ID_REGEX.test(profileId)) {
     throw new Error('Invalid profile id');
@@ -95,9 +111,16 @@ export function validateDbFile(dataDir, dbFile) {
     throw new Error('Invalid profile db filename');
   }
   const baseDir = resolve(dataDir);
+  assertNotSymlink(baseDir, 'dataDir');
   const resolvedPath = resolve(baseDir, dbFile);
   if (dirname(resolvedPath) !== baseDir || basename(resolvedPath) !== dbFile) {
     throw new Error('Profile db path escapes data directory');
+  }
+  assertNotSymlink(resolvedPath, 'Profile db');
+  if (existsSync(baseDir) && existsSync(resolvedPath)) {
+    if (dirname(realpathSync(resolvedPath)) !== realpathSync(baseDir)) {
+      throw new Error('Profile db path escapes data directory');
+    }
   }
   return dbFile;
 }
@@ -124,9 +147,14 @@ export function sessionIdForProfile(profileId) {
 
 export function loadProfilesRegistry(dataDir) {
   const baseDir = resolve(dataDir);
+  assertNotSymlink(baseDir, 'dataDir');
   const profilesPath = join(baseDir, 'profiles.json');
+  assertNotSymlink(profilesPath, 'profiles.json');
   if (!existsSync(profilesPath)) {
     return null;
+  }
+  if (dirname(realpathSync(profilesPath)) !== realpathSync(baseDir)) {
+    throw new Error('profiles.json path escapes data directory');
   }
   const rawText = readFileSync(profilesPath, 'utf-8');
   const parsed = JSON.parse(rawText);
@@ -165,10 +193,14 @@ export function loadProfilesRegistry(dataDir) {
 
 export function saveProfilesRegistryAtomic(dataDir, registry) {
   const baseDir = resolve(dataDir);
+  assertNotSymlink(baseDir, 'dataDir');
   mkdirSync(baseDir, { recursive: true });
+  assertNotSymlink(baseDir, 'dataDir');
   const targetPath = join(baseDir, 'profiles.json');
+  assertNotSymlink(targetPath, 'profiles.json');
   registryTmpSeq += 1;
   const tmpPath = join(baseDir, `profiles.json.${process.pid}.${registryTmpSeq}.tmp`);
+  assertNotSymlink(tmpPath, 'profiles.json tmp');
   try {
     writeFileSync(tmpPath, `${JSON.stringify(registry, null, 2)}\n`, 'utf-8');
     renameSync(tmpPath, targetPath);
@@ -566,23 +598,27 @@ export class KgRpcBridge {
   }
 
   async resetStore() {
-    while (this.#switchingPromise) {
-      await this.#switchingPromise;
+    while (this.#switchingPromise || this.#resettingPromise) {
+      if (this.#switchingPromise) {
+        await this.#switchingPromise;
+      }
+      if (this.#resettingPromise) {
+        await this.#resettingPromise;
+      }
     }
-    const prevReset = this.#resettingPromise;
     let releaseReset;
     const resetPromise = new Promise((resolveReset) => {
       releaseReset = resolveReset;
     });
     this.#resettingPromise = resetPromise;
     try {
-      if (prevReset) {
-        await prevReset;
-      }
       this.#failQueued(new Error('kg rpc bridge restarting'));
       await this.#stopChildOnly();
+      validateDbFile(this.#dataDir, this.#dbFile);
       this.#archiveStore();
-      rmSync(`${this.#dbPath}.bak`, { force: true });
+      const bakPath = `${this.#dbPath}.bak`;
+      assertNotSymlink(bakPath, 'Profile db backup');
+      rmSync(bakPath, { force: true });
       this.#schemaHealedOnce = false;
       this.#lastError = null;
       this.#lastStderr = '';
@@ -595,11 +631,14 @@ export class KgRpcBridge {
   }
 
   #archiveStore() {
+    assertNotSymlink(this.#dbPath, 'Profile db');
     if (!existsSync(this.#dbPath)) {
       return;
     }
     const archiveDir = join(dirname(this.#dbPath), 'archive');
+    assertNotSymlink(archiveDir, 'Archive directory');
     mkdirSync(archiveDir, { recursive: true });
+    assertNotSymlink(archiveDir, 'Archive directory');
     const prefix = basename(this.#dbFile, '.redb');
     const now = new Date();
     const stamp = now.toISOString().replace(/\.\d{3}Z$/, 'Z').replace(/:/g, '-');
@@ -703,6 +742,7 @@ export class KgRpcBridge {
       this.#lastError = msg;
       throw new Error(msg);
     }
+    validateDbFile(this.#dataDir, this.#dbFile);
 
     // Minimal child environment: do not forward ANTIGRAVITY_SIDECAR_UI_TOKEN or host secrets.
     const childEnv = {

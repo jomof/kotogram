@@ -285,11 +285,12 @@ app.api(
         });
       }
       await bridge.switchProfile({ profileId: target.id, dbFile: target.db });
-      profilesRegistry = {
+      const nextRegistry = {
         active: target.id,
         profiles: profilesRegistry.profiles,
       };
-      saveProfilesRegistryAtomic(dataDir, profilesRegistry);
+      saveProfilesRegistryAtomic(dataDir, nextRegistry);
+      profilesRegistry = nextRegistry;
       return { ok: true, active: toPublicProfile(target) };
     };
     const next = profileSwitchLock.then(runSwitch, runSwitch);

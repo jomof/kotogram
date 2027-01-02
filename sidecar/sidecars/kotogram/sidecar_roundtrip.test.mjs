@@ -22,6 +22,7 @@ import {
   readFileSync,
   rmSync,
   statSync,
+  symlinkSync,
   writeFileSync,
 } from 'node:fs';
 import { homedir, tmpdir } from 'node:os';
@@ -30,7 +31,12 @@ import { after, describe, test } from 'node:test';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import vm from 'node:vm';
 
-import { KgRpcBridge, loadProfilesRegistry } from './rpc_bridge.mjs';
+import {
+  KgRpcBridge,
+  loadProfilesRegistry,
+  saveProfilesRegistryAtomic,
+  validateDbFile,
+} from './rpc_bridge.mjs';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = resolve(__dirname, '..', '..', '..');
@@ -5055,8 +5061,98 @@ rl.on('line', (line) => {
         bridge.switchProfile({ profileId: 'bad', dbFile: '../evil.redb' }),
         /Invalid profile db/
       );
+
+      // 4. Queued concurrent resetStore() + switchProfile() serialize cleanly without overlapping.
+      const order = [];
+      const rA = bridge.resetStore().then(() => order.push('reset-1'));
+      const rB = bridge.resetStore().then(() => order.push('reset-2'));
+      const swB = bridge
+        .switchProfile({ profileId: 'local', dbFile: 'learner.redb' })
+        .then(() => order.push('switch'));
+      await Promise.all([rA, rB, swB]);
+      assert.equal(order.length, 3);
+      const afterConcurrent = await bridge.call('profile.summary', { delayMs: 5, tag: 'post' });
+      assert.equal(afterConcurrent.result.profile, 'local');
+      assert.equal(afterConcurrent.result.tag, 'post');
     } finally {
       await bridge.close();
+    }
+
+    // 5. Symlink rejection across profiles.json and learner-*.redb (existing, dangling, and atomic save).
+    const symDir = join(scratch, 'symlink-checks');
+    const outsideDir = join(scratch, 'outside');
+    mkdirSync(symDir, { recursive: true });
+    mkdirSync(outsideDir, { recursive: true });
+    const outsideTarget = join(outsideDir, 'secret.redb');
+    writeFileSync(outsideTarget, Buffer.from('outside-secret'));
+
+    const outsideProfiles = join(outsideDir, 'profiles.json');
+    writeFileSync(
+      outsideProfiles,
+      JSON.stringify({
+        active: 'local',
+        profiles: [{ id: 'local', name: 'Alice', db: 'learner.redb' }],
+      }),
+      'utf-8'
+    );
+
+    const symProfilesPath = join(symDir, 'profiles.json');
+    symlinkSync(outsideProfiles, symProfilesPath);
+    assert.throws(() => loadProfilesRegistry(symDir), /symbolic link/);
+    assert.throws(
+      () =>
+        saveProfilesRegistryAtomic(symDir, {
+          active: 'local',
+          profiles: [{ id: 'local', name: 'Alice', db: 'learner.redb' }],
+        }),
+      /symbolic link/
+    );
+    const symBoot = await runMainExpectFailure({
+      ANTIGRAVITY_SIDECAR_UI_TOKEN: 'd54-sym-boot',
+      ANTIGRAVITY_EXECUTABLE_DATA_DIR: symDir,
+    });
+    assert.equal(symBoot.code, 1);
+    assert.match(symBoot.stderr, /Invalid profiles\.json/);
+    rmSync(symProfilesPath, { force: true });
+
+    // Dangling symlink for profiles.json must also be rejected.
+    symlinkSync(join(outsideDir, 'does-not-exist.json'), symProfilesPath);
+    assert.throws(() => loadProfilesRegistry(symDir), /symbolic link/);
+    rmSync(symProfilesPath, { force: true });
+
+    // Symlinked learner-*.redb (pointing outside and dangling) rejected by validateDbFile, KgRpcBridge, switchProfile, and resetStore.
+    const symDbPath = join(symDir, 'learner-sym.redb');
+    symlinkSync(outsideTarget, symDbPath);
+    assert.throws(() => validateDbFile(symDir, 'learner-sym.redb'), /symbolic link/);
+    assert.throws(
+      () => new KgRpcBridge({ binaryPath: KG_BIN, dataDir: symDir, profileId: 'sym', dbFile: 'learner-sym.redb' }),
+      /symbolic link/
+    );
+    const symBridge = new KgRpcBridge({
+      binaryPath: KG_BIN,
+      dataDir: symDir,
+      profileId: 'local',
+      dbFile: 'learner.redb',
+    });
+    try {
+      await assert.rejects(
+        symBridge.switchProfile({ profileId: 'sym', dbFile: 'learner-sym.redb' }),
+        /symbolic link/
+      );
+      rmSync(symDbPath, { force: true });
+      symlinkSync(join(outsideDir, 'dangling.redb'), symDbPath);
+      await assert.rejects(
+        symBridge.switchProfile({ profileId: 'sym', dbFile: 'learner-sym.redb' }),
+        /symbolic link/
+      );
+      rmSync(symDbPath, { force: true });
+
+      // Planted symlink after startup is rejected on resetStore() and subsequent RPC spawn.
+      symlinkSync(outsideTarget, join(symDir, 'learner.redb'));
+      await assert.rejects(symBridge.resetStore(), /symbolic link/);
+      await assert.rejects(symBridge.call('profile.summary', {}), /symbolic link/);
+    } finally {
+      await symBridge.close();
     }
   });
 
