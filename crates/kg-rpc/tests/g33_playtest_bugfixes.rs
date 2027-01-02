@@ -1015,3 +1015,187 @@ fn day8_confusable_blocked_due_vocab_never_traps_due_count_or_starves_dealable_d
     assert_eq!(deal["deal_mode"], "review");
     assert_eq!(deal["pacing"]["early_consolidation"], false);
 }
+
+#[test]
+fn b9_due_counters_include_teach_only_day2_and_introduced_vocab() {
+    let pack = serde_json::json!({
+        "schema": PREVIEW_PACK_SCHEMA,
+        "author": "test",
+        "rubric_points": 0,
+        "labels": labels_json(),
+        "items": [
+            {
+                "id": "st:lex.kaban.bag/intro",
+                "target_lp": "lp:lex.kaban.bag",
+                "role": "intro",
+                "explanation": "ex",
+                "example": "ex",
+                "prompt": "Bag.",
+                "support": [],
+                "hint": "h",
+                "answer": "鞄。",
+                "answer_ruby": [{ "text": "鞄", "reading": "かばん" }, { "text": "。" }],
+                "answer_glosses": [{ "surface": "鞄", "reading": "かばん", "gloss": "Bag" }, { "surface": "。" }],
+                "lattice": {
+                    "lattice_id": "l_kaban",
+                    "is_symbolic_fixture": false,
+                    "register_policy": { "kind": "any" },
+                    "terminal_punctuation": "。",
+                    "slots": [{
+                        "id": "s0",
+                        "display_order": 0,
+                        "optional": false,
+                        "placeholder": "",
+                        "requires_bound_host": true,
+                        "realizations": [{
+                            "id": "s0_c",
+                            "accepted_surfaces": ["かばん", "鞄"],
+                            "canonical_display": "かばん",
+                            "probed_lps": ["lp:lex.kaban.bag"]
+                        }]
+                    }],
+                    "ordering": [],
+                    "lp_bindings": []
+                }
+            },
+            {
+                "id": "st:lex.mizu.water/intro",
+                "target_lp": "lp:lex.mizu.water",
+                "role": "intro",
+                "explanation": "ex",
+                "example": "ex",
+                "prompt": "Water.",
+                "support": [],
+                "hint": "h",
+                "answer": "水。",
+                "answer_ruby": [{ "text": "水", "reading": "みず" }, { "text": "。" }],
+                "answer_glosses": [{ "surface": "水", "reading": "みず", "gloss": "Water" }, { "surface": "。" }],
+                "lattice": {
+                    "lattice_id": "l_mizu",
+                    "is_symbolic_fixture": false,
+                    "register_policy": { "kind": "any" },
+                    "terminal_punctuation": "。",
+                    "slots": [{
+                        "id": "s0",
+                        "display_order": 0,
+                        "optional": false,
+                        "placeholder": "",
+                        "requires_bound_host": true,
+                        "realizations": [{
+                            "id": "s0_c",
+                            "accepted_surfaces": ["みず", "水"],
+                            "canonical_display": "みず",
+                            "probed_lps": ["lp:lex.mizu.water"]
+                        }]
+                    }],
+                    "ordering": [],
+                    "lp_bindings": []
+                }
+            }
+        ],
+        "vocab_items": [
+            {
+                "vocab_item_id": "vocab:mizu",
+                "lp_id": "lp:lex.mizu.water",
+                "lp_kind": "lexeme_sense",
+                "fixture_kind": "symbolic_fixture",
+                "rubric_points_eligible": false,
+                "band": JlptBand::N5,
+                "quiz_kind": "meaning_to_surface",
+                "prompt_token": "Water",
+                "accepted_surfaces": ["みず", "水"],
+                "canonical_display": "みず",
+                "canonical_reading": "みず",
+                "accepted_readings": ["みず"],
+                "hint_cues": [],
+                "confusables": [],
+                "is_holdout": false,
+                "is_root": true
+            }
+        ]
+    });
+
+    let bytes = serde_json::to_vec(&pack).unwrap();
+    let tmp = TempDir::new().unwrap();
+    let db_path = tmp.path().join("db.redb");
+    let t_day1 = 1_700_000_000_000i64;
+    let auth = AuthContext::new("b9_due");
+
+    let d1 = RpcDispatcher::new(
+        RedbEventStore::open(&db_path).unwrap(),
+        CoreSessionEngine::from_preview_pack_bytes(&bytes).unwrap(),
+        FixedClock::new(t_day1),
+    )
+    .with_admin_inspector(true);
+
+    call(&d1, &auth, 1, METHOD_SESSION_SET_MODE, json!({ "activity_mode": "mixed_interleaved" }));
+    let mut rev = 0u64;
+    for id in 2..=3 {
+        let next = call(
+            &d1,
+            &auth,
+            id * 10,
+            METHOD_SESSION_NEXT,
+            json!({ "request_id": Uuid::new_v4(), "session_rev": rev, "session_id": "s1" }),
+        )
+        .result
+        .unwrap();
+        rev = next["session_rev"].as_u64().unwrap();
+        if next["deal_mode"] == "teach" {
+            let cont = call(
+                &d1,
+                &auth,
+                id * 10 + 1,
+                METHOD_ATTEMPT_SUBMIT,
+                json!({ "request_id": Uuid::new_v4(), "session_rev": rev, "session_id": "s1" }),
+            )
+            .result
+            .unwrap();
+            rev = cont["session_rev"].as_u64().unwrap();
+            let ans = if next["prompt"]["prompt"] == "Water." {
+                "水"
+            } else {
+                "鞄"
+            };
+            let sub = call(
+                &d1,
+                &auth,
+                id * 10 + 2,
+                METHOD_ATTEMPT_SUBMIT,
+                json!({
+                    "request_id": Uuid::new_v4(),
+                    "session_rev": rev,
+                    "session_id": "s1",
+                    "input": ans
+                }),
+            )
+            .result
+            .unwrap();
+            rev = sub["session_rev"].as_u64().unwrap();
+        } else {
+            break;
+        }
+    }
+
+    // Advance +25h (Day 2): both LPs are teach_only_due (ingestor record None, cooldown <= now)
+    // and lp:lex.mizu.water is eligible for first-time Track-L IntroduceNew -> both counters > 0!
+    let t_day2 = t_day1 + 25 * 3_600_000;
+    let d2 = RpcDispatcher::new(
+        RedbEventStore::open(&db_path).unwrap(),
+        CoreSessionEngine::from_preview_pack_bytes(&bytes).unwrap(),
+        FixedClock::new(t_day2),
+    )
+    .with_admin_inspector(true);
+
+    let sum_day2 = call(&d2, &auth, 100, METHOD_PROFILE_SUMMARY, json!({}))
+        .result
+        .unwrap();
+    assert!(
+        sum_day2["scheduler"]["due_lp_count"].as_u64().unwrap() >= 1,
+        "Day 2 teach_only_due LPs must be reflected in due_lp_count: {sum_day2}"
+    );
+    assert!(
+        sum_day2["vocab_due_count"].as_u64().unwrap() >= 1,
+        "already-introduced vocab LP eligible for first Track-L IntroduceNew must be counted in vocab_due_count: {sum_day2}"
+    );
+}

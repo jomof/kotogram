@@ -1150,6 +1150,8 @@ pub fn compile_staged_dir(
         }
     }
 
+    fill_unambiguous_blank_answer_glosses(&mut items);
+
     let mut defined_lps: BTreeSet<String> = items.iter().map(|it| it.target_lp.clone()).collect();
     for spec in &vocab_items {
         defined_lps.insert(spec.lp_id.as_str().to_owned());
@@ -2137,55 +2139,189 @@ fn is_verbal_inflection_suffix(prev: &StagedSlot, sl: &StagedSlot) -> bool {
             && !sl.slot.ends_with(".P")
             && !sl.lps.is_empty()
             && sl.lps.iter().all(|lp| lp.starts_with("lp:morph.")));
-        return is_pred_suffix
+        if is_pred_suffix
             && is_predicate_host_slot(prev)
             && !prev.slot.ends_with(".P")
-            && !is_numbered_subslot(&prev.slot, "PRED.");
+            && !is_numbered_subslot(&prev.slot, "PRED.")
+        {
+            return true;
+        }
     }
     if matches!(sl.slot.as_str(), "COND.MO" | "COND.COP" | "COND.IRU") {
         return prev.slot.starts_with("COND.")
             && !prev.slot.ends_with(".P")
             && !is_numbered_subslot(&prev.slot, "COND.");
     }
+    if matches!(
+        sl.text.as_str(),
+        "ます" | "ました" | "ません" | "ませんでした" | "ましょう"
+    ) && !prev.slot.ends_with(".P")
+        && !is_bare_particle(&prev.text)
+    {
+        return is_predicate_host_slot(prev)
+            || prev.lps.iter().chain(prev.form_lps.iter()).any(|lp| {
+                lp.starts_with("lp:lex.")
+                    || lp.starts_with("lp:morph.")
+                    || lp.starts_with("lp:gram.te-")
+            });
+    }
     false
 }
 
-fn slot_gloss_and_forms(
-    sl: &StagedSlot,
+fn is_suppressed_dict_morph_lp(lp: &str) -> bool {
+    lp.starts_with("lp:morph.dict.")
+        || matches!(lp, "lp:morph.irreg-kuru.core" | "lp:morph.irreg-suru.core")
+}
+
+fn is_conjunction_ga_context(slot_text: &str, prev_slot: Option<&StagedSlot>) -> bool {
+    slot_text == "が"
+        && prev_slot.is_some_and(|prev| {
+            matches!(prev.slot.as_str(), "COP" | "PRED" | "PRED.POL" | "PRED.PAST")
+                || prev.text.ends_with("です")
+                || prev.text.ends_with("ます")
+                || prev.text.ends_with("ました")
+                || prev.text.ends_with("ません")
+                || prev.text.ends_with("ませんでした")
+                || prev.text.ends_with("だった")
+                || prev.text.ends_with("なかった")
+        })
+}
+
+fn is_te_form_slot_text(text: &str) -> bool {
+    text.ends_with('て') || text.ends_with('で')
+}
+
+fn normalize_slot_lp_for_gloss<'a>(
+    lp: &'a str,
+    slot_text: &str,
+    prev_slot: Option<&StagedSlot>,
+) -> std::borrow::Cow<'a, str> {
+    if lp == "lp:gram.ga.subject" && is_conjunction_ga_context(slot_text, prev_slot) {
+        return std::borrow::Cow::Borrowed("lp:gram.ga.but");
+    }
+    if is_te_form_slot_text(slot_text) {
+        if let Some(suffix) = lp.strip_prefix("lp:morph.plain-past.") {
+            return std::borrow::Cow::Owned(format!("lp:morph.te-form.{suffix}"));
+        }
+    }
+    std::borrow::Cow::Borrowed(lp)
+}
+
+fn merged_slots_gloss_and_forms(
+    slots: &[&StagedSlot],
+    prev_before_group: Option<&StagedSlot>,
     lp_gloss_map: &BTreeMap<String, String>,
 ) -> (Option<String>, Vec<String>) {
-    let mut base_lps: Vec<&str> = Vec::new();
-    let mut form_lps: Vec<&str> = Vec::new();
-    for lp in &sl.lps {
-        base_lps.push(lp.as_str());
-    }
-    for lp in &sl.form_lps {
-        form_lps.push(lp.as_str());
-    }
-    for pt in &sl.parts {
-        for lp in &pt.lps {
-            base_lps.push(lp.as_str());
+    let mut base_lps: Vec<String> = Vec::new();
+    let mut form_lps: Vec<String> = Vec::new();
+    let mut raw_lps: Vec<&str> = Vec::new();
+
+    for (idx, sl) in slots.iter().enumerate() {
+        let prev_sl = if idx == 0 {
+            prev_before_group
+        } else {
+            Some(slots[idx - 1])
+        };
+        for lp in &sl.lps {
+            raw_lps.push(lp.as_str());
+            base_lps.push(normalize_slot_lp_for_gloss(lp, &sl.text, prev_sl).into_owned());
         }
-        for lp in &pt.form_lps {
-            form_lps.push(lp.as_str());
+        for lp in &sl.form_lps {
+            raw_lps.push(lp.as_str());
+            form_lps.push(normalize_slot_lp_for_gloss(lp, &sl.text, prev_sl).into_owned());
+        }
+        for pt in &sl.parts {
+            for lp in &pt.lps {
+                raw_lps.push(lp.as_str());
+                base_lps.push(normalize_slot_lp_for_gloss(lp, &pt.text, prev_sl).into_owned());
+            }
+            for lp in &pt.form_lps {
+                raw_lps.push(lp.as_str());
+                form_lps.push(normalize_slot_lp_for_gloss(lp, &pt.text, prev_sl).into_owned());
+            }
         }
     }
 
-    let primary_lp = base_lps
+    let has_irreg_suru_or_kuru = raw_lps.iter().any(|lp| {
+        lp.starts_with("lp:morph.irreg-suru.") || lp.starts_with("lp:morph.irreg-kuru.")
+    });
+    let has_ichidan_stem = raw_lps.iter().any(|lp| {
+        lp == &"lp:morph.renyou-stem.ichidan"
+            || lp.starts_with("lp:gram.te-iru.")
+            || lp.starts_with("lp:morph.potential.")
+            || lp.starts_with("lp:morph.passive.")
+            || lp.starts_with("lp:morph.causative.")
+    });
+    let has_godan_stem = raw_lps
         .iter()
-        .copied()
-        .find(|lp| !lp.starts_with("lp:morph.") && lp_gloss_map.contains_key(*lp))
+        .any(|lp| lp == &"lp:morph.renyou-stem.godan");
+
+    let normalize_lp = |lp: &str| -> Option<String> {
+        if is_suppressed_dict_morph_lp(lp) {
+            return None;
+        }
+        if matches!(
+            lp,
+            "lp:morph.polite-nonpast.godan" | "lp:morph.polite-nonpast.ichidan"
+        ) && has_irreg_suru_or_kuru
+        {
+            return None;
+        }
+        if lp == "lp:morph.polite-nonpast.godan" && has_ichidan_stem && !has_godan_stem {
+            return Some("lp:morph.polite-nonpast.ichidan".to_owned());
+        }
+        if lp == "lp:morph.polite-nonpast.ichidan" && has_godan_stem && !has_ichidan_stem {
+            return Some("lp:morph.polite-nonpast.godan".to_owned());
+        }
+        Some(lp.to_owned())
+    };
+
+    let norm_base: Vec<String> = base_lps.iter().filter_map(|lp| normalize_lp(lp)).collect();
+    let norm_form: Vec<String> = form_lps.iter().filter_map(|lp| normalize_lp(lp)).collect();
+
+    let has_polite_godan = norm_base
+        .iter()
+        .chain(norm_form.iter())
+        .any(|lp| lp == "lp:morph.polite-nonpast.godan");
+    let has_polite_ichidan = norm_base
+        .iter()
+        .chain(norm_form.iter())
+        .any(|lp| lp == "lp:morph.polite-nonpast.ichidan");
+
+    let primary_lp = norm_base
+        .iter()
+        .find(|lp| !lp.starts_with("lp:morph.") && lp_gloss_map.contains_key(lp.as_str()))
         .or_else(|| {
-            form_lps
+            norm_form
                 .iter()
-                .copied()
-                .find(|lp| !lp.starts_with("lp:morph.") && lp_gloss_map.contains_key(*lp))
+                .find(|lp| !lp.starts_with("lp:morph.") && lp_gloss_map.contains_key(lp.as_str()))
+        })
+        .cloned();
+
+    let merged_surface: String = slots.iter().map(|s| s.text.as_str()).collect();
+    let gloss = primary_lp
+        .as_deref()
+        .and_then(|lp| lp_gloss_map.get(lp).cloned())
+        .or_else(|| {
+            if raw_lps.contains(&"lp:morph.irreg-kuru.core")
+                && matches!(merged_surface.as_str(), "来る" | "くる")
+            {
+                lp_gloss_map.get("lp:lex.kuru.come").cloned()
+            } else if raw_lps.contains(&"lp:morph.irreg-suru.core") && merged_surface == "する" {
+                lp_gloss_map.get("lp:lex.suru.do").cloned()
+            } else {
+                None
+            }
         });
 
-    let gloss = primary_lp.and_then(|lp| lp_gloss_map.get(lp).cloned());
     let mut forms = Vec::new();
     let mut push_form = |lp: &str| {
-        if primary_lp == Some(lp) || lp.starts_with("lp:morph.dict.") {
+        if primary_lp.as_deref() == Some(lp) || is_suppressed_dict_morph_lp(lp) {
+            return;
+        }
+        if (lp == "lp:morph.renyou-stem.godan" && has_polite_godan)
+            || (lp == "lp:morph.renyou-stem.ichidan" && has_polite_ichidan)
+        {
             return;
         }
         if let Some(fg) = lp_gloss_map.get(lp) {
@@ -2196,41 +2332,57 @@ fn slot_gloss_and_forms(
         }
     };
 
-    for lp in form_lps {
+    for lp in &norm_form {
         push_form(lp);
     }
-    for lp in base_lps {
-        if lp.starts_with("lp:morph.") {
-            push_form(lp);
-        }
+    for lp in &norm_base {
+        push_form(lp);
     }
 
     (gloss, forms)
 }
 
-fn append_slot_forms(
-    part: &mut AnswerGlossPart,
-    sl: &StagedSlot,
-    lp_gloss_map: &BTreeMap<String, String>,
-) {
-    let mut all_lps: Vec<&str> = Vec::new();
-    for lp in sl.lps.iter().chain(sl.form_lps.iter()) {
-        all_lps.push(lp.as_str());
-    }
-    for pt in &sl.parts {
-        for lp in pt.lps.iter().chain(pt.form_lps.iter()) {
-            all_lps.push(lp.as_str());
-        }
-    }
-    for lp in all_lps {
-        if lp.starts_with("lp:morph.dict.") {
-            continue;
-        }
-        if let Some(fg) = lp_gloss_map.get(lp) {
-            if part.gloss.as_deref() != Some(fg.as_str())
-                && !part.form_glosses.iter().any(|existing| existing == fg)
+fn fill_unambiguous_blank_answer_glosses(items: &mut [CompiledPackItem]) {
+    let mut surface_map: BTreeMap<String, Option<String>> = BTreeMap::new();
+    for item in items.iter() {
+        for part in &item.answer_glosses {
+            let surf = part.surface.as_str();
+            if surf.is_empty()
+                || is_bare_particle(surf)
+                || surf
+                    .chars()
+                    .all(|ch| matches!(ch, '。' | '、' | '？' | '！' | '?' | '!'))
+                || !part.form_glosses.is_empty()
             {
-                part.form_glosses.push(fg.clone());
+                continue;
+            }
+            let Some(gloss) = part.gloss.as_deref().filter(|g| !g.trim().is_empty()) else {
+                continue;
+            };
+            match surface_map.get_mut(surf) {
+                Some(Some(existing)) if existing != gloss => {
+                    surface_map.insert(surf.to_owned(), None);
+                }
+                Some(_) => {}
+                None => {
+                    surface_map.insert(surf.to_owned(), Some(gloss.to_owned()));
+                }
+            }
+        }
+    }
+    let unambig: BTreeMap<String, String> = surface_map
+        .into_iter()
+        .filter_map(|(k, v)| v.map(|g| (k, g)))
+        .collect();
+    for item in items.iter_mut() {
+        for part in &mut item.answer_glosses {
+            if part.gloss.is_none()
+                && part.form_glosses.is_empty()
+                && !is_bare_particle(&part.surface)
+            {
+                if let Some(gloss) = unambig.get(&part.surface) {
+                    part.gloss = Some(gloss.clone());
+                }
             }
         }
     }
@@ -2247,43 +2399,32 @@ fn build_answer_glosses(
     struct DraftPart<'a> {
         surface: String,
         reading: String,
-        gloss: Option<String>,
-        form_glosses: Vec<String>,
-        last_slot: Option<&'a StagedSlot>,
+        slots: Vec<&'a StagedSlot>,
+        prev_before_group: Option<&'a StagedSlot>,
     }
 
     fn push_or_merge_slot<'a>(
         drafts: &mut Vec<DraftPart<'a>>,
         sl: &'a StagedSlot,
         adjacent: bool,
-        lp_gloss_map: &BTreeMap<String, String>,
+        prev_slot_in_sent: Option<&'a StagedSlot>,
     ) {
         let can_merge = adjacent
             && drafts
                 .last()
-                .and_then(|p| p.last_slot)
+                .and_then(|p| p.slots.last().copied())
                 .is_some_and(|prev| is_verbal_inflection_suffix(prev, sl));
         if can_merge {
             let prev = drafts.last_mut().expect("checked above");
             prev.surface.push_str(&sl.text);
             prev.reading.push_str(&sl.reading);
-            prev.last_slot = Some(sl);
-            let mut temp = AnswerGlossPart {
-                surface: prev.surface.clone(),
-                reading: None,
-                gloss: prev.gloss.clone(),
-                form_glosses: std::mem::take(&mut prev.form_glosses),
-            };
-            append_slot_forms(&mut temp, sl, lp_gloss_map);
-            prev.form_glosses = temp.form_glosses;
+            prev.slots.push(sl);
         } else {
-            let (gloss, form_glosses) = slot_gloss_and_forms(sl, lp_gloss_map);
             drafts.push(DraftPart {
                 surface: sl.text.clone(),
                 reading: sl.reading.clone(),
-                gloss,
-                form_glosses,
-                last_slot: Some(sl),
+                slots: vec![sl],
+                prev_before_group: prev_slot_in_sent,
             });
         }
     }
@@ -2312,6 +2453,7 @@ fn build_answer_glosses(
     };
 
     let mut drafts: Vec<DraftPart<'_>> = Vec::new();
+    let mut prev_slot_in_sent: Option<&StagedSlot> = None;
     if valid_spans {
         let mut cursor = 0usize;
         for sl in &sent.slots {
@@ -2321,12 +2463,12 @@ fn build_answer_glosses(
                 drafts.push(DraftPart {
                     surface: gap,
                     reading: String::new(),
-                    gloss: None,
-                    form_glosses: Vec::new(),
-                    last_slot: None,
+                    slots: Vec::new(),
+                    prev_before_group: None,
                 });
             }
-            push_or_merge_slot(&mut drafts, sl, s0 == cursor, lp_gloss_map);
+            push_or_merge_slot(&mut drafts, sl, s0 == cursor, prev_slot_in_sent);
+            prev_slot_in_sent = Some(sl);
             cursor = s1;
         }
         if cursor < jp_chars.len() {
@@ -2334,9 +2476,8 @@ fn build_answer_glosses(
             drafts.push(DraftPart {
                 surface: tail,
                 reading: String::new(),
-                gloss: None,
-                form_glosses: Vec::new(),
-                last_slot: None,
+                slots: Vec::new(),
+                prev_before_group: None,
             });
         }
     } else {
@@ -2350,24 +2491,23 @@ fn build_answer_glosses(
                     drafts.push(DraftPart {
                         surface: gap,
                         reading: String::new(),
-                        gloss: None,
-                        form_glosses: Vec::new(),
-                        last_slot: None,
+                        slots: Vec::new(),
+                        prev_before_group: None,
                     });
                 }
                 rest_idx += pos + sl.text.len();
             } else {
                 touched = false;
             }
-            push_or_merge_slot(&mut drafts, sl, touched, lp_gloss_map);
+            push_or_merge_slot(&mut drafts, sl, touched, prev_slot_in_sent);
+            prev_slot_in_sent = Some(sl);
         }
         if rest_idx < sent.japanese.len() {
             drafts.push(DraftPart {
                 surface: sent.japanese[rest_idx..].to_owned(),
                 reading: String::new(),
-                gloss: None,
-                form_glosses: Vec::new(),
-                last_slot: None,
+                slots: Vec::new(),
+                prev_before_group: None,
             });
         }
     }
@@ -2376,13 +2516,18 @@ fn build_answer_glosses(
         .into_iter()
         .filter(|d| !d.surface.is_empty())
         .map(|d| {
+            let (gloss, form_glosses) = if d.slots.is_empty() {
+                (None, Vec::new())
+            } else {
+                merged_slots_gloss_and_forms(&d.slots, d.prev_before_group, lp_gloss_map)
+            };
             let reading =
                 (!d.reading.trim().is_empty() && d.reading != d.surface).then_some(d.reading);
             AnswerGlossPart {
                 surface: d.surface,
                 reading,
-                gloss: d.gloss,
-                form_glosses: d.form_glosses,
+                gloss,
+                form_glosses,
             }
         })
         .collect()
@@ -4632,6 +4777,11 @@ fn build_lattice(
                             None
                         };
 
+                        let alt_exposed: Vec<LpId> = group_lps(&agroups[k])
+                            .into_iter()
+                            .filter(|id| id.as_str() != lp_id)
+                            .map(|id| LpId::from(id.as_str()))
+                            .collect();
                         let alt_real = Realization {
                             id: RealizationId::new(format!("{}_alt_{alt_idx}", group_ids[k])),
                             accepted_surfaces: cand_surfs.clone(),
@@ -4640,7 +4790,7 @@ fn build_lattice(
                             branch_constraints: alt_branch,
                             is_alternate_only: is_alt_only,
                             probed_lps: alt_probed,
-                            exposed_lps: Vec::new(),
+                            exposed_lps: alt_exposed,
                             is_contrast_near_miss: false,
                             contrast_failed_lps: Vec::new(),
                             contrast_code: None,
@@ -7226,6 +7376,202 @@ mod pred_boundary_tests {
     }
 
     #[test]
+    fn b9_form_glosses_normalization_and_unambig_backfill() {
+        let mut lp_gloss_map = BTreeMap::new();
+        lp_gloss_map.insert("lp:lex.asobu.play".to_owned(), "Play".to_owned());
+        lp_gloss_map.insert(
+            "lp:lex.denwa-suru.phone-someone".to_owned(),
+            "To call someone".to_owned(),
+        );
+        lp_gloss_map.insert("lp:lex.kuru.come".to_owned(), "Come".to_owned());
+        lp_gloss_map.insert("lp:lex.suru.do".to_owned(), "Do".to_owned());
+        lp_gloss_map.insert("lp:lex.futari.two-people".to_owned(), "Two people".to_owned());
+        lp_gloss_map.insert(
+            "lp:gram.desu.polite-copula".to_owned(),
+            "Polite copula".to_owned(),
+        );
+        lp_gloss_map.insert("lp:gram.ga.subject".to_owned(), "Subject marker".to_owned());
+        lp_gloss_map.insert("lp:gram.ga.but".to_owned(), "But, and yet".to_owned());
+        lp_gloss_map.insert(
+            "lp:morph.plain-past.godan-nu-bu-mu".to_owned(),
+            "The んだ sound change".to_owned(),
+        );
+        lp_gloss_map.insert(
+            "lp:morph.te-form.godan-nu-bu-mu".to_owned(),
+            "Verbs where て turns into で".to_owned(),
+        );
+        lp_gloss_map.insert(
+            "lp:morph.irreg-suru.renyou".to_owned(),
+            "し, the form of する that goes before ます".to_owned(),
+        );
+        lp_gloss_map.insert(
+            "lp:morph.irreg-kuru.core".to_owned(),
+            "\"Come\" in its plain form, 来る, is also used...".to_owned(),
+        );
+        lp_gloss_map.insert(
+            "lp:morph.irreg-suru.core".to_owned(),
+            "\"Do\" in its plain form, する, is also used...".to_owned(),
+        );
+        lp_gloss_map.insert(
+            "lp:morph.polite-nonpast.godan".to_owned(),
+            "Changing u to i before ます".to_owned(),
+        );
+        lp_gloss_map.insert(
+            "lp:morph.polite-nonpast.ichidan".to_owned(),
+            "Dropping る before ます".to_owned(),
+        );
+        lp_gloss_map.insert(
+            "lp:gram.te-iru.progressive".to_owned(),
+            "Ongoing".to_owned(),
+        );
+
+        let te_sent: StagedSentence = serde_json::from_value(serde_json::json!({
+            "id": "st:test/b9-te",
+            "role": "probe",
+            "japanese": "遊んでいます。",
+            "reading": "あそんでいます。",
+            "prompt_en": "Playing.",
+            "register": { "politeness": "polite", "policy": "open" },
+            "slots": [
+                {
+                    "slot": "PRED.TE",
+                    "text": "遊んで",
+                    "reading": "あそんで",
+                    "span": [0, 3],
+                    "lps": ["lp:lex.asobu.play"],
+                    "form_lps": ["lp:morph.plain-past.godan-nu-bu-mu"]
+                },
+                {
+                    "slot": "PRED.IRU",
+                    "text": "います",
+                    "reading": "います",
+                    "span": [3, 6],
+                    "lps": ["lp:gram.te-iru.progressive"],
+                    "form_lps": ["lp:morph.polite-nonpast.ichidan"]
+                }
+            ]
+        }))
+        .unwrap();
+        let te_glosses = build_answer_glosses(&te_sent, &lp_gloss_map);
+        assert_eq!(te_glosses[0].surface, "遊んでいます");
+        assert!(!te_glosses[0]
+            .form_glosses
+            .iter()
+            .any(|g| g.contains("んだ sound change")));
+        assert!(te_glosses[0]
+            .form_glosses
+            .contains(&"Verbs where て turns into で".to_owned()));
+
+        let suru_sent: StagedSentence = serde_json::from_value(serde_json::json!({
+            "id": "st:test/b9-suru-masu",
+            "role": "probe",
+            "japanese": "電話します。",
+            "reading": "でんわします。",
+            "prompt_en": "I will call.",
+            "register": { "politeness": "polite", "policy": "open" },
+            "slots": [
+                {
+                    "slot": "PRED.STEM",
+                    "text": "電話し",
+                    "reading": "でんわし",
+                    "span": [0, 3],
+                    "lps": ["lp:lex.denwa-suru.phone-someone"],
+                    "form_lps": ["lp:morph.irreg-suru.renyou"]
+                },
+                {
+                    "slot": "PRED.MASU",
+                    "text": "ます",
+                    "reading": "ます",
+                    "span": [3, 5],
+                    "lps": [],
+                    "form_lps": ["lp:morph.polite-nonpast.godan"]
+                }
+            ]
+        }))
+        .unwrap();
+        let suru_glosses = build_answer_glosses(&suru_sent, &lp_gloss_map);
+        assert_eq!(suru_glosses[0].surface, "電話します");
+        assert_eq!(suru_glosses[0].gloss.as_deref(), Some("To call someone"));
+        assert_eq!(
+            suru_glosses[0].form_glosses,
+            vec!["し, the form of する that goes before ます".to_owned()]
+        );
+
+        let kuru_core: StagedSentence = serde_json::from_value(serde_json::json!({
+            "id": "st:test/b9-kuru-core",
+            "role": "probe",
+            "japanese": "来る。",
+            "reading": "くる。",
+            "prompt_en": "Come.",
+            "register": { "politeness": "plain", "policy": "open" },
+            "slots": [
+                {
+                    "slot": "PRED",
+                    "text": "来る",
+                    "reading": "くる",
+                    "span": [0, 2],
+                    "lps": ["lp:morph.irreg-kuru.core"]
+                }
+            ]
+        }))
+        .unwrap();
+        let kuru_glosses = build_answer_glosses(&kuru_core, &lp_gloss_map);
+        assert_eq!(kuru_glosses[0].gloss.as_deref(), Some("Come"));
+        assert!(kuru_glosses[0].form_glosses.is_empty());
+
+        let ga_sent: StagedSentence = serde_json::from_value(serde_json::json!({
+            "id": "st:test/b9-ga-but",
+            "role": "probe",
+            "japanese": "二人ですが、",
+            "reading": "ふたりですが、",
+            "prompt_en": "There are two of us, but...",
+            "register": { "politeness": "polite", "policy": "open" },
+            "slots": [
+                { "slot": "N", "text": "二人", "reading": "ふたり", "span": [0, 2], "lps": ["lp:lex.futari.two-people"] },
+                { "slot": "COP", "text": "です", "reading": "です", "span": [2, 4], "lps": ["lp:gram.desu.polite-copula"] },
+                { "slot": "P", "text": "が", "reading": "が", "span": [4, 5], "lps": ["lp:gram.ga.subject"] }
+            ]
+        }))
+        .unwrap();
+        let ga_glosses = build_answer_glosses(&ga_sent, &lp_gloss_map);
+        assert_eq!(ga_glosses[2].surface, "が");
+        assert_eq!(ga_glosses[2].gloss.as_deref(), Some("But, and yet"));
+
+        let mut items: Vec<CompiledPackItem> = serde_json::from_value(serde_json::json!([
+            {
+                "id": "st:test/src",
+                "target_lp": "lp:lex.sensei.teacher",
+                "role": "intro",
+                "explanation": "ex",
+                "example": "ex",
+                "prompt": "Teacher.",
+                "support": [],
+                "hint": "h",
+                "answer": "先生。",
+                "answer_glosses": [{ "surface": "先生", "reading": "せんせい", "gloss": "Teacher" }, { "surface": "。" }],
+                "lattice": { "lattice_id": "l1", "is_symbolic_fixture": false, "register_policy": { "kind": "any" }, "terminal_punctuation": "。", "slots": [], "ordering": [], "lp_bindings": [] }
+            },
+            {
+                "id": "st:test/dst",
+                "target_lp": "lp:gram.wa.topic",
+                "role": "probe",
+                "explanation": "ex",
+                "example": "ex",
+                "prompt": "Teacher.",
+                "support": [],
+                "hint": "h",
+                "answer": "先生は。",
+                "answer_glosses": [{ "surface": "先生", "reading": "せんせい" }, { "surface": "は" }, { "surface": "。" }],
+                "lattice": { "lattice_id": "l2", "is_symbolic_fixture": false, "register_policy": { "kind": "any" }, "terminal_punctuation": "。", "slots": [], "ordering": [], "lp_bindings": [] }
+            }
+        ]))
+        .unwrap();
+        fill_unambiguous_blank_answer_glosses(&mut items);
+        assert_eq!(items[1].answer_glosses[0].gloss.as_deref(), Some("Teacher"));
+        assert_eq!(items[1].answer_glosses[1].gloss, None);
+    }
+
+    #[test]
     fn full_credit_alt_wins_over_preceding_meaning_only_alt() {
         let lp: StagedLp = serde_json::from_value(serde_json::json!({
             "id": "lp:gram.wa.topic",
@@ -7634,7 +7980,122 @@ mod uniform_edition_tests {
         assert_eq!(artifact.summary.item_count, 11573);
         assert_eq!(
             artifact.summary.pack_sha256,
-            "82e241b4b8da89122ce1cb146084804bd053e8a78c45b11bfc6e45a3a9b89cb0"
+            "9ad12ba9a2f2781edfd062c1b7af5445f46b24457a37d949f300073c74778aef"
+        );
+
+        let items = &artifact.pack.items;
+        assert_eq!(
+            items
+                .iter()
+                .flat_map(|it| it.answer_glosses.iter())
+                .filter(|p| {
+                    p.form_glosses.iter().any(|g| g.contains("んだ sound change"))
+                        && (p.surface.contains("んで")
+                            || p.surface.ends_with('て')
+                            || p.surface.ends_with('で'))
+                })
+                .count(),
+            0,
+            "B9: no て/で-form should emit んだ sound change"
+        );
+        assert_eq!(
+            items
+                .iter()
+                .flat_map(|it| it.answer_glosses.iter())
+                .filter(|p| {
+                    p.form_glosses
+                        .iter()
+                        .any(|g| g.contains("in its plain form"))
+                })
+                .count(),
+            0,
+            "B9: no 来る/する dict filler notes may survive in answer_glosses"
+        );
+        for item in items {
+            for idx in 1..item.answer_glosses.len() {
+                let prev = &item.answer_glosses[idx - 1];
+                let cur = &item.answer_glosses[idx];
+                if cur.surface == "が" && cur.gloss.as_deref() == Some("Picking out who or what")
+                {
+                    assert!(
+                        !["です", "ます", "ました", "ません", "ませんでした"]
+                            .iter()
+                            .any(|suf| prev.surface.ends_with(suf)),
+                        "B9: conjunction が after {} mis-glossed in {}",
+                        prev.surface,
+                        item.id
+                    );
+                }
+            }
+        }
+        let o_prefix = items
+            .iter()
+            .find(|it| it.id == "st:lex.o-prefix.polite/delayed_1")
+            .unwrap();
+        let asonde = o_prefix
+            .answer_glosses
+            .iter()
+            .find(|p| p.surface == "遊んでいます")
+            .unwrap();
+        assert!(asonde
+            .form_glosses
+            .iter()
+            .any(|g| g == "Verbs where て turns into で"));
+
+        let nochihodo = items
+            .iter()
+            .find(|it| it.id == "st:vw20.lex.nochihodo.later-formal/intro")
+            .unwrap();
+        let denwa = nochihodo
+            .answer_glosses
+            .iter()
+            .find(|p| p.surface == "電話します")
+            .unwrap();
+        assert!(!denwa
+            .form_glosses
+            .iter()
+            .any(|g| g == "Changing u to i before ます"));
+
+        let futari = items
+            .iter()
+            .find(|it| it.id == "st:vw3.lex.futari.two-people/delayed_1")
+            .unwrap();
+        let ga_part = futari
+            .answer_glosses
+            .iter()
+            .find(|p| p.surface == "が")
+            .unwrap();
+        assert_eq!(
+            ga_part.gloss.as_deref(),
+            Some("Joining two halves of one sentence with \"but\", or leading in gently")
+        );
+
+        let no_q = items
+            .iter()
+            .find(|it| it.id == "st:gram.no.question/delayed_1")
+            .unwrap();
+        let sensei_part = no_q
+            .answer_glosses
+            .iter()
+            .find(|p| p.surface == "先生")
+            .unwrap();
+        assert_eq!(sensei_part.gloss.as_deref(), Some("Teacher"));
+
+        let nige = items
+            .iter()
+            .find(|it| it.id == "st:vw14.lex.pa.in-a-flash/intro")
+            .unwrap();
+        assert!(
+            nige.lattice
+                .slots
+                .iter()
+                .flat_map(|s| s.realizations.iter())
+                .any(|r| {
+                    r.canonical_display == "にげた"
+                        && r.exposed_lps
+                            .iter()
+                            .any(|lp| lp.0 == "lp:morph.plain-past.ichidan")
+                })
         );
     }
 }

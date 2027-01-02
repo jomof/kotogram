@@ -857,13 +857,15 @@ fn non_canonical_completions_emit_alt_aware_answer_ruby_and_glosses_while_give_u
         .unwrap();
     rev = a1["session_rev"].as_u64().unwrap();
     assert_eq!(a1["completed"], true);
-    assert_eq!(ruby_text(&a1["answer_ruby"]), "水を飲む。");
-    assert_eq!(gloss_text(&a1["answer_glosses"]), "水を飲む。");
+    assert_eq!(a1["completed_sentence"], "水を、飲む。");
+    assert_eq!(ruby_text(&a1["answer_ruby"]), "水を、飲む。");
+    assert_eq!(gloss_text(&a1["answer_glosses"]), "水を、飲む。");
     assert_eq!(a1["answer_glosses"][0]["gloss"], "Water");
     assert_eq!(a1["answer_glosses"][1]["surface"], "を");
     assert_eq!(a1["answer_glosses"][1]["gloss"], "Marking the thing acted on");
-    assert_eq!(a1["answer_glosses"][2]["surface"], "飲む");
-    assert_eq!(a1["answer_glosses"][2]["gloss"], "Drink");
+    assert_eq!(a1["answer_glosses"][2]["surface"], "、");
+    assert_eq!(a1["answer_glosses"][3]["surface"], "飲む");
+    assert_eq!(a1["answer_glosses"][3]["gloss"], "Drink");
 
     // 2. Next item `st:b39.gram.mo.not-even/delayed_1`: complete via `sentence_alternative` `水も飲めないよ`.
     let n2 = h
@@ -2028,14 +2030,17 @@ fn b1_b2_b3_b4_b6_particle_gloss_disambiguation_splitting_and_completed_sentence
     assert_eq!(gloss_otoko[3]["surface"], "が");
     assert_eq!(gloss_otoko[3]["gloss"], "Picking out who or what");
 
-    // B3: `お水を` splits into `お水` ("Water") + `を` (not merged `お水を` = "Water").
+    // B3: `お水を` splits into `お水` ("Water") + `を` (not merged `お水を` = "Water"),
+    // and retains canonical inter-slot punctuation `、` in `answer_glosses`.
     let res_mizu = submit("st:lex.mizu.water/probe", "お水をください");
     assert_eq!(res_mizu["completed_sentence"], "お水を、ください。");
     let gloss_mizu = res_mizu["answer_glosses"].as_array().unwrap();
     assert_eq!(gloss_mizu[0]["surface"], "お水");
     assert_eq!(gloss_mizu[0]["gloss"], "Water");
     assert_eq!(gloss_mizu[1]["surface"], "を");
-    assert_eq!(gloss_mizu[2]["surface"], "ください");
+    assert_eq!(gloss_mizu[2]["surface"], "、");
+    assert_eq!(gloss_mizu[3]["surface"], "ください");
+    assert_eq!(gloss_mizu[4]["surface"], "。");
 
     // B4: `日曜日に` uses time gloss from `lp:gram.ni.time`, NOT "Where you end up".
     let res_nichiyoubi = submit("st:b4.test/probe", "日曜日に仕事");
@@ -2060,10 +2065,656 @@ fn b1_b2_b3_b4_b6_particle_gloss_disambiguation_splitting_and_completed_sentence
         gloss_kaeru[1]["gloss"],
         "Asking or explaining in casual speech"
     );
-    assert_eq!(gloss_kaeru[2]["surface"], "帰る");
-    assert_eq!(gloss_kaeru[3]["surface"], "の");
+    assert_eq!(gloss_kaeru[2]["surface"], "？");
+    assert_eq!(gloss_kaeru[3]["surface"], "帰る");
+    assert_eq!(gloss_kaeru[4]["surface"], "の");
     assert_eq!(
-        gloss_kaeru[3]["gloss"],
+        gloss_kaeru[4]["gloss"],
         "Asking or explaining in casual speech"
     );
+    assert_eq!(gloss_kaeru[5]["surface"], "？");
+}
+
+#[test]
+fn b9_alt_gloss_alignment_suffix_reading_existence_and_morph_fallback() {
+    let pack = json!({
+        "schema": PREVIEW_PACK_SCHEMA,
+        "edition_id": "v1.1.0",
+        "rubric_eligible": true,
+        "author": "test",
+        "rubric_points": 0,
+        "labels": labels_json(),
+        "items": [
+            {
+                "id": "st:seed.glosses/intro",
+                "target_lp": "lp:lex.iru.exist-animate",
+                "role": "intro",
+                "explanation": "ex",
+                "example": "ex",
+                "prompt": "Seed.",
+                "support": [],
+                "hint": "h",
+                "answer": "猫がいます。仕事中だ。書いた。",
+                "answer_ruby": [
+                    { "text": "猫", "reading": "ねこ" },
+                    { "text": "がいます。" },
+                    { "text": "仕事中", "reading": "しごとちゅう" },
+                    { "text": "だ。" },
+                    { "text": "書", "reading": "か" },
+                    { "text": "いた。" }
+                ],
+                "answer_glosses": [
+                    { "surface": "猫", "reading": "ねこ", "gloss": "Cat" },
+                    { "surface": "が", "gloss": "Subject" },
+                    { "surface": "います", "gloss": "Existence (animate)" },
+                    { "surface": "。" },
+                    { "surface": "仕事", "reading": "しごと", "gloss": "Work" },
+                    { "surface": "中", "reading": "ちゅう", "gloss": "An activity going on right now" },
+                    { "surface": "だ", "gloss": "Plain copula" },
+                    { "surface": "。" },
+                    { "surface": "書いた", "reading": "かいた", "gloss": "Write", "form_glosses": ["る simply comes off"] },
+                    { "surface": "。" }
+                ],
+                "lattice": {
+                    "lattice_id": "l_seed",
+                    "is_symbolic_fixture": false,
+                    "register_policy": { "kind": "any" },
+                    "terminal_punctuation": "。",
+                    "slots": [
+                        {
+                            "id": "s0",
+                            "display_order": 0,
+                            "optional": false,
+                            "placeholder": "",
+                            "requires_bound_host": true,
+                            "realizations": [{
+                                "id": "s0_c",
+                                "accepted_surfaces": ["ねこがいますしごとちゅうだかいた", "猫がいます仕事中だ書いた"],
+                                "canonical_display": "ねこがいますしごとちゅうだかいた",
+                                "probed_lps": ["lp:lex.iru.exist-animate"]
+                            }]
+                        }
+                    ],
+                    "ordering": [],
+                    "lp_bindings": []
+                }
+            },
+            {
+                "id": "st:seed.ni.static/intro",
+                "target_lp": "lp:gram.ni.static-existence",
+                "role": "intro",
+                "explanation": "ex",
+                "example": "ex",
+                "prompt": "Seed ni.",
+                "support": [],
+                "hint": "h",
+                "answer": "猫にいる。",
+                "answer_ruby": [
+                    { "text": "猫", "reading": "ねこ" },
+                    { "text": "にいる。" }
+                ],
+                "answer_glosses": [
+                    { "surface": "猫", "reading": "ねこ", "gloss": "Cat" },
+                    { "surface": "に", "gloss": "Where something is" },
+                    { "surface": "いる", "gloss": "Being somewhere (animate)" },
+                    { "surface": "。" }
+                ],
+                "lattice": {
+                    "lattice_id": "l_ni",
+                    "is_symbolic_fixture": false,
+                    "register_policy": { "kind": "any" },
+                    "terminal_punctuation": "。",
+                    "slots": [
+                        {
+                            "id": "s0",
+                            "display_order": 0,
+                            "optional": false,
+                            "placeholder": "",
+                            "requires_bound_host": true,
+                            "realizations": [
+                                {
+                                    "id": "s0_c",
+                                    "accepted_surfaces": ["ねこ", "猫"],
+                                    "canonical_display": "ねこ",
+                                    "probed_lps": []
+                                }
+                            ]
+                        },
+                        {
+                            "id": "s1",
+                            "display_order": 1,
+                            "optional": false,
+                            "placeholder": "",
+                            "requires_bound_host": true,
+                            "realizations": [
+                                {
+                                    "id": "s1_c",
+                                    "accepted_surfaces": ["にいる"],
+                                    "canonical_display": "にいる",
+                                    "probed_lps": ["lp:gram.ni.static-existence", "lp:lex.iru.exist-animate"]
+                                }
+                            ]
+                        }
+                    ],
+                    "ordering": [{ "before": "s0", "after": "s1" }],
+                    "lp_bindings": []
+                }
+            },
+            {
+                "id": "st:lex.daidokoro.kitchen/intro",
+                "target_lp": "lp:lex.daidokoro.kitchen",
+                "role": "intro",
+                "explanation": "ex",
+                "example": "ex",
+                "prompt": "Kitchen.",
+                "support": [],
+                "hint": "h",
+                "answer": "台所。",
+                "answer_ruby": [
+                    { "text": "台所", "reading": "だいどころ" },
+                    { "text": "。" }
+                ],
+                "answer_glosses": [
+                    { "surface": "台所", "reading": "だいどころ", "gloss": "Kitchen" },
+                    { "surface": "。" }
+                ],
+                "slot_ruby": {
+                    "だいどころ": [{ "text": "台所", "reading": "だいどころ" }],
+                    "だいどころに": [
+                        { "text": "台所", "reading": "だいどころ" },
+                        { "text": "に" }
+                    ],
+                    "いる": [{ "text": "いる" }]
+                },
+                "sentence_alternatives": [
+                    {
+                        "id": "alt_kitchen_iru",
+                        "accepted_surfaces": ["だいどころにいる", "台所にいる"],
+                        "slot_readings": ["だいどころに", "いる"],
+                        "canonical_display": "だいどころにいる",
+                        "is_alternate_only": false,
+                        "probed_lps": ["lp:lex.daidokoro.kitchen"],
+                        "exposed_lps": []
+                    }
+                ],
+                "lattice": {
+                    "lattice_id": "l_kitchen",
+                    "is_symbolic_fixture": false,
+                    "register_policy": { "kind": "any" },
+                    "terminal_punctuation": "。",
+                    "slots": [
+                        {
+                            "id": "s0",
+                            "display_order": 0,
+                            "optional": false,
+                            "placeholder": "",
+                            "requires_bound_host": true,
+                            "realizations": [{
+                                "id": "s0_c",
+                                "accepted_surfaces": ["だいどころ", "台所"],
+                                "canonical_display": "だいどころ",
+                                "probed_lps": ["lp:lex.daidokoro.kitchen"]
+                            }]
+                        }
+                    ],
+                    "ordering": [],
+                    "lp_bindings": []
+                }
+            },
+            {
+                "id": "st:vw15.lex.tachi/delayed_2",
+                "target_lp": "lp:lex.tachi.plural-suffix",
+                "role": "intro",
+                "explanation": "ex",
+                "example": "ex",
+                "prompt": "Meeting.",
+                "support": [],
+                "hint": "h",
+                "answer": "会議だ。",
+                "answer_ruby": [
+                    { "text": "会議", "reading": "かいぎ" },
+                    { "text": "だ。" }
+                ],
+                "answer_glosses": [
+                    { "surface": "会議", "reading": "かいぎ", "gloss": "A planned discussion" },
+                    { "surface": "だ", "gloss": "Plain copula" },
+                    { "surface": "。" }
+                ],
+                "slot_ruby": {
+                    "かいぎ": [{ "text": "会議", "reading": "かいぎ" }],
+                    "かいぎちゅう": [{ "text": "会議中", "reading": "かいぎちゅう" }],
+                    "だ": [{ "text": "だ" }]
+                },
+                "lattice": {
+                    "lattice_id": "l_kaigi",
+                    "is_symbolic_fixture": false,
+                    "register_policy": { "kind": "any" },
+                    "terminal_punctuation": "。",
+                    "slots": [
+                        {
+                            "id": "s0",
+                            "display_order": 0,
+                            "optional": false,
+                            "placeholder": "",
+                            "requires_bound_host": true,
+                            "realizations": [
+                                {
+                                    "id": "s0_c",
+                                    "accepted_surfaces": ["かいぎ", "会議"],
+                                    "canonical_display": "かいぎ",
+                                    "probed_lps": ["lp:lex.tachi.plural-suffix"]
+                                },
+                                {
+                                    "id": "s0_alt",
+                                    "accepted_surfaces": ["かいぎちゅう", "会議中"],
+                                    "canonical_display": "かいぎちゅう",
+                                    "probed_lps": ["lp:lex.tachi.plural-suffix"]
+                                }
+                            ]
+                        },
+                        {
+                            "id": "s1",
+                            "display_order": 1,
+                            "optional": false,
+                            "placeholder": "",
+                            "requires_bound_host": true,
+                            "realizations": [{
+                                "id": "s1_c",
+                                "accepted_surfaces": ["だ"],
+                                "canonical_display": "だ",
+                                "probed_lps": []
+                            }]
+                        }
+                    ],
+                    "ordering": [{ "before": "s0", "after": "s1" }],
+                    "lp_bindings": []
+                }
+            },
+            {
+                "id": "st:vw14.lex.pa.in-a-flash/intro",
+                "target_lp": "lp:lex.pa.in-a-flash",
+                "role": "intro",
+                "explanation": "ex",
+                "example": "ex",
+                "prompt": "Cat fled in a flash.",
+                "support": [],
+                "hint": "h",
+                "answer": "ぱっと。",
+                "answer_ruby": [{ "text": "ぱっと。" }],
+                "answer_glosses": [
+                    { "surface": "ぱっと", "gloss": "In a flash" },
+                    { "surface": "。" }
+                ],
+                "slot_ruby": {
+                    "ぱっと": [{ "text": "ぱっと" }]
+                },
+                "sentence_alternatives": [
+                    {
+                        "id": "alt_nigeta",
+                        "accepted_surfaces": ["ねこがぱっとにげた", "猫がぱっと逃げた"],
+                        "slot_readings": ["ねこが", "ぱっと", "にげた"],
+                        "canonical_display": "ねこがぱっとにげた",
+                        "is_alternate_only": false,
+                        "probed_lps": ["lp:lex.pa.in-a-flash"],
+                        "exposed_lps": ["lp:morph.plain-past.ichidan"]
+                    }
+                ],
+                "lattice": {
+                    "lattice_id": "l_pa",
+                    "is_symbolic_fixture": false,
+                    "register_policy": { "kind": "any" },
+                    "terminal_punctuation": "。",
+                    "slots": [
+                        {
+                            "id": "s0",
+                            "display_order": 0,
+                            "optional": false,
+                            "placeholder": "",
+                            "requires_bound_host": true,
+                            "realizations": [{
+                                "id": "s0_c",
+                                "accepted_surfaces": ["ぱっと"],
+                                "canonical_display": "ぱっと",
+                                "probed_lps": ["lp:lex.pa.in-a-flash"]
+                            }]
+                        }
+                    ],
+                    "ordering": [],
+                    "lp_bindings": []
+                }
+            },
+            {
+                "id": "st:vw2.lex.saigo/probe",
+                "target_lp": "lp:lex.saigo.end",
+                "role": "intro",
+                "explanation": "ex",
+                "example": "ex",
+                "prompt": "Sang a song.",
+                "support": [],
+                "hint": "h",
+                "answer": "歌を歌います。",
+                "answer_ruby": [
+                    { "text": "歌", "reading": "うた" },
+                    { "text": "を" },
+                    { "text": "歌", "reading": "うた" },
+                    { "text": "います。" }
+                ],
+                "answer_glosses": [
+                    { "surface": "歌", "reading": "うた", "gloss": "Song" },
+                    { "surface": "を", "gloss": "Object" },
+                    { "surface": "歌い", "reading": "うたい", "gloss": "Sing" },
+                    { "surface": "ます", "gloss": "Polite" },
+                    { "surface": "。" }
+                ],
+                "slot_ruby": {
+                    "うたを": [{ "text": "歌", "reading": "うた" }, { "text": "を" }],
+                    "うたいます": [{ "text": "歌", "reading": "うた" }, { "text": "います" }],
+                    "うたいました": [{ "text": "歌", "reading": "うた" }, { "text": "いました" }]
+                },
+                "lattice": {
+                    "lattice_id": "l_uta",
+                    "is_symbolic_fixture": false,
+                    "register_policy": { "kind": "any" },
+                    "terminal_punctuation": "。",
+                    "slots": [
+                        {
+                            "id": "s0",
+                            "display_order": 0,
+                            "optional": false,
+                            "placeholder": "",
+                            "requires_bound_host": true,
+                            "realizations": [{
+                                "id": "s0_c",
+                                "accepted_surfaces": ["うたを", "歌を"],
+                                "canonical_display": "うたを",
+                                "probed_lps": ["lp:lex.saigo.end"]
+                            }]
+                        },
+                        {
+                            "id": "s1",
+                            "display_order": 1,
+                            "optional": false,
+                            "placeholder": "",
+                            "requires_bound_host": true,
+                            "realizations": [
+                                {
+                                    "id": "s1_c",
+                                    "accepted_surfaces": ["うたいます", "歌います"],
+                                    "canonical_display": "うたいます",
+                                    "probed_lps": []
+                                },
+                                {
+                                    "id": "s1_alt",
+                                    "accepted_surfaces": ["うたいました", "歌いました"],
+                                    "canonical_display": "うたいました",
+                                    "probed_lps": []
+                                }
+                            ]
+                        }
+                    ],
+                    "ordering": [{ "before": "s0", "after": "s1" }],
+                    "lp_bindings": []
+                }
+            },
+            {
+                "id": "st:seed.ichidan/intro",
+                "target_lp": "lp:morph.plain-past.ichidan",
+                "role": "intro",
+                "explanation": "ex",
+                "example": "ex",
+                "prompt": "Seed ichidan.",
+                "support": [],
+                "hint": "h",
+                "answer": "寝た。",
+                "answer_ruby": [{ "text": "寝", "reading": "ね" }, { "text": "た。" }],
+                "answer_glosses": [
+                    { "surface": "寝た", "reading": "ねた", "gloss": "Sleep", "form_glosses": ["る simply comes off"] },
+                    { "surface": "。" }
+                ],
+                "lattice": {
+                    "lattice_id": "l_ichidan",
+                    "is_symbolic_fixture": false,
+                    "register_policy": { "kind": "any" },
+                    "terminal_punctuation": "。",
+                    "slots": [{
+                        "id": "s0",
+                        "display_order": 0,
+                        "optional": false,
+                        "placeholder": "",
+                        "requires_bound_host": true,
+                        "realizations": [{
+                            "id": "s0_c",
+                            "accepted_surfaces": ["ねた", "寝た"],
+                            "canonical_display": "ねた",
+                            "probed_lps": ["lp:lex.neru.sleep", "lp:morph.plain-past.ichidan"]
+                        }]
+                    }],
+                    "ordering": [],
+                    "lp_bindings": []
+                }
+            },
+            {
+                "id": "st:seed.mashita/intro",
+                "target_lp": "lp:lex.neru.sleep",
+                "role": "intro",
+                "explanation": "ex",
+                "example": "ex",
+                "prompt": "Seed mashita.",
+                "support": [],
+                "hint": "h",
+                "answer": "寝ました。",
+                "answer_ruby": [{ "text": "寝", "reading": "ね" }, { "text": "ました。" }],
+                "answer_glosses": [
+                    { "surface": "寝", "reading": "ね", "gloss": "Sleep" },
+                    { "surface": "ました", "gloss": "Polite past" },
+                    { "surface": "。" }
+                ],
+                "lattice": {
+                    "lattice_id": "l_mashita",
+                    "is_symbolic_fixture": false,
+                    "register_policy": { "kind": "any" },
+                    "terminal_punctuation": "。",
+                    "slots": [{
+                        "id": "s0",
+                        "display_order": 0,
+                        "optional": false,
+                        "placeholder": "",
+                        "requires_bound_host": true,
+                        "realizations": [{
+                            "id": "s0_c",
+                            "accepted_surfaces": ["ねました", "寝ました"],
+                            "canonical_display": "ねました",
+                            "probed_lps": ["lp:lex.neru.sleep"]
+                        }]
+                    }],
+                    "ordering": [],
+                    "lp_bindings": []
+                }
+            },
+            {
+                "id": "st:seed.chuu/intro",
+                "target_lp": "lp:gram.chuu.in-progress",
+                "role": "intro",
+                "explanation": "ex",
+                "example": "ex",
+                "prompt": "Seed chuu.",
+                "support": [],
+                "hint": "h",
+                "answer": "中。",
+                "answer_ruby": [{ "text": "中", "reading": "ちゅう" }, { "text": "。" }],
+                "answer_glosses": [
+                    { "surface": "中", "reading": "ちゅう", "gloss": "An activity going on right now" },
+                    { "surface": "。" }
+                ],
+                "lattice": {
+                    "lattice_id": "l_chuu",
+                    "is_symbolic_fixture": false,
+                    "register_policy": { "kind": "any" },
+                    "terminal_punctuation": "。",
+                    "slots": [{
+                        "id": "s0",
+                        "display_order": 0,
+                        "optional": false,
+                        "placeholder": "",
+                        "requires_bound_host": true,
+                        "realizations": [{
+                            "id": "s0_c",
+                            "accepted_surfaces": ["ちゅう", "中"],
+                            "canonical_display": "ちゅう",
+                            "probed_lps": ["lp:gram.chuu.in-progress"]
+                        }]
+                    }],
+                    "ordering": [],
+                    "lp_bindings": []
+                }
+            },
+            {
+                "id": "st:seed.iru/intro",
+                "target_lp": "lp:lex.iru.exist-animate",
+                "role": "intro",
+                "explanation": "ex",
+                "example": "ex",
+                "prompt": "Seed iru.",
+                "support": [],
+                "hint": "h",
+                "answer": "いる。",
+                "answer_ruby": [{ "text": "いる。" }],
+                "answer_glosses": [
+                    { "surface": "いる", "gloss": "Being somewhere (animate)" },
+                    { "surface": "。" }
+                ],
+                "lattice": {
+                    "lattice_id": "l_iru",
+                    "is_symbolic_fixture": false,
+                    "register_policy": { "kind": "any" },
+                    "terminal_punctuation": "。",
+                    "slots": [{
+                        "id": "s0",
+                        "display_order": 0,
+                        "optional": false,
+                        "placeholder": "",
+                        "requires_bound_host": true,
+                        "realizations": [{
+                            "id": "s0_c",
+                            "accepted_surfaces": ["いる"],
+                            "canonical_display": "いる",
+                            "probed_lps": ["lp:lex.iru.exist-animate"]
+                        }]
+                    }],
+                    "ordering": [],
+                    "lp_bindings": []
+                }
+            }
+        ],
+        "vocab_items": []
+    });
+
+    let bytes = serde_json::to_vec(&pack).unwrap();
+    let mut h = ParityHarness::with_pack("b9_gloss_p", 77, 1_700_000_000_000, &bytes);
+    let mut rev = 0u64;
+    let mut checked = std::collections::BTreeSet::new();
+
+    for _ in 0..24 {
+        let next = h
+            .call_and_assert_parity(
+                METHOD_SESSION_NEXT,
+                json!({
+                    "request_id": Uuid::new_v4(),
+                    "session_rev": rev,
+                    "session_id": "s1"
+                }),
+            )
+            .result
+            .unwrap();
+        rev = next["session_rev"].as_u64().unwrap();
+        assert!(next["prompt"].is_object(), "unexpected session.next: {next}");
+        let prompt_txt = next["prompt"]["prompt"].as_str().unwrap().to_owned();
+        if next["deal_mode"] == "teach" {
+            let cont = h
+                .call_and_assert_parity(
+                    METHOD_ATTEMPT_SUBMIT,
+                    json!({
+                        "request_id": Uuid::new_v4(),
+                        "session_rev": rev,
+                        "session_id": "s1"
+                    }),
+                )
+                .result
+                .unwrap();
+            rev = cont["session_rev"].as_u64().unwrap();
+        }
+        let ans = match prompt_txt.as_str() {
+            "Kitchen." => "台所にいる",
+            "Meeting." => "会議中だ",
+            "Cat fled in a flash." => "猫がぱっと逃げた",
+            "Sang a song." => "歌を歌いました",
+            "Seed." => "猫がいます仕事中だ書いた",
+            "Seed ni." => "猫にいる",
+            "Seed iru." => "いる",
+            "Seed chuu." => "ちゅう",
+            "Seed ichidan." => "ねた",
+            "Seed mashita." => "寝ました",
+            other => panic!("unexpected prompt {other}"),
+        };
+        let sub = h
+            .call_and_assert_parity(
+                METHOD_ATTEMPT_SUBMIT,
+                json!({
+                    "request_id": Uuid::new_v4(),
+                    "session_rev": rev,
+                    "session_id": "s1",
+                    "input": ans
+                }),
+            )
+            .result
+            .unwrap();
+        rev = sub["session_rev"].as_u64().unwrap();
+        assert_eq!(sub["completed"], true, "prompt={prompt_txt}: {sub}");
+
+        let glosses = sub["answer_glosses"].as_array().unwrap();
+        match prompt_txt.as_str() {
+            "Kitchen." => {
+                assert_eq!(glosses[0]["surface"], "台所");
+                assert_eq!(glosses[0]["gloss"], "Kitchen");
+                assert_eq!(glosses[1]["surface"], "に");
+                assert_eq!(glosses[1]["gloss"], "Where something is");
+                assert_eq!(glosses[2]["surface"], "いる");
+                assert_eq!(glosses[2]["gloss"], "Being somewhere (animate)");
+                checked.insert(prompt_txt);
+            }
+            "Meeting." => {
+                assert_eq!(glosses[0]["surface"], "会議");
+                assert_eq!(glosses[0]["gloss"], "A planned discussion");
+                assert_eq!(glosses[1]["surface"], "中");
+                assert_eq!(glosses[1]["reading"], "ちゅう");
+                assert_eq!(glosses[1]["gloss"], "An activity going on right now");
+                checked.insert(prompt_txt);
+            }
+            "Cat fled in a flash." => {
+                let nigeta = glosses.iter().find(|g| g["surface"] == "にげた").unwrap();
+                assert_eq!(nigeta["form_glosses"], json!(["る simply comes off"]));
+                for g in glosses.iter().filter(|g| g["surface"] != "にげた") {
+                    assert!(
+                        g.get("form_glosses")
+                            .and_then(Value::as_array)
+                            .is_none_or(Vec::is_empty),
+                        "unexpected form_glosses bleed on {g}"
+                    );
+                }
+                checked.insert(prompt_txt);
+            }
+            "Sang a song." => {
+                assert_eq!(glosses[2]["surface"], "歌い");
+                assert_eq!(glosses[2]["gloss"], "Sing");
+                assert_eq!(glosses[3]["surface"], "ました");
+                assert_eq!(glosses[3]["gloss"], "Polite past");
+                checked.insert(prompt_txt);
+            }
+            _ => {}
+        }
+        if checked.len() == 4 {
+            break;
+        }
+    }
+    assert_eq!(checked.len(), 4, "checked={checked:?}");
 }

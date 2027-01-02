@@ -1467,6 +1467,7 @@ pub struct CoreSessionEngine {
     lp_aliases: BTreeMap<String, String>,
     lp_gloss_map: BTreeMap<String, String>,
     surface_gloss_map: BTreeMap<String, AnswerGlossPart>,
+    inflected_surface_gloss_map: BTreeMap<String, AnswerGlossPart>,
     lp_surfaces: BTreeMap<String, BTreeSet<String>>,
     known_nonparticle_surfaces: BTreeSet<String>,
     pack_labels: Option<PreviewPackLabels>,
@@ -1571,6 +1572,7 @@ impl CoreSessionEngine {
             lp_aliases: BTreeMap::new(),
             lp_gloss_map: BTreeMap::new(),
             surface_gloss_map: BTreeMap::new(),
+            inflected_surface_gloss_map: BTreeMap::new(),
             lp_surfaces: BTreeMap::new(),
             known_nonparticle_surfaces: BTreeSet::new(),
             pack_labels: None,
@@ -1623,7 +1625,12 @@ impl CoreSessionEngine {
         let mut lp_labels = BTreeMap::new();
         let mut lp_gloss_map = BTreeMap::new();
         let mut surface_gloss_map = BTreeMap::new();
+        let mut inflected_surface_gloss_map = BTreeMap::new();
         let mut ambiguous_surfaces: BTreeSet<String> = MULTI_SENSE_PARTICLES
+            .iter()
+            .map(|s| (*s).to_owned())
+            .collect();
+        let mut ambiguous_inflected_surfaces: BTreeSet<String> = MULTI_SENSE_PARTICLES
             .iter()
             .map(|s| (*s).to_owned())
             .collect();
@@ -1730,7 +1737,9 @@ impl CoreSessionEngine {
             record_pack_gloss_indices(
                 &mut lp_gloss_map,
                 &mut surface_gloss_map,
+                &mut inflected_surface_gloss_map,
                 &mut ambiguous_surfaces,
+                &mut ambiguous_inflected_surfaces,
                 &mut lp_surfaces,
                 &mut known_nonparticle_surfaces,
                 &item.lattice,
@@ -1825,6 +1834,9 @@ impl CoreSessionEngine {
         }
         for amb in &ambiguous_surfaces {
             surface_gloss_map.remove(amb);
+        }
+        for amb in &ambiguous_inflected_surfaces {
+            inflected_surface_gloss_map.remove(amb);
         }
 
         // Fallback labels from canonical slot surfaces (then alternate/single-slot alternatives)
@@ -1999,6 +2011,7 @@ impl CoreSessionEngine {
             lp_aliases,
             lp_gloss_map,
             surface_gloss_map,
+            inflected_surface_gloss_map,
             lp_surfaces,
             known_nonparticle_surfaces,
             pack_labels: Some(pack.labels),
@@ -5465,12 +5478,20 @@ impl CoreSessionEngine {
         now: ScheduleClockTick,
     ) -> usize {
         let ingestor = snap.replayed_dual.dual.production();
+        let is_pack = self.is_pack_backed();
         self.with_known_mask(snap, |known_mask| {
-            ingestor
+            let active_due = ingestor
                 .records()
                 .iter()
                 .filter(|(lp_id, rec)| {
                     if !self.is_track_p_record_promptable(snap, lp_id, known_mask) {
+                        return false;
+                    }
+                    if is_pack
+                        && snap
+                            .pedagogy
+                            .is_question_waiting(lp_id, snap.pedagogy_served_seq)
+                    {
                         return false;
                     }
                     let eligible = snap
@@ -5482,8 +5503,76 @@ impl CoreSessionEngine {
                         && now.elapsed_secs_since(rec.last_review_at)
                             >= self.selector_config.t_min_same_day_secs
                 })
-                .count()
+                .count();
+            let teach_only_due = if is_pack {
+                snap.pedagogy
+                    .introduced_lps
+                    .iter()
+                    .filter(|lp_id| {
+                        ingestor.record(lp_id.as_str()).is_none()
+                            && !snap
+                                .pedagogy
+                                .is_question_waiting(lp_id, snap.pedagogy_served_seq)
+                            && self.is_track_p_record_promptable(snap, lp_id, known_mask)
+                            && snap
+                                .pedagogy
+                                .cooldown_ready_tick(lp_id)
+                                .is_some_and(|ready| now >= ready)
+                    })
+                    .count()
+            } else {
+                0
+            };
+            active_due + teach_only_due
         })
+    }
+
+    fn is_introduced_new_vocab_dealable(
+        &self,
+        snap: &CachedReplaySnapshot,
+        lp_id: &str,
+        now: ScheduleClockTick,
+        suppress_recent_production: bool,
+        respect_confusable_spacing: bool,
+    ) -> bool {
+        let dual = &snap.replayed_dual.dual;
+        if dual.standalone_record(lp_id).is_some() {
+            return false;
+        }
+        let is_introduced = dual.production_record(lp_id).is_some()
+            || (self.is_pack_backed() && snap.pedagogy.introduced_lps.contains(lp_id));
+        if !is_introduced {
+            return false;
+        }
+        if snap
+            .placement
+            .placed_items
+            .get(lp_id)
+            .is_some_and(|pmeta| !pmeta.demoted)
+        {
+            return false;
+        }
+        if let Some(touched) =
+            self.vocab_last_touched_tick(snap, &snap.vocab_replay.last_vocab_dealt_ms_by_lp, lp_id)
+            && now.elapsed_secs_since(touched) < self.selector_config.t_min_same_day_secs
+        {
+            return false;
+        }
+        if suppress_recent_production && dual.is_suppressed_by_recent_production(lp_id, now) {
+            return false;
+        }
+        if respect_confusable_spacing
+            && self
+                .vocab_confusable_blocked_until(
+                    snap,
+                    &snap.vocab_replay.last_vocab_dealt_ms_by_lp,
+                    lp_id,
+                )
+                .is_some_and(|until| now < until)
+        {
+            return false;
+        }
+        true
     }
 
     fn dealable_due_vocab_count(
@@ -5512,7 +5601,8 @@ impl CoreSessionEngine {
             self.vocab_standalone_has_unblocked_candidate(snap, now)
         };
         let dual = &snap.replayed_dual.dual;
-        dual.standalone_records()
+        let due_reviews = dual
+            .standalone_records()
             .keys()
             .filter(|lp_id| {
                 self.is_track_l_record_dealable(
@@ -5523,7 +5613,43 @@ impl CoreSessionEngine {
                     respect_confusable_spacing,
                 )
             })
-            .count()
+            .count();
+
+        let today = now.as_secs().div_euclid(MS_PER_DAY / 1_000);
+        let budget = self.combined_debt_budget(
+            snap,
+            now,
+            SessionMode::Practice,
+            snap.daily_new_boost_for_day(today),
+            snap.daily_new_boost_floor_for_day(today),
+        );
+        let damping = self.selector_config.debt.evaluate(&budget);
+        let new_today = self.combined_new_introduced_today(snap, today);
+        let effective_new_cap = self
+            .selector_config
+            .effective_daily_new_cap(&damping, new_today);
+        if damping.new_cap == 0 || damping.backlog_recovery || new_today >= effective_new_cap {
+            return due_reviews;
+        }
+
+        let mut seen_lps = BTreeSet::new();
+        let dealable_new = self
+            .vocab_catalog
+            .eligible_items()
+            .iter()
+            .filter(|spec| {
+                let lp_id = spec.lp_id.as_str();
+                seen_lps.insert(lp_id)
+                    && self.is_introduced_new_vocab_dealable(
+                        snap,
+                        lp_id,
+                        now,
+                        suppress_recent_production,
+                        respect_confusable_spacing,
+                    )
+            })
+            .count();
+        due_reviews + dealable_new
     }
 
     fn combined_debt_budget(
@@ -13569,7 +13695,7 @@ impl CoreSessionEngine {
         let vocab_due_count = self.dealable_due_vocab_count(snap, None, now);
         let due_lp_count = self.dealable_due_production_count(snap, now);
         let next_due_at_ms = self.with_known_mask(snap, |known_mask| {
-            ingestor
+            let active_min = ingestor
                 .records()
                 .iter()
                 .filter(|(lp_id, _)| self.is_track_p_record_promptable(snap, lp_id, known_mask))
@@ -13583,7 +13709,25 @@ impl CoreSessionEngine {
                     }
                     eligible.as_millis_saturating()
                 })
-                .min()
+                .min();
+            let teach_only_min = if self.is_pack_backed() {
+                snap.pedagogy
+                    .introduced_lps
+                    .iter()
+                    .filter(|lp_id| {
+                        ingestor.record(lp_id.as_str()).is_none()
+                            && self.is_track_p_record_promptable(snap, lp_id, known_mask)
+                    })
+                    .filter_map(|lp_id| {
+                        snap.pedagogy
+                            .cooldown_ready_tick(lp_id)
+                            .map(ScheduleClockTick::as_millis_saturating)
+                    })
+                    .min()
+            } else {
+                None
+            };
+            [active_min, teach_only_min].into_iter().flatten().min()
         });
 
         let pacing = self.build_pacing_json(
@@ -16178,6 +16322,37 @@ impl CoreSessionEngine {
             .collect()
     }
 
+    fn canonical_inter_slot_gaps(
+        meta: &PackItemMeta,
+        session: &GradeSession,
+        placed_fragments: &[String],
+    ) -> Option<(Vec<String>, Vec<String>)> {
+        let lattice = session.lattice();
+        let mut ordered: Vec<&SlotSpec> = lattice.slots.iter().collect();
+        ordered.sort_by_key(|s| (s.display_order, s.id.as_str()));
+        if placed_fragments.len() != ordered.len() || ordered.is_empty() {
+            return None;
+        }
+        let canon_displays: Vec<String> = ordered
+            .iter()
+            .filter_map(|slot| {
+                slot.realizations
+                    .iter()
+                    .find(|r| !r.is_alternate_only && !r.is_contrast_near_miss)
+                    .map(|r| r.canonical_display.clone())
+            })
+            .collect();
+        if canon_displays.len() != ordered.len() {
+            return None;
+        }
+        let canon_surfs: Vec<String> = canon_displays
+            .iter()
+            .map(|cd| Self::slot_display_surface(cd, Some(meta)))
+            .collect();
+        let gaps = extract_canonical_answer_gaps(&meta.answer, &canon_surfs)?;
+        Some((canon_displays, gaps))
+    }
+
     fn build_completion_answer_ruby_and_glosses(
         &self,
         meta: &PackItemMeta,
@@ -16211,10 +16386,47 @@ impl CoreSessionEngine {
                     .collect()
             };
 
-        let mut raw_ruby: Vec<RubySegment> = fragment_segs
-            .iter()
-            .flat_map(|(_, segs)| segs.iter().cloned())
+        let is_alt = session.completed_alt().is_some();
+        let gaps_info = Self::canonical_inter_slot_gaps(meta, session, placed_fragments)
+            .filter(|(_, gaps)| gaps.len() == fragment_segs.len() + 1);
+        let kept_inter_gaps: Vec<Option<String>> = (0..fragment_segs.len())
+            .map(|idx| {
+                let (canon_displays, gaps) = gaps_info.as_ref()?;
+                let gap = &gaps[idx + 1];
+                if gap.is_empty() {
+                    return None;
+                }
+                let keep_gap = if !is_alt {
+                    true
+                } else if idx + 1 == fragment_segs.len() {
+                    !gap.is_empty()
+                } else {
+                    is_sentence_boundary_punct(gap)
+                        && slot_shares_stem(&placed_fragments[idx], &canon_displays[idx])
+                        && slot_shares_stem(&placed_fragments[idx + 1], &canon_displays[idx + 1])
+                };
+                keep_gap.then(|| gap.clone())
+            })
             .collect();
+
+        let mut raw_ruby: Vec<RubySegment> = Vec::new();
+        if let Some((_, gaps)) = &gaps_info
+            && !gaps[0].is_empty()
+        {
+            raw_ruby.push(RubySegment {
+                text: gaps[0].clone(),
+                reading: None,
+            });
+        }
+        for (idx, (_, segs)) in fragment_segs.iter().enumerate() {
+            raw_ruby.extend(segs.iter().cloned());
+            if let Some(gap) = &kept_inter_gaps[idx] {
+                raw_ruby.push(RubySegment {
+                    text: gap.clone(),
+                    reading: None,
+                });
+            }
+        }
         let punct = lattice.terminal_punctuation.as_str();
         if !punct.is_empty() && !ruby_segments_text(&raw_ruby).ends_with(punct) {
             raw_ruby.push(RubySegment {
@@ -16225,18 +16437,54 @@ impl CoreSessionEngine {
         let alt_ruby = merge_ruby_segments_local(raw_ruby);
         let alt_text = ruby_segments_text(&alt_ruby);
         let meta_text = ruby_segments_text(&meta.answer_ruby);
-        if (session.completed_alt().is_none()
-            && strip_jp_punctuation(&alt_text) == strip_jp_punctuation(&meta_text))
+        if (!is_alt && strip_jp_punctuation(&alt_text) == strip_jp_punctuation(&meta_text))
             || (meta.slot_ruby.is_empty() && is_canonical_slot_completion(lattice, session))
         {
             return (meta.answer_ruby.clone(), meta.answer_glosses.clone());
         }
 
+        let frag_surfs: Vec<String> = fragment_segs
+            .iter()
+            .map(|(_, segs)| ruby_segments_text(segs))
+            .collect();
         let slot_lps_list = collect_completion_slot_lps(lattice, session, fragment_segs.len());
         let mut alt_glosses = Vec::new();
+        if let Some((_, gaps)) = &gaps_info
+            && !gaps[0].is_empty()
+        {
+            alt_glosses.push(AnswerGlossPart {
+                surface: gaps[0].clone(),
+                reading: None,
+                gloss: None,
+                form_glosses: Vec::new(),
+            });
+        }
         for (idx, (frag, segs)) in fragment_segs.iter().enumerate() {
             let slot_lps = slot_lps_list.get(idx).map(Vec::as_slice).unwrap_or(&[]);
-            alt_glosses.extend(self.gloss_parts_for_fragment(meta, frag, segs, slot_lps));
+            let next_gap = kept_inter_gaps[idx].as_deref();
+            let is_clause_end = idx + 1 == fragment_segs.len()
+                || next_gap.is_some_and(is_sentence_boundary_punct);
+            let ends_with_question = punct == "？"
+                || punct == "?"
+                || meta.answer.trim_end().ends_with(['？', '?'])
+                || next_gap.is_some_and(|g| g.contains('？') || g.contains('?'));
+            let ctx = FragGlossContext {
+                prev_surf: idx.checked_sub(1).map(|i| frag_surfs[i].as_str()),
+                next_surf: (idx + 1 < frag_surfs.len() && !is_clause_end)
+                    .then(|| frag_surfs[idx + 1].as_str()),
+                is_clause_end,
+                ends_with_question,
+                is_sentence_alt: is_alt,
+            };
+            alt_glosses.extend(self.gloss_parts_for_fragment(meta, frag, segs, slot_lps, &ctx));
+            if let Some(gap) = next_gap {
+                alt_glosses.push(AnswerGlossPart {
+                    surface: gap.to_owned(),
+                    reading: None,
+                    gloss: None,
+                    form_glosses: Vec::new(),
+                });
+            }
         }
         if !punct.is_empty() {
             let joined: String = alt_glosses.iter().map(|g| g.surface.as_str()).collect();
@@ -16251,19 +16499,35 @@ impl CoreSessionEngine {
         }
         let gloss_surface: String = alt_glosses.iter().map(|g| g.surface.as_str()).collect();
         if gloss_surface != alt_text {
-            alt_glosses = fragment_segs
-                .iter()
-                .map(|(_, segs)| {
-                    let surf = ruby_segments_text(segs);
-                    let read = ruby_segments_reading(segs);
-                    AnswerGlossPart {
-                        reading: (read != surf).then_some(read),
-                        surface: surf,
+            alt_glosses = Vec::new();
+            if let Some((_, gaps)) = &gaps_info
+                && !gaps[0].is_empty()
+            {
+                alt_glosses.push(AnswerGlossPart {
+                    surface: gaps[0].clone(),
+                    reading: None,
+                    gloss: None,
+                    form_glosses: Vec::new(),
+                });
+            }
+            for (idx, (_, segs)) in fragment_segs.iter().enumerate() {
+                let surf = ruby_segments_text(segs);
+                let read = ruby_segments_reading(segs);
+                alt_glosses.push(AnswerGlossPart {
+                    reading: (read != surf).then_some(read),
+                    surface: surf,
+                    gloss: None,
+                    form_glosses: Vec::new(),
+                });
+                if let Some(gap) = &kept_inter_gaps[idx] {
+                    alt_glosses.push(AnswerGlossPart {
+                        surface: gap.clone(),
+                        reading: None,
                         gloss: None,
                         form_glosses: Vec::new(),
-                    }
-                })
-                .collect();
+                    });
+                }
+            }
             if !punct.is_empty() {
                 let joined: String = alt_glosses.iter().map(|g| g.surface.as_str()).collect();
                 if !joined.ends_with(punct) {
@@ -16292,29 +16556,9 @@ impl CoreSessionEngine {
         {
             return fallback;
         }
-        let lattice = session.lattice();
-        let mut ordered: Vec<&SlotSpec> = lattice.slots.iter().collect();
-        ordered.sort_by_key(|s| (s.display_order, s.id.as_str()));
-        if placed_fragments.len() != ordered.len() || ordered.is_empty() {
-            return fallback;
-        }
-        let canon_displays: Vec<String> = ordered
-            .iter()
-            .filter_map(|slot| {
-                slot.realizations
-                    .iter()
-                    .find(|r| !r.is_alternate_only && !r.is_contrast_near_miss)
-                    .map(|r| r.canonical_display.clone())
-            })
-            .collect();
-        if canon_displays.len() != ordered.len() {
-            return fallback;
-        }
-        let canon_surfs: Vec<String> = canon_displays
-            .iter()
-            .map(|cd| Self::slot_display_surface(cd, Some(meta)))
-            .collect();
-        let Some(gaps) = extract_canonical_answer_gaps(&meta.answer, &canon_surfs) else {
+        let Some((canon_displays, gaps)) =
+            Self::canonical_inter_slot_gaps(meta, session, placed_fragments)
+        else {
             return fallback;
         };
         let is_alt = session.completed_alt().is_some();
@@ -16337,7 +16581,7 @@ impl CoreSessionEngine {
                 out.push_str(gap);
             }
         }
-        let punct = lattice.terminal_punctuation.as_str();
+        let punct = session.lattice().terminal_punctuation.as_str();
         if !punct.is_empty() && !out.ends_with(punct) {
             out.push_str(punct);
         }
@@ -16350,6 +16594,7 @@ impl CoreSessionEngine {
         frag: &str,
         segs: &[RubySegment],
         slot_lps: &[String],
+        ctx: &FragGlossContext<'_>,
     ) -> Vec<AnswerGlossPart> {
         let frag_surf = ruby_segments_text(segs);
         let frag_read = ruby_segments_reading(segs);
@@ -16363,20 +16608,42 @@ impl CoreSessionEngine {
             return vec![exact.clone()];
         }
 
-        if let Some(canon_part) = meta.answer_glosses.iter().find(|p| {
-            !p.surface.is_empty()
-                && p.surface.len() < frag_surf.len()
-                && frag_surf.starts_with(&p.surface)
-                && !is_jp_punct_only(&p.surface)
-                && {
-                    let tail = &frag_surf[p.surface.len()..];
-                    is_known_particle(tail)
-                        || meta.answer_glosses.iter().any(|q| q.surface == tail)
-                        || !self.surface_gloss_map.contains_key(&frag_surf)
-                }
-        }) {
+        if let Some(canon_part) = meta
+            .answer_glosses
+            .iter()
+            .filter(|p| {
+                !p.surface.is_empty()
+                    && p.surface.len() < frag_surf.len()
+                    && frag_surf.starts_with(&p.surface)
+                    && !is_jp_punct_only(&p.surface)
+                    && {
+                        let tail = &frag_surf[p.surface.len()..];
+                        is_known_particle(tail)
+                            || meta.answer_glosses.iter().any(|q| q.surface == tail)
+                            || (!self.surface_gloss_map.contains_key(&frag_surf)
+                                && !self.inflected_surface_gloss_map.contains_key(&frag_surf))
+                    }
+            })
+            .max_by_key(|p| p.surface.len())
+        {
             let tail = &frag_surf[canon_part.surface.len()..];
-            let tail_part = self.lookup_tail_gloss_part(meta, tail, slot_lps);
+            let canon_read = canon_part
+                .reading
+                .as_deref()
+                .unwrap_or(canon_part.surface.as_str());
+            let tail_reading = frag_read
+                .strip_prefix(canon_read)
+                .filter(|r| !r.is_empty())
+                .map(ToOwned::to_owned)
+                .or_else(|| slice_ruby_suffix(segs, tail.len()));
+            let tail_part = self.lookup_tail_gloss_part(
+                meta,
+                tail,
+                slot_lps,
+                Some(canon_part.surface.as_str()),
+                tail_reading.as_deref(),
+                ctx,
+            );
             return vec![canon_part.clone(), tail_part];
         }
 
@@ -16394,12 +16661,26 @@ impl CoreSessionEngine {
         }
 
         if is_known_particle(&frag_surf) {
-            return vec![self.lookup_tail_gloss_part(meta, &frag_surf, slot_lps)];
+            return vec![self.lookup_tail_gloss_part(
+                meta,
+                &frag_surf,
+                slot_lps,
+                ctx.prev_surf,
+                opt_read.as_deref(),
+                ctx,
+            )];
         }
 
-        if let Some(known) = self.surface_gloss_map.get(&frag_surf) {
+        if let Some(known) = self
+            .surface_gloss_map
+            .get(&frag_surf)
+            .or_else(|| self.inflected_surface_gloss_map.get(&frag_surf))
+        {
             return vec![known.clone()];
         }
+
+        let form_glosses =
+            self.fallback_form_glosses(&frag_surf, &frag_read, slot_lps, ctx.is_sentence_alt);
 
         if let Some(whole_gloss) = self.lookup_whole_word_lp_gloss(&frag_surf, &frag_read, slot_lps)
         {
@@ -16407,12 +16688,12 @@ impl CoreSessionEngine {
                 surface: frag_surf,
                 reading: opt_read,
                 gloss: Some(whole_gloss),
-                form_glosses: Vec::new(),
+                form_glosses,
             }];
         }
 
         if let Some(parts) =
-            self.split_trailing_particle_parts(meta, &frag_surf, segs, slot_lps)
+            self.split_trailing_particle_parts(meta, &frag_surf, segs, slot_lps, ctx)
         {
             return parts;
         }
@@ -16423,6 +16704,7 @@ impl CoreSessionEngine {
         let single_gloss = non_morph
             .next()
             .filter(|_| non_morph.next().is_none())
+            .filter(|lp| !ctx.is_sentence_alt || self.lp_matches_surface(lp, &frag_surf, &frag_read))
             .and_then(|lp| self.lp_gloss_map.get(lp))
             .cloned()
             .or_else(|| {
@@ -16431,16 +16713,61 @@ impl CoreSessionEngine {
                 } else {
                     self.surface_gloss_map
                         .get(frag)
+                        .or_else(|| self.inflected_surface_gloss_map.get(frag))
                         .and_then(|p| p.gloss.clone())
                 }
+            })
+            .or_else(|| {
+                (frag_surf == "いる"
+                    && ctx
+                        .prev_surf
+                        .is_some_and(|p| p.ends_with('に') || p.ends_with('が') || p.ends_with('は') || p.ends_with('も')))
+                .then(|| self.lp_gloss_map.get("lp:lex.iru.exist-animate").cloned())
+                .flatten()
             });
 
         vec![AnswerGlossPart {
             surface: frag_surf,
             reading: opt_read,
             gloss: single_gloss,
-            form_glosses: Vec::new(),
+            form_glosses,
         }]
+    }
+
+    fn lp_matches_surface(&self, lp: &str, surf: &str, read: &str) -> bool {
+        self.lp_surfaces.get(lp).is_some_and(|surfs| {
+            surfs.contains(surf) || (!read.is_empty() && surfs.contains(read))
+        })
+    }
+
+    fn fallback_form_glosses(
+        &self,
+        surf: &str,
+        read: &str,
+        slot_lps: &[String],
+        is_sentence_alt: bool,
+    ) -> Vec<String> {
+        if is_known_particle(surf) || is_jp_punct_only(surf) {
+            return Vec::new();
+        }
+        let mut out = Vec::new();
+        for lp in slot_lps {
+            if !lp.starts_with("lp:morph.") || is_suppressed_dict_morph_lp(lp) {
+                continue;
+            }
+            if is_sentence_alt
+                && !self.lp_matches_surface(lp, surf, read)
+                && !morph_lp_matches_surface(lp, surf, read)
+            {
+                continue;
+            }
+            if let Some(g) = self.lp_gloss_map.get(lp)
+                && !out.contains(g)
+            {
+                out.push(g.clone());
+            }
+        }
+        out
     }
 
     fn lookup_whole_word_lp_gloss(
@@ -16450,10 +16777,7 @@ impl CoreSessionEngine {
         slot_lps: &[String],
     ) -> Option<String> {
         let mut matched = slot_lps.iter().filter(|lp| {
-            !lp.starts_with("lp:morph.")
-                && self.lp_surfaces.get(*lp).is_some_and(|surfs| {
-                    surfs.contains(surf) || (!read.is_empty() && surfs.contains(read))
-                })
+            !lp.starts_with("lp:morph.") && self.lp_matches_surface(lp, surf, read)
         });
         let first = matched.next()?;
         if matched.next().is_some() {
@@ -16468,6 +16792,7 @@ impl CoreSessionEngine {
         frag_surf: &str,
         segs: &[RubySegment],
         slot_lps: &[String],
+        ctx: &FragGlossContext<'_>,
     ) -> Option<Vec<AnswerGlossPart>> {
         for &(tail, _) in PARTICLE_LP_PREFIXES {
             if frag_surf.len() <= tail.len() || !frag_surf.ends_with(tail) {
@@ -16482,7 +16807,15 @@ impl CoreSessionEngine {
             let stem_read = ruby_segments_reading(&stem_segs);
             let (stem_gloss, stem_forms) =
                 self.resolve_stem_gloss(meta, stem, &stem_read, slot_lps);
-            let tail_part = self.lookup_tail_gloss_part(meta, tail, slot_lps);
+            let tail_reading = slice_ruby_suffix(segs, tail.len());
+            let tail_part = self.lookup_tail_gloss_part(
+                meta,
+                tail,
+                slot_lps,
+                Some(stem),
+                tail_reading.as_deref(),
+                ctx,
+            );
             let tail_matched_lp = slot_lps.iter().any(|lp| lp_matches_particle(lp, tail));
             let is_known_case_split = is_case_particle(tail)
                 && (tail_matched_lp || self.known_nonparticle_surfaces.contains(stem));
@@ -16515,7 +16848,11 @@ impl CoreSessionEngine {
         {
             return (exact.gloss.clone(), exact.form_glosses.clone());
         }
-        if let Some(known) = self.surface_gloss_map.get(stem) {
+        if let Some(known) = self
+            .surface_gloss_map
+            .get(stem)
+            .or_else(|| self.inflected_surface_gloss_map.get(stem))
+        {
             return (known.gloss.clone(), known.form_glosses.clone());
         }
         if let Some(stripped) = stem.strip_prefix('お').filter(|s| !s.is_empty()) {
@@ -16524,7 +16861,11 @@ impl CoreSessionEngine {
             }) {
                 return (exact.gloss.clone(), exact.form_glosses.clone());
             }
-            if let Some(known) = self.surface_gloss_map.get(stripped) {
+            if let Some(known) = self
+                .surface_gloss_map
+                .get(stripped)
+                .or_else(|| self.inflected_surface_gloss_map.get(stripped))
+            {
                 return (known.gloss.clone(), known.form_glosses.clone());
             }
         }
@@ -16570,41 +16911,84 @@ impl CoreSessionEngine {
         meta: &PackItemMeta,
         tail: &str,
         slot_lps: &[String],
+        prev_stem: Option<&str>,
+        tail_reading: Option<&str>,
+        ctx: &FragGlossContext<'_>,
     ) -> AnswerGlossPart {
+        let opt_read = tail_reading
+            .filter(|r| !r.is_empty() && *r != tail)
+            .map(ToOwned::to_owned);
         if is_known_particle(tail) {
+            let mut matching_lps: Vec<&str> = Vec::new();
             let mut matching_glosses: Vec<&str> = Vec::new();
             for lp in slot_lps {
                 if lp_matches_particle(lp, tail)
                     && let Some(g) = self.lp_gloss_map.get(lp)
-                    && !matching_glosses.contains(&g.as_str())
                 {
-                    matching_glosses.push(g.as_str());
+                    matching_lps.push(lp.as_str());
+                    if !matching_glosses.contains(&g.as_str()) {
+                        matching_glosses.push(g.as_str());
+                    }
                 }
             }
             if matching_glosses.len() == 1 {
+                if tail == "が"
+                    && prev_stem.is_some_and(stem_precedes_conjunction_ga)
+                    && matching_lps == ["lp:gram.ga.subject"]
+                    && let Some(g) = self.lp_gloss_map.get("lp:gram.ga.but")
+                {
+                    return AnswerGlossPart {
+                        surface: tail.to_owned(),
+                        reading: opt_read,
+                        gloss: Some(g.clone()),
+                        form_glosses: Vec::new(),
+                    };
+                }
                 return AnswerGlossPart {
                     surface: tail.to_owned(),
-                    reading: None,
+                    reading: opt_read,
                     gloss: Some(matching_glosses[0].to_owned()),
                     form_glosses: Vec::new(),
                 };
             }
-            if matching_glosses.len() > 1 {
-                if let Some(exact) = meta
+            if matching_glosses.len() > 1
+                && let Some(exact) = meta
                     .answer_glosses
                     .iter()
                     .find(|p| p.surface == tail && p.gloss.is_some())
-                {
-                    return exact.clone();
-                }
+            {
+                return exact.clone();
+            }
+            if let Some(lp) = contextual_particle_lp_fallback(tail, prev_stem, ctx)
+                && let Some(g) = self.lp_gloss_map.get(lp)
+            {
                 return AnswerGlossPart {
                     surface: tail.to_owned(),
-                    reading: None,
+                    reading: opt_read,
+                    gloss: Some(g.clone()),
+                    form_glosses: Vec::new(),
+                };
+            }
+            if matching_glosses.len() > 1 {
+                return AnswerGlossPart {
+                    surface: tail.to_owned(),
+                    reading: opt_read,
                     gloss: None,
                     form_glosses: Vec::new(),
                 };
             }
         } else {
+            if tail == "中"
+                && tail_reading == Some("ちゅう")
+                && let Some(g) = self.lp_gloss_map.get("lp:gram.chuu.in-progress")
+            {
+                return AnswerGlossPart {
+                    surface: tail.to_owned(),
+                    reading: opt_read,
+                    gloss: Some(g.clone()),
+                    form_glosses: Vec::new(),
+                };
+            }
             let mut matching = slot_lps.iter().filter(|lp| {
                 !lp.starts_with("lp:morph.")
                     && !lp.starts_with("lp:lex.")
@@ -16612,7 +16996,7 @@ impl CoreSessionEngine {
                     && self
                         .lp_surfaces
                         .get(*lp)
-                        .is_some_and(|surfs| surfs.contains(tail))
+                        .is_some_and(|surfs| surfs.contains(tail) || tail_reading.is_some_and(|r| surfs.contains(r)))
             });
             if let Some(lp) = matching.next()
                 && matching.next().is_none()
@@ -16620,7 +17004,7 @@ impl CoreSessionEngine {
             {
                 return AnswerGlossPart {
                     surface: tail.to_owned(),
-                    reading: None,
+                    reading: opt_read,
                     gloss: Some(g.clone()),
                     form_glosses: Vec::new(),
                 };
@@ -16632,13 +17016,124 @@ impl CoreSessionEngine {
         let surf_gloss = self
             .surface_gloss_map
             .get(tail)
+            .or_else(|| self.inflected_surface_gloss_map.get(tail))
             .and_then(|p| p.gloss.clone());
         AnswerGlossPart {
             surface: tail.to_owned(),
-            reading: None,
+            reading: opt_read,
             gloss: surf_gloss,
             form_glosses: Vec::new(),
         }
+    }
+}
+
+struct FragGlossContext<'a> {
+    prev_surf: Option<&'a str>,
+    next_surf: Option<&'a str>,
+    is_clause_end: bool,
+    ends_with_question: bool,
+    is_sentence_alt: bool,
+}
+
+fn is_suppressed_dict_morph_lp(lp: &str) -> bool {
+    lp.starts_with("lp:morph.dict.")
+        || lp == "lp:morph.irreg-kuru.core"
+        || lp == "lp:morph.irreg-suru.core"
+}
+
+fn morph_lp_matches_surface(lp: &str, surf: &str, read: &str) -> bool {
+    let target = if read.is_empty() { surf } else { read };
+    if lp.starts_with("lp:morph.plain-past.") || lp.starts_with("lp:morph.irreg-kuru.plain-past") || lp.starts_with("lp:morph.irreg-suru.plain-past") {
+        target.ends_with('た') || target.ends_with('だ')
+    } else if lp.starts_with("lp:morph.te-form.") || lp.starts_with("lp:morph.irreg-kuru.te-form") || lp.starts_with("lp:morph.irreg-suru.te-form") {
+        target.ends_with('て') || target.ends_with('で')
+    } else if lp.starts_with("lp:morph.polite-neg-past.") {
+        target.ends_with("ませんでした")
+    } else if lp.starts_with("lp:morph.polite-past.") {
+        target.ends_with("ました")
+    } else if lp.starts_with("lp:morph.polite-neg.") {
+        target.ends_with("ません")
+    } else if lp.starts_with("lp:morph.polite-vol.") {
+        target.ends_with("ましょう")
+    } else if lp.starts_with("lp:morph.polite-nonpast.") {
+        target.ends_with("ます")
+    } else if lp.starts_with("lp:morph.plain-neg-past.") || lp == "lp:morph.i-adj.past-negative" {
+        target.ends_with("なかった")
+    } else if lp.starts_with("lp:morph.plain-neg.") || lp.ends_with(".plain-neg") || lp == "lp:morph.i-adj.kunai-negative" {
+        target.ends_with("ない")
+    } else if lp == "lp:morph.i-adj.past" {
+        target.ends_with("かった")
+    } else if lp.starts_with("lp:morph.conditional-tara.") || lp == "lp:morph.i-adj.conditional-tara" {
+        target.ends_with("たら") || target.ends_with("だら")
+    } else if lp.starts_with("lp:morph.conditional-ba.") || lp.ends_with(".conditional-ba") {
+        target.ends_with('ば')
+    } else if lp.starts_with("lp:morph.potential.") || lp.starts_with("lp:morph.passive.") || lp.ends_with(".potential") || lp.ends_with(".potential-dekiru") {
+        target.ends_with('る')
+    } else if lp.starts_with("lp:morph.causative.") || lp.starts_with("lp:morph.causative-passive.") || lp.ends_with(".causative") {
+        target.ends_with("せる") || target.ends_with("れる")
+    } else if lp.starts_with("lp:morph.volitional.") || lp.ends_with(".volitional") {
+        target.ends_with("よう") || target.ends_with('う')
+    } else if lp.starts_with("lp:morph.tari.") {
+        target.ends_with("たり") || target.ends_with("だり")
+    } else {
+        false
+    }
+}
+
+fn stem_precedes_conjunction_ga(stem: &str) -> bool {
+    stem == "だ"
+        || [
+            "です",
+            "でした",
+            "ます",
+            "ました",
+            "ません",
+            "ませんでした",
+            "でしょう",
+            "だった",
+            "じゃない",
+            "ではない",
+        ]
+        .iter()
+        .any(|suf| stem.ends_with(suf))
+}
+
+fn contextual_particle_lp_fallback(
+    tail: &str,
+    prev_stem: Option<&str>,
+    ctx: &FragGlossContext<'_>,
+) -> Option<&'static str> {
+    match tail {
+        "を" => Some("lp:gram.wo.direct-object"),
+        "よ" => Some("lp:disc.yo.informing"),
+        "は" if prev_stem.is_some_and(|s| !s.is_empty()) => Some("lp:gram.wa.topic"),
+        "が" => {
+            if prev_stem.is_some_and(stem_precedes_conjunction_ga) {
+                Some("lp:gram.ga.but")
+            } else {
+                Some("lp:gram.ga.subject")
+            }
+        }
+        "に" if ctx.next_surf.is_some_and(|n| {
+            matches!(
+                n,
+                "いる" | "います" | "いた" | "いました" | "ある" | "あります" | "あった" | "ありました"
+            )
+        }) =>
+        {
+            Some("lp:gram.ni.static-existence")
+        }
+        "の" if ctx.is_clause_end => {
+            if ctx.ends_with_question {
+                Some("lp:gram.no.question")
+            } else {
+                Some("lp:gram.no-da.explanatory")
+            }
+        }
+        "か" if ctx.is_clause_end || prev_stem.is_some_and(stem_precedes_conjunction_ga) => {
+            Some("lp:gram.ka.question")
+        }
+        _ => None,
     }
 }
 
@@ -16697,7 +17192,7 @@ const MULTI_SENSE_PARTICLES: &[&str] = &[
     "ぞ", "ぜ", "から", "まで", "より", "だけ", "しか", "よね", "かな", "のか", "って", "など",
     "ほど", "ばかり", "くらい", "ぐらい", "こそ", "さえ", "には", "では", "とは", "にも",
     "への", "での", "との", "のに", "ので", "けど", "ても", "でも", "て", "だ", "です", "ます",
-    "た", "ない",
+    "た", "ない", "いる", "ある", "する", "中",
 ];
 
 fn is_multi_sense_particle(s: &str) -> bool {
@@ -16766,6 +17261,37 @@ fn slice_ruby_prefix(segs: &[RubySegment], stem_bytes: usize) -> (Vec<RubySegmen
     let read = ruby_segments_reading(&out);
     let opt_read = (read != text).then_some(read);
     (out, opt_read)
+}
+
+fn slice_ruby_suffix(segs: &[RubySegment], tail_bytes: usize) -> Option<String> {
+    let total_bytes: usize = segs.iter().map(|s| s.text.len()).sum();
+    if tail_bytes == 0 || tail_bytes > total_bytes {
+        return None;
+    }
+    let start_byte = total_bytes - tail_bytes;
+    let mut pos = 0usize;
+    let mut read_out = String::new();
+    for seg in segs {
+        let end = pos + seg.text.len();
+        if end > start_byte {
+            if pos >= start_byte {
+                read_out.push_str(seg.reading.as_deref().unwrap_or(seg.text.as_str()));
+            } else {
+                let drop = start_byte - pos;
+                let kept_text = &seg.text[drop..];
+                let dropped_prefix = &seg.text[..drop];
+                let kept_read = seg
+                    .reading
+                    .as_deref()
+                    .and_then(|r| r.strip_prefix(dropped_prefix))
+                    .filter(|r| !r.is_empty())
+                    .unwrap_or(kept_text);
+                read_out.push_str(kept_read);
+            }
+        }
+        pos = end;
+    }
+    (!read_out.is_empty()).then_some(read_out)
 }
 
 fn is_sentence_boundary_punct(gap: &str) -> bool {
@@ -16944,10 +17470,13 @@ fn record_lp_gloss_and_surfaces(
     }
 }
 
+#[allow(clippy::too_many_arguments)]
 fn record_pack_gloss_indices(
     lp_gloss_map: &mut BTreeMap<String, String>,
     surface_gloss_map: &mut BTreeMap<String, AnswerGlossPart>,
+    inflected_surface_gloss_map: &mut BTreeMap<String, AnswerGlossPart>,
     ambiguous_surfaces: &mut BTreeSet<String>,
+    ambiguous_inflected_surfaces: &mut BTreeSet<String>,
     lp_surfaces: &mut BTreeMap<String, BTreeSet<String>>,
     known_nonparticle_surfaces: &mut BTreeSet<String>,
     lattice: &RealizationLattice,
@@ -16963,16 +17492,27 @@ fn record_pack_gloss_indices(
         let Some(gloss) = part.gloss.as_ref().filter(|g| !g.trim().is_empty()) else {
             continue;
         };
-        if part.form_glosses.is_empty()
-            && !part.surface.trim().is_empty()
-            && !ambiguous_surfaces.contains(&part.surface)
-        {
-            if let Some(existing) = surface_gloss_map.get(&part.surface) {
-                if existing.gloss.as_deref() != Some(gloss.as_str()) {
-                    ambiguous_surfaces.insert(part.surface.clone());
+        if !part.surface.trim().is_empty() {
+            if part.form_glosses.is_empty() {
+                if !ambiguous_surfaces.contains(&part.surface) {
+                    if let Some(existing) = surface_gloss_map.get(&part.surface) {
+                        if existing.gloss.as_deref() != Some(gloss.as_str()) {
+                            ambiguous_surfaces.insert(part.surface.clone());
+                        }
+                    } else {
+                        surface_gloss_map.insert(part.surface.clone(), part.clone());
+                    }
                 }
-            } else {
-                surface_gloss_map.insert(part.surface.clone(), part.clone());
+            } else if !ambiguous_inflected_surfaces.contains(&part.surface) {
+                if let Some(existing) = inflected_surface_gloss_map.get(&part.surface) {
+                    if existing.gloss.as_deref() != Some(gloss.as_str())
+                        || existing.form_glosses != part.form_glosses
+                    {
+                        ambiguous_inflected_surfaces.insert(part.surface.clone());
+                    }
+                } else {
+                    inflected_surface_gloss_map.insert(part.surface.clone(), part.clone());
+                }
             }
         }
         for slot in &lattice.slots {
@@ -17013,15 +17553,43 @@ fn record_pack_gloss_indices(
             else {
                 continue;
             };
-            let non_morph: Vec<&str> = canon
+            let all_lps: Vec<&str> = canon
                 .probed_lps
                 .iter()
                 .chain(canon.exposed_lps.iter())
                 .map(|lp| lp.0.as_str())
+                .collect();
+            let non_morph: Vec<&str> = all_lps
+                .iter()
+                .copied()
                 .filter(|lp| !lp.starts_with("lp:morph."))
                 .collect();
             if parts.len() == 1 && non_morph.len() == 1 {
                 record_lp_gloss_and_surfaces(lp_gloss_map, lp_surfaces, non_morph[0], parts[0]);
+            }
+            if parts.len() == 1 && parts[0].form_glosses.len() == 1 {
+                let morph_lps: Vec<&str> = all_lps
+                    .iter()
+                    .copied()
+                    .filter(|lp| lp.starts_with("lp:morph.") && !is_suppressed_dict_morph_lp(lp))
+                    .collect();
+                if morph_lps.len() == 1 {
+                    let fg = &parts[0].form_glosses[0];
+                    if !fg.trim().is_empty() {
+                        lp_gloss_map
+                            .entry(morph_lps[0].to_owned())
+                            .or_insert_with(|| fg.clone());
+                    }
+                    let surfs = lp_surfaces.entry(morph_lps[0].to_owned()).or_default();
+                    if !parts[0].surface.trim().is_empty() {
+                        surfs.insert(parts[0].surface.clone());
+                    }
+                    if let Some(ref read) = parts[0].reading
+                        && !read.trim().is_empty()
+                    {
+                        surfs.insert(read.clone());
+                    }
+                }
             } else if parts.len() >= 2 {
                 for &lp in &non_morph {
                     if !lp_is_known_particle(lp) {
