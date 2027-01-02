@@ -22239,6 +22239,26 @@
             "lp:gram.no.noun-link"
           ],
           "why": "は can't join two nouns. の does that."
+        },
+        {
+          "japanese": "なに話ですか？",
+          "reading": "なにはなしですか",
+          "role": "contrast_near_miss",
+          "applies_to": "st:vw3.lex.hanashi.talk/delayed_1",
+          "fails_lps": [
+            "lp:gram.no.noun-link"
+          ],
+          "why": "なに can't go straight in front of a noun. Join the two with の. Before の it's usually said なん."
+        },
+        {
+          "japanese": "この話ですか？",
+          "reading": "このはなしですか",
+          "role": "contrast_near_miss",
+          "applies_to": "st:vw3.lex.hanashi.talk/delayed_1",
+          "fails_lps": [
+            "lp:lex.nani.what"
+          ],
+          "why": "この is \"this\", so you'd be asking \"Is it this talk?\". You want to know what it's about."
         }
       ],
       "vocab_spec": {

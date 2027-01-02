@@ -10038,6 +10038,26 @@
             "lp:gram.wa.topic"
           ],
           "why": "が makes the water sound like the one drinking. It's what you're talking about, so mark it with は."
+        },
+        {
+          "japanese": "友達は行きました。",
+          "reading": "ともだちはいきました",
+          "role": "contrast_near_miss",
+          "applies_to": "st:gram.wa.topic/delayed_1",
+          "fails_lps": [
+            "lp:morph.polite-nonpast.godan"
+          ],
+          "why": "いきました is \"went\". The concert is tonight, so your friend hasn't gone yet."
+        },
+        {
+          "japanese": "友達は生きています。",
+          "reading": "ともだちはいきています",
+          "role": "contrast_near_miss",
+          "applies_to": "st:gram.wa.topic/delayed_1",
+          "fails_lps": [
+            "lp:lex.iku.go"
+          ],
+          "why": "いきています is \"is alive\". For a plan like this, いく doesn't need ている. ます is enough."
         }
       ],
       "adjudication_notes": [

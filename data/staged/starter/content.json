@@ -5804,6 +5804,16 @@
           ],
           "grading": "target_error",
           "why": "いく sounds as if it's somebody else's house. Going back to your own has its own verb."
+        },
+        {
+          "japanese": "家に帰る。",
+          "reading": "いえにかえる",
+          "role": "contrast_near_miss",
+          "applies_to": "st:morph.polite-nonpast.godan/probe",
+          "fails_lps": [
+            "lp:morph.polite-nonpast.godan"
+          ],
+          "why": "かえる is the dictionary form. Here the verb needs its ます ending."
         }
       ],
       "adjudication_notes": [

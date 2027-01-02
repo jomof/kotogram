@@ -559,7 +559,7 @@ fn wave5_g23_staged_packs_dispositions_promotions_and_crosswalk5_are_valid_and_c
     // Verify p2b Wave 2..6 and prose-ruby.json digests.
     assert_eq!(
         content_sha_cache["p2b"],
-        "00767b8dfc70b41337d96926b618acf171fd134ac488390f6b733fb50766c026"
+        "a5b8ced0fb5c8ad3fffb0916a9c1a09cceef19f7e3dc03e8415ddad7b84aecf0"
     );
     assert_eq!(
         sha256_hex(&fs::read(root.join("data/staged/prose-ruby.json")).expect("read prose-ruby")),

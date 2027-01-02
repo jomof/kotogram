@@ -141,19 +141,19 @@ const WAVE9_PACK_SHAS: [(&str, &str); 7] = [
     ),
     (
         "d31-morph-split",
-        "b2f0467c78f9dd7b15cc90deba135ddaea80d05bec5bf9404bbff638292e4eed",
+        "969ca8d7a04cd9495cb9766def3bde653fb5da32af3c3fe2846e3951c38cd227",
     ),
     (
         "p1",
-        "c3e466c25e2293614b321c826fd700f121cd5c3f6863e012f72d7435e106c57b",
+        "b2f7365c2872831c72c0637adb7b7c290ff1f4374b41fca515e68b9cefa1b867",
     ),
     (
         "vocab-wave3",
-        "903b9ef9dfe8acdc568969ecc1682d09975dae8f665ab16d1acf19209a1e818e",
+        "9ad63dba028ca9324d76810f6d8150ef32a4f9bc14d1548e898c03ed7a9f0ac3",
     ),
     (
         "vocab-wave4",
-        "6595c618652cd86d79ce7835a308305aeada3ad3157789df74a899483d6d47f9",
+        "581a80f19cb8f6c7fd495d3d243aff55218ade37c3b42b1058bd9b783551318a",
     ),
     (
         "vocab-wave5",

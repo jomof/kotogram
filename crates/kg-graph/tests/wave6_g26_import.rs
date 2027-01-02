@@ -133,9 +133,9 @@ const GATE26_SPECS: [Gate26Spec; 6] = [
         source_graph_sha256: "96bdfda8f04910649c22023aead75ae30b596365d08bf6b4a51a6c29d2d4eeba",
         source_dispositions_sha256: None,
         review_report_sha256: "557fe56815aa0cdc7552e7fbe8f00b252a48c7f443b0ddbf6855ce129d5a65bd",
-        content_sha256: "903b9ef9dfe8acdc568969ecc1682d09975dae8f665ab16d1acf19209a1e818e",
+        content_sha256: "9ad63dba028ca9324d76810f6d8150ef32a4f9bc14d1548e898c03ed7a9f0ac3",
         graph_sha256: "694b0fd9015831b7c0b00df67b372358173e4f566ddccaf605df7921a9a73fd0",
-        lps_sha256: "e895273507c42cd15825dc7f06400beff8f6ed066b66802d504c3c5fe0a27c8e",
+        lps_sha256: "8b376294cfc6b91ffbb030e8765a41930d3c131f8b71ab11d8da45dcc7591ced",
         rules_sha256: "6928e79cbd752065d8db6bb676409909d2b5d639c0188966ed574ee760035aa0",
         crosswalk_sha256: "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
         lp_count: 50,
@@ -179,9 +179,9 @@ const GATE26_SPECS: [Gate26Spec; 6] = [
         source_graph_sha256: "6b73dfd46a8523acb67f9759c9a4eb97e6881403158db80b9c8447c020ea8f66",
         source_dispositions_sha256: None,
         review_report_sha256: "f0e12c55c66656f2bcf371d777a98e50e8fe4fc20edadf538f83fc666cdaca1b",
-        content_sha256: "6595c618652cd86d79ce7835a308305aeada3ad3157789df74a899483d6d47f9",
+        content_sha256: "581a80f19cb8f6c7fd495d3d243aff55218ade37c3b42b1058bd9b783551318a",
         graph_sha256: "863e829299fb69e89373cb08cabd43bc739d10aa4939c9917684837ecd4569cc",
-        lps_sha256: "440c327dc0d018338f6b3f4c83403f45198ee9752d35d716d14dfd42a2b0efc5",
+        lps_sha256: "80baab59b0c1c3ca14fd8f6515f60990dc90b37663cd0d8ac50f8d0d37207f52",
         rules_sha256: "6928e79cbd752065d8db6bb676409909d2b5d639c0188966ed574ee760035aa0",
         crosswalk_sha256: "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
         lp_count: 50,
@@ -667,15 +667,15 @@ fn wave6_g26_packs_crosswalk_wave6_morph_support_and_54pack_graph_are_valid() {
     // Verify Mistake-Mining Wave 6 (7 ready non-frozen patches in p1, p2b, p3).
     assert_eq!(
         content_sha_cache["p1"],
-        "c3e466c25e2293614b321c826fd700f121cd5c3f6863e012f72d7435e106c57b"
+        "b2f7365c2872831c72c0637adb7b7c290ff1f4374b41fca515e68b9cefa1b867"
     );
     assert_eq!(
         content_sha_cache["p2b"],
-        "00767b8dfc70b41337d96926b618acf171fd134ac488390f6b733fb50766c026"
+        "a5b8ced0fb5c8ad3fffb0916a9c1a09cceef19f7e3dc03e8415ddad7b84aecf0"
     );
     assert_eq!(
         content_sha_cache["p3"],
-        "49217ba6b94ad45996d9595a83a03942d2f5d4c0d4797f575b80a160783ff9f5"
+        "38c203020a3848bc471e5a0eb5b0f1d8230cbeb1cfea0d1ff30c3fc6748214b3"
     );
     let p1_doc: Value = serde_json::from_str(
         &fs::read_to_string(root.join("data/staged/p1/content.json")).expect("read p1"),

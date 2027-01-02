@@ -335,7 +335,7 @@ fn build_pack_compiles_all_19_staged_packs_2x_byte_identical_verbatim_and_passes
     assert_eq!(summary["slot_count"], 50453);
     assert_eq!(summary["verified_canonical_count"], 11201);
     assert_eq!(summary["false_nm_completions"], 0);
-    assert_eq!(summary["alt_compiled_count"], 23341);
+    assert_eq!(summary["alt_compiled_count"], 23346);
     assert_eq!(summary["alt_dropped_count"], 139);
     assert_eq!(summary["rubric_eligible"], true);
 
@@ -3511,7 +3511,7 @@ fn build_pack_without_prose_ruby_preserves_canonical_pack_sha256() {
     assert_eq!(summary["rubric_eligible"], true);
     assert_eq!(
         summary["pack_sha256"],
-        "7516676b94a4960d7333c67701a9a2172ebb1c253002422abf06a28f876a6938"
+        "a1bfe3b4a25e272c5de86d0f099dadbd753bc68645075c06da3f0eca4f827e41"
     );
     let compiled_raw = fs::read_to_string(&out_path).expect("read compiled pack");
     assert!(!compiled_raw.contains("explanation_ruby"));
@@ -3560,7 +3560,7 @@ fn build_pack_default_staged_prose_ruby_compiles_deterministically() {
     assert_eq!(summary["rubric_eligible"], true);
     assert_eq!(
         summary["pack_sha256"],
-        "519a90a36a6a4a6ffa418ea3a60ff25b2012851282b66c1e852defa970bc0dec"
+        "6df678317dc961b9f2b88dee3472faaa7f5913ee81fb9d1443a4877c476ce05a"
     );
     let compiled: Value =
         serde_json::from_slice(&fs::read(&out_path).expect("read compiled pack")).unwrap();
@@ -4738,7 +4738,7 @@ fn compiled_pack_answer_glosses_near_miss_hints_teach_persistence_and_tried_diff
         String::from_utf8_lossy(&res.stderr)
     );
     let summary: Value = serde_json::from_slice(&res.stdout).expect("parse build-pack summary");
-    assert_eq!(summary["near_miss_hints_clean"], 10457);
+    assert_eq!(summary["near_miss_hints_clean"], 10471);
     assert_eq!(summary["near_miss_hints_skipped"], 4);
 
     let pack_doc: Value =
@@ -5356,7 +5356,7 @@ fn mistake_mining_pilot_near_misses_and_alts_compile_with_zero_false_completions
     );
     let summary: Value = serde_json::from_slice(&res.stdout).expect("parse build-pack summary");
     assert_eq!(summary["false_nm_completions"], 0);
-    assert_eq!(summary["near_miss_hints_clean"], 10457);
+    assert_eq!(summary["near_miss_hints_clean"], 10471);
     assert_eq!(summary["verified_canonical_count"], 11201);
 
     let pack_doc: Value =

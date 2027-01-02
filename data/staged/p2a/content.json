@@ -17565,6 +17565,16 @@
             "lp:gram.kudasai.request"
           ],
           "why": "Says you've already got the book. You're still at the stall, asking for it."
+        },
+        {
+          "japanese": "薬をもらいました。",
+          "reading": "くすりをもらいました",
+          "role": "contrast_near_miss",
+          "applies_to": "st:gram.kudasai.request/delayed_1",
+          "fails_lps": [
+            "lp:gram.kudasai.request"
+          ],
+          "why": "もらいました is \"I got\", as if you already had the medicine. You're still asking for it."
         }
       ],
       "adjudication_notes": [

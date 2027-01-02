@@ -10776,6 +10776,167 @@
                 "lp:lex.obaachan.grandma": "unobserved"
               },
               "note": "Right question, but nobody has been called. The prompt asks you to call to your grandma."
+            },
+            {
+              "id": "st:lex.nomu.take-medicine/delayed_1#alt4",
+              "japanese": "おばあちゃん、薬を飲んだ？",
+              "reading": "おばあちゃんくすりをのんだ",
+              "register": {
+                "politeness": "plain",
+                "formality": "casual",
+                "channel": "spoken",
+                "honorific": "none"
+              },
+              "verdict": "full_credit",
+              "slots": [
+                {
+                  "slot": "CALL",
+                  "text": "おばあちゃん",
+                  "reading": "おばあちゃん",
+                  "span": [
+                    0,
+                    6
+                  ],
+                  "lps": [
+                    "lp:lex.obaachan.grandma"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "OBJ.N",
+                  "text": "薬",
+                  "reading": "くすり",
+                  "span": [
+                    7,
+                    8
+                  ],
+                  "lps": [
+                    "lp:lex.kusuri.medicine"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "X1",
+                  "text": "を",
+                  "reading": "を",
+                  "span": [
+                    8,
+                    9
+                  ],
+                  "lps": [
+                    "lp:gram.wo.direct-object"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "PRED",
+                  "text": "飲んだ",
+                  "reading": "のんだ",
+                  "span": [
+                    9,
+                    12
+                  ],
+                  "lps": [
+                    "lp:lex.nomu.take-medicine",
+                    "lp:morph.plain-past.godan-nu-bu-mu"
+                  ],
+                  "form_lps": []
+                }
+              ],
+              "evidence": {
+                "lp:lex.obaachan.grandma": "unaided_correct",
+                "lp:lex.kusuri.medicine": "unaided_correct",
+                "lp:gram.wo.direct-object": "unobserved",
+                "lp:lex.nomu.take-medicine": "unaided_correct",
+                "lp:morph.plain-past.godan-nu-bu-mu": "unaided_correct"
+              },
+              "note": "You can use を here. In speech it often drops out."
+            },
+            {
+              "id": "st:lex.nomu.take-medicine/delayed_1#alt5",
+              "japanese": "おばあちゃん、もう薬を飲んだ？",
+              "reading": "おばあちゃんもうくすりをのんだ",
+              "register": {
+                "politeness": "plain",
+                "formality": "casual",
+                "channel": "spoken",
+                "honorific": "none"
+              },
+              "verdict": "full_credit",
+              "slots": [
+                {
+                  "slot": "CALL",
+                  "text": "おばあちゃん",
+                  "reading": "おばあちゃん",
+                  "span": [
+                    0,
+                    6
+                  ],
+                  "lps": [
+                    "lp:lex.obaachan.grandma"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "X1",
+                  "text": "もう",
+                  "reading": "もう",
+                  "span": [
+                    7,
+                    9
+                  ],
+                  "lps": [],
+                  "form_lps": []
+                },
+                {
+                  "slot": "OBJ.N",
+                  "text": "薬",
+                  "reading": "くすり",
+                  "span": [
+                    9,
+                    10
+                  ],
+                  "lps": [
+                    "lp:lex.kusuri.medicine"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "X2",
+                  "text": "を",
+                  "reading": "を",
+                  "span": [
+                    10,
+                    11
+                  ],
+                  "lps": [
+                    "lp:gram.wo.direct-object"
+                  ],
+                  "form_lps": []
+                },
+                {
+                  "slot": "PRED",
+                  "text": "飲んだ",
+                  "reading": "のんだ",
+                  "span": [
+                    11,
+                    14
+                  ],
+                  "lps": [
+                    "lp:lex.nomu.take-medicine",
+                    "lp:morph.plain-past.godan-nu-bu-mu"
+                  ],
+                  "form_lps": []
+                }
+              ],
+              "evidence": {
+                "lp:lex.obaachan.grandma": "unaided_correct",
+                "lp:lex.kusuri.medicine": "unaided_correct",
+                "lp:gram.wo.direct-object": "unobserved",
+                "lp:lex.nomu.take-medicine": "unaided_correct",
+                "lp:morph.plain-past.godan-nu-bu-mu": "unaided_correct"
+              },
+              "note": "もう adds \"yet\". You can use を here, though in speech it often drops out."
             }
           ]
         },
@@ -11276,6 +11437,16 @@
             "lp:morph.plain-past.godan-nu-bu-mu"
           ],
           "why": "Before ている, a む verb changes to んで, so it's 飲んで."
+        },
+        {
+          "japanese": "おばあちゃん、薬、飲む？",
+          "reading": "おばあちゃんくすりのむ",
+          "role": "contrast_near_miss",
+          "applies_to": "st:lex.nomu.take-medicine/delayed_1",
+          "fails_lps": [
+            "lp:morph.plain-past.godan-nu-bu-mu"
+          ],
+          "why": "のむ asks if she's going to take it. You're asking if she already has."
         }
       ],
       "adjudication_notes": [
@@ -17683,6 +17854,16 @@
             "lp:lex.utau.sing"
           ],
           "why": "Says the teacher is always selling something. \"Sing\" has one more sound in it."
+        },
+        {
+          "japanese": "父は歌いました。",
+          "reading": "ちちはうたいました",
+          "role": "contrast_near_miss",
+          "applies_to": "st:lex.utau.sing/probe",
+          "fails_lps": [
+            "lp:gram.ga.subject"
+          ],
+          "why": "は sounds as if you were already talking about him. They asked who it was, and が goes with the answer to \"who?\"."
         }
       ],
       "adjudication_notes": [

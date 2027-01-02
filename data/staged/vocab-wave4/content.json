@@ -27924,6 +27924,16 @@
           "expected_target_evidence": "unaided_error",
           "expected_blamed_evidence": "unaided_error",
           "expected_view": "not_placed"
+        },
+        {
+          "japanese": "男は駅で歌っている。",
+          "reading": "おとこはえきでうたっている",
+          "role": "contrast_near_miss",
+          "applies_to": "st:vw4.lex.otoko.man/intro",
+          "fails_lps": [
+            "lp:gram.ga.subject"
+          ],
+          "why": "は sounds as if you were already talking about him. Someone new to the story takes が."
         }
       ],
       "vocab_spec": {

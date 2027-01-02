@@ -16234,6 +16234,36 @@
             "lp:morph.irreg-kuru.core"
           ],
           "why": "That verb means going away from here. Your friend is coming to your place."
+        },
+        {
+          "japanese": "明日、おばちゃんが来る。",
+          "reading": "あしたおばちゃんがくる",
+          "role": "contrast_near_miss",
+          "applies_to": "st:d31.morph.irreg-kuru.core/probe",
+          "fails_lps": [
+            "lp:lex.obaachan.grandma"
+          ],
+          "why": "おばちゃん is \"auntie\". Hold the ば for one more beat and it's \"grandma\"."
+        },
+        {
+          "japanese": "明日、おばちゃん来る。",
+          "reading": "あしたおばちゃんくる",
+          "role": "contrast_near_miss",
+          "applies_to": "st:d31.morph.irreg-kuru.core/probe",
+          "fails_lps": [
+            "lp:lex.obaachan.grandma"
+          ],
+          "why": "おばちゃん is \"auntie\". Hold the ば for one more beat and it's \"grandma\"."
+        },
+        {
+          "japanese": "明日、おばちゃんは来る。",
+          "reading": "あしたおばちゃんはくる",
+          "role": "contrast_near_miss",
+          "applies_to": "st:d31.morph.irreg-kuru.core/probe",
+          "fails_lps": [
+            "lp:lex.obaachan.grandma"
+          ],
+          "why": "おばちゃん is \"auntie\". Hold the ば for one more beat and it's \"grandma\". It's news, so mark her with が too."
         }
       ],
       "split": {
