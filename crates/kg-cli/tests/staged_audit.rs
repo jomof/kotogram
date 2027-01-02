@@ -1169,7 +1169,7 @@ fn smoke_audits_repo_data_staged_with_non_brittle_bounds() {
     assert!(stdout.contains("kotogram-staged-audit/v1"));
     assert!(stdout.contains("passed                         : true"));
     assert!(stdout.contains("rubric_eligible                : true"));
-    assert!(stdout.contains("merged strict unscaffolded     : 2670/2876"));
+    assert!(stdout.contains("merged strict unscaffolded     : 2707/2876"));
 }
 
 #[test]
@@ -1369,5 +1369,72 @@ fn partial_corpus_mutual_bootstrap_blocked_by_missing_ext_passes_while_complete_
             .as_u64()
             .unwrap()
             >= 2
+    );
+}
+
+#[test]
+fn staged_audit_live_crosswalk_aliases_boost_row5_without_cycles() {
+    let repo = repo_root();
+    let staged_dir = repo.join("data/staged");
+    let tmp = TempDir::new().unwrap();
+    let report_out = tmp.path().join("staged-report.json");
+    let merged_out = tmp.path().join("merged-graph.json");
+
+    let out = run_audit(&[
+        "--staged-dir",
+        staged_dir.to_str().unwrap(),
+        "--staged-report-out",
+        report_out.to_str().unwrap(),
+        "--merged-graph-out",
+        merged_out.to_str().unwrap(),
+        "--format",
+        "json",
+    ]);
+    assert!(
+        out.status.success(),
+        "live staged audit failed:\n{}",
+        String::from_utf8_lossy(&out.stderr)
+    );
+
+    let report: Value = serde_json::from_slice(&fs::read(&report_out).unwrap()).unwrap();
+    assert_eq!(report["passed"], true);
+    assert_eq!(report["simulated_approved_cycle_count"], 0);
+    assert_eq!(report["prompt_collisions"].as_array().unwrap().len(), 0);
+    let unscaffolded = report["merged_teachability"]["strict_unscaffolded_lps"]
+        .as_u64()
+        .unwrap();
+    assert!(
+        unscaffolded >= 2707,
+        "expected Row 5 strict_unscaffolded_lps >= 2707, got {unscaffolded}"
+    );
+
+    let merged: LpGraph = serde_json::from_slice(&fs::read(&merged_out).unwrap()).unwrap();
+    for legacy in [
+        "lp:lex.michi.road",
+        "lp:lex.keisan-suru.calculate",
+        "lp:lex.shinpai.worry-noun",
+        "lp:lex.kata.person-respectful",
+        "lp:disc.arigatou-gozaimashita",
+        "lp:morph.plain-neg.irreg-suru",
+    ] {
+        assert!(
+            !merged
+                .external_scaffolds
+                .contains(&ScaffoldId::from(format!("ext:{legacy}"))),
+            "merged external_scaffolds should have resolved ext:{legacy}"
+        );
+    }
+
+    let strict_out = run_audit(&[
+        "--graph",
+        merged_out.to_str().unwrap(),
+        "--strict-acyclic",
+        "--format",
+        "json",
+    ]);
+    assert!(
+        strict_out.status.success(),
+        "strict-acyclic graph audit failed:\n{}",
+        String::from_utf8_lossy(&strict_out.stderr)
     );
 }

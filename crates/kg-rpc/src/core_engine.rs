@@ -6,9 +6,10 @@ use std::path::Path;
 use std::sync::{Arc, Mutex};
 
 use kg_contracts::{
-    ClockTick as ContractClockTick, Command, CommandEnvelope, EditionId, EditionRef, Event,
-    EvidenceChannel, FixtureKind, JlptBand, LpId, PromptId, Reducer, RegisterFormality, RequestId,
-    Seed, SessionRev, StudyActivityMode, VocabEvidenceKind, VocabItemId, VocabQuizKind,
+    build_legacy_crosswalk_aliases, ClockTick as ContractClockTick, Command, CommandEnvelope,
+    EditionId, EditionRef, Event, EvidenceChannel, FixtureKind, JlptBand, LpId, PromptId, Reducer,
+    RegisterFormality, RequestId, Seed, SessionRev, StudyActivityMode, VocabEvidenceKind,
+    VocabItemId, VocabQuizKind, LEGACY_ID_CROSSWALK_ALIASES,
 };
 use kg_core::{
     CoreEngine, PromptCatalog, PromptSpec, SessionState, VocabCatalog, VocabGradeOutcome,
@@ -112,42 +113,9 @@ const COLD_START_INTERDAY_PROBE_THRESHOLD: u64 = 64;
 const STRUGGLE_VISIBILITY_WINDOW_SECS: i64 = 86_400;
 const MS_PER_DAY: i64 = 86_400_000;
 
-/// Legacy `id_crosswalk` pre-rename LP IDs mapped to their canonical defined LP IDs.
-///
-/// Activated per engine only when the legacy ID is absent from the edition's defined LPs
-/// (`target_lps ∪ vocab_lps`) and the canonical ID is present.
-const LEGACY_ID_CROSSWALK_ALIASES: &[(&str, &str)] = &[
-    ("lp:lex.sensei", "lp:lex.sensei.teacher"),
-    (
-        "lp:lex.shiranai-hito.stranger",
-        "lp:colloc.shiranai-hito.stranger",
-    ),
-    (
-        "lp:gram.ja-nai.copula-negative",
-        "lp:gram.de-wa-nai.copula-negative",
-    ),
-    (
-        "lp:gram.to-iu-no-wa.as-for-what-is-called",
-        "lp:gram.to-iu-no-wa.definition",
-    ),
-    ("lp:lex.ageru.give", "lp:gram.juju.ageru-yaru"),
-    ("lp:lex.renraku.message", "lp:lex.renraku.contact"),
-    ("lp:disc.sumimasen", "lp:disc.sumimasen.excuse-me-sorry"),
-    ("lp:lex.hoka.other", "lp:lex.hoka-ni.besides"),
-    ("lp:lex.hoka.others", "lp:lex.hoka-ni.besides"),
-    ("lp:lex.matawa.or", "lp:gram.matawa.or-formal"),
-    ("lp:lex.riyou.making-use", "lp:lex.riyou-suru.make-use-of"),
-];
-
-fn build_legacy_crosswalk_aliases(defined_lps: &BTreeSet<String>) -> BTreeMap<String, String> {
-    let mut aliases = BTreeMap::new();
-    for &(legacy, canonical) in LEGACY_ID_CROSSWALK_ALIASES {
-        if !defined_lps.contains(legacy) && defined_lps.contains(canonical) {
-            aliases.insert(legacy.to_owned(), canonical.to_owned());
-        }
-    }
-    aliases
-}
+// Canonical `LEGACY_ID_CROSSWALK_ALIASES` and `build_legacy_crosswalk_aliases`
+// are re-exported from `kg_contracts` so `kg-rpc` and `kg-cli` never drift.
+const _: &[(&str, &str)] = LEGACY_ID_CROSSWALK_ALIASES;
 
 fn normalize_lp_vec(lps: &mut Vec<String>, aliases: &BTreeMap<String, String>) {
     if aliases.is_empty() {
@@ -17567,6 +17535,54 @@ mod tests {
         assert_eq!(
             inc_snap.pedagogy_active_by_session.len(),
             full_snap.pedagogy_active_by_session.len()
+        );
+    }
+
+    #[test]
+    fn core_engine_crosswalk_aliases_match_canonical_table_and_normalize_cat_a() {
+        assert!(std::ptr::eq(
+            LEGACY_ID_CROSSWALK_ALIASES,
+            kg_contracts::LEGACY_ID_CROSSWALK_ALIASES
+        ));
+        let defined: BTreeSet<String> = [
+            "lp:lex.michi.way",
+            "lp:lex.keisan.calculation",
+            "lp:lex.shinpai.worried",
+            "lp:lex.kata.person-polite",
+            "lp:disc.arigatou-gozaimashita.thank-you-past",
+            "lp:morph.irreg-suru.plain-neg",
+        ]
+        .into_iter()
+        .map(str::to_owned)
+        .collect();
+        let aliases = build_legacy_crosswalk_aliases(&defined);
+        assert_eq!(aliases.len(), 6);
+
+        let mut vec_lps = vec![
+            "lp:lex.michi.road".to_owned(),
+            "lp:lex.michi.way".to_owned(),
+            "lp:disc.arigatou-gozaimashita".to_owned(),
+        ];
+        normalize_lp_vec(&mut vec_lps, &aliases);
+        assert_eq!(
+            vec_lps,
+            vec![
+                "lp:lex.michi.way".to_owned(),
+                "lp:disc.arigatou-gozaimashita.thank-you-past".to_owned(),
+            ]
+        );
+
+        let mut grade_lps = vec![
+            GradeLpId::from("lp:morph.plain-neg.irreg-suru"),
+            GradeLpId::from("lp:lex.kata.person-respectful"),
+        ];
+        normalize_grade_lp_vec(&mut grade_lps, &aliases);
+        assert_eq!(
+            grade_lps,
+            vec![
+                GradeLpId::from("lp:morph.irreg-suru.plain-neg"),
+                GradeLpId::from("lp:lex.kata.person-polite"),
+            ]
         );
     }
 }

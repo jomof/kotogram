@@ -17,8 +17,8 @@ use std::path::{Path, PathBuf};
 
 use anyhow::{anyhow, bail, Context, Result};
 use kg_contracts::{
-    sha256_hex, EditionId, FixtureKind, JlptBand, LpId as ContractLpId, LpKind, VocabItemId,
-    VocabQuizKind,
+    build_legacy_crosswalk_aliases, sha256_hex, EditionId, FixtureKind, JlptBand,
+    LpId as ContractLpId, LpKind, VocabItemId, VocabQuizKind, LEGACY_ID_CROSSWALK_ALIASES,
 };
 use kg_core::{
     grade_vocab_input, normalize_vocab_surface, VocabConfusable, VocabGradeOutcome, VocabItemSpec,
@@ -1930,42 +1930,9 @@ fn extract_prereq_any_of(
     Ok(branches.into_iter().collect())
 }
 
-/// Legacy `id_crosswalk` pre-rename LP IDs mapped to their canonical defined LP IDs.
-///
-/// Activated during compilation only when the old ID is absent from the edition's defined LPs
-/// (`target_lps ∪ vocab_lps`) and the canonical target ID is defined.
-const LEGACY_ID_CROSSWALK_ALIASES: &[(&str, &str)] = &[
-    ("lp:lex.sensei", "lp:lex.sensei.teacher"),
-    (
-        "lp:lex.shiranai-hito.stranger",
-        "lp:colloc.shiranai-hito.stranger",
-    ),
-    (
-        "lp:gram.ja-nai.copula-negative",
-        "lp:gram.de-wa-nai.copula-negative",
-    ),
-    (
-        "lp:gram.to-iu-no-wa.as-for-what-is-called",
-        "lp:gram.to-iu-no-wa.definition",
-    ),
-    ("lp:lex.ageru.give", "lp:gram.juju.ageru-yaru"),
-    ("lp:lex.renraku.message", "lp:lex.renraku.contact"),
-    ("lp:disc.sumimasen", "lp:disc.sumimasen.excuse-me-sorry"),
-    ("lp:lex.hoka.other", "lp:lex.hoka-ni.besides"),
-    ("lp:lex.hoka.others", "lp:lex.hoka-ni.besides"),
-    ("lp:lex.matawa.or", "lp:gram.matawa.or-formal"),
-    ("lp:lex.riyou.making-use", "lp:lex.riyou-suru.make-use-of"),
-];
-
-fn build_legacy_crosswalk_aliases(defined_lps: &BTreeSet<String>) -> BTreeMap<String, String> {
-    let mut aliases = BTreeMap::new();
-    for &(legacy, canonical) in LEGACY_ID_CROSSWALK_ALIASES {
-        if !defined_lps.contains(legacy) && defined_lps.contains(canonical) {
-            aliases.insert(legacy.to_owned(), canonical.to_owned());
-        }
-    }
-    aliases
-}
+// Canonical `LEGACY_ID_CROSSWALK_ALIASES` and `build_legacy_crosswalk_aliases`
+// are imported from `kg_contracts` so `kg-cli` and `kg-rpc` share one source of truth.
+const _: &[(&str, &str)] = LEGACY_ID_CROSSWALK_ALIASES;
 
 fn normalize_sorted_string_vec(
     lps: &mut Vec<String>,
@@ -7667,7 +7634,7 @@ mod uniform_edition_tests {
         assert_eq!(artifact.summary.item_count, 11573);
         assert_eq!(
             artifact.summary.pack_sha256,
-            "412713eed88602d909b2418569b72a3b001110bb16e89302b3b87b88b22c4a9f"
+            "82e241b4b8da89122ce1cb146084804bd053e8a78c45b11bfc6e45a3a9b89cb0"
         );
     }
 }
@@ -7872,5 +7839,89 @@ mod ellipsis_and_crosswalk_tests {
         let alt = &item.sentence_alternatives[0];
         assert_eq!(alt.probed_lps, vec![LpId::from("lp:lex.sensei.teacher")]);
         assert_eq!(alt.exposed_lps, vec![LpId::from("lp:lex.hoka-ni.besides")]);
+    }
+
+    #[test]
+    fn legacy_crosswalk_table_hygiene_and_live_staged_invariants() {
+        assert_eq!(LEGACY_ID_CROSSWALK_ALIASES.len(), 66);
+
+        let mut legacy_keys = BTreeSet::new();
+        let mut canonical_targets = BTreeSet::new();
+        for &(legacy, canonical) in LEGACY_ID_CROSSWALK_ALIASES {
+            assert_ne!(legacy, canonical, "self-mapping alias: {legacy}");
+            assert!(
+                legacy_keys.insert(legacy),
+                "duplicate legacy key in LEGACY_ID_CROSSWALK_ALIASES: {legacy}"
+            );
+            canonical_targets.insert(canonical);
+        }
+        for canonical in &canonical_targets {
+            assert!(
+                !legacy_keys.contains(canonical),
+                "chain/cycle detected: canonical target {canonical} also appears as a legacy key"
+            );
+        }
+
+        // Verify live `data/staged` invariants: every canonical target exists in `data/staged/`,
+        // and pre-existing `lp:lex.ageru.give` (later authored live) is never shadowed.
+        let staged_dir = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("../../data/staged")
+            .canonicalize()
+            .expect("resolve data/staged");
+        let mut defined_lps = BTreeSet::new();
+        for entry in fs::read_dir(&staged_dir).expect("read data/staged") {
+            let entry = entry.expect("dir entry");
+            let content_path = entry.path().join("content.json");
+            if !content_path.is_file() {
+                continue;
+            }
+            let doc: serde_json::Value =
+                serde_json::from_slice(&fs::read(&content_path).expect("read content.json"))
+                    .expect("parse content.json");
+            for lp in doc["learning_points"].as_array().expect("learning_points") {
+                defined_lps.insert(lp["id"].as_str().expect("lp id").to_owned());
+            }
+        }
+        assert_eq!(defined_lps.len(), 2876);
+
+        for &(legacy, canonical) in LEGACY_ID_CROSSWALK_ALIASES {
+            assert!(
+                defined_lps.contains(canonical),
+                "canonical target {canonical} missing from data/staged/"
+            );
+            if legacy != "lp:lex.ageru.give" {
+                assert!(
+                    !defined_lps.contains(legacy),
+                    "legacy alias {legacy} shadows a live LP in data/staged/"
+                );
+            }
+        }
+
+        let active = build_legacy_crosswalk_aliases(&defined_lps);
+        assert!(
+            !active.contains_key("lp:lex.ageru.give"),
+            "live defined LP must never be shadowed by build_legacy_crosswalk_aliases"
+        );
+        assert_eq!(active.len(), 65);
+        for (legacy, canonical) in &[
+            ("lp:lex.michi.road", "lp:lex.michi.way"),
+            ("lp:lex.keisan-suru.calculate", "lp:lex.keisan.calculation"),
+            ("lp:lex.shinpai.worry-noun", "lp:lex.shinpai.worried"),
+            ("lp:lex.kata.person-respectful", "lp:lex.kata.person-polite"),
+            (
+                "lp:disc.arigatou-gozaimashita",
+                "lp:disc.arigatou-gozaimashita.thank-you-past",
+            ),
+            (
+                "lp:morph.plain-neg.irreg-suru",
+                "lp:morph.irreg-suru.plain-neg",
+            ),
+        ] {
+            assert_eq!(
+                active.get(*legacy).map(String::as_str),
+                Some(*canonical),
+                "expected active Cat-A alias {legacy} -> {canonical}"
+            );
+        }
     }
 }

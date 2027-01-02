@@ -3515,7 +3515,7 @@ fn build_pack_without_prose_ruby_preserves_canonical_pack_sha256() {
     assert_eq!(summary["rubric_eligible"], true);
     assert_eq!(
         summary["pack_sha256"],
-        "bfcc385fc88c3d7a9e0a63a5e052ce7d0e7fe62e298a304fadcd4062aa58b861"
+        "e6a5e3940ca5ebf7e336168ad139816f032786d08d374d3b0d222b5c2d284c11"
     );
     let compiled_raw = fs::read_to_string(&out_path).expect("read compiled pack");
     assert!(!compiled_raw.contains("explanation_ruby"));
@@ -3565,7 +3565,7 @@ fn build_pack_default_staged_prose_ruby_compiles_deterministically() {
     assert_eq!(summary["rubric_eligible"], true);
     assert_eq!(
         summary["pack_sha256"],
-        "412713eed88602d909b2418569b72a3b001110bb16e89302b3b87b88b22c4a9f"
+        "82e241b4b8da89122ce1cb146084804bd053e8a78c45b11bfc6e45a3a9b89cb0"
     );
     let compiled: Value =
         serde_json::from_slice(&fs::read(&out_path).expect("read compiled pack")).unwrap();
@@ -6959,6 +6959,132 @@ fn multi_slot_credit_meaning_only_alt_grades_via_cli_and_rpc_without_branch_conf
                 Some("unaided_correct" | "assisted_or_hint")
             ),
             "{label}: {done:?}"
+        );
+    }
+}
+
+#[test]
+fn compiled_pack_resolves_cat_a_aliases_and_unlocks_row7_blocked_lps() {
+    let staged_dir = repo_root().join("data/staged");
+    let tmp = TempDir::new().expect("tempdir");
+    let out_path = tmp.path().join("pack.json");
+    let res = run_kg(
+        &[
+            "corpus",
+            "build-pack",
+            "--staged-dir",
+            staged_dir.to_str().unwrap(),
+            "--out",
+            out_path.to_str().unwrap(),
+            "--edition-id",
+            "v1.1.0",
+        ],
+        &[("NO_COLOR", "1")],
+    );
+    assert!(
+        res.status.success(),
+        "build-pack failed: {}",
+        String::from_utf8_lossy(&res.stderr)
+    );
+    let doc: Value =
+        serde_json::from_slice(&fs::read(&out_path).expect("read compiled pack")).unwrap();
+    let items = doc["items"].as_array().expect("items array");
+    let vocab_items = doc["vocab_items"].as_array().expect("vocab_items array");
+
+    let mut all_refs: BTreeSet<String> = BTreeSet::new();
+    let mut target_lps: BTreeSet<String> = BTreeSet::new();
+    for it in items {
+        target_lps.insert(it["target_lp"].as_str().unwrap().to_owned());
+        if let Some(sups) = it.get("support_lps").and_then(Value::as_array) {
+            for s in sups {
+                all_refs.insert(s.as_str().unwrap().to_owned());
+            }
+        }
+        if let Some(pres) = it.get("prereq_lps").and_then(Value::as_array) {
+            for p in pres {
+                all_refs.insert(p.as_str().unwrap().to_owned());
+            }
+        }
+        if let Some(pany) = it.get("prereq_any_of").and_then(Value::as_array) {
+            for br in pany {
+                for p in br.as_array().unwrap() {
+                    all_refs.insert(p.as_str().unwrap().to_owned());
+                }
+            }
+        }
+    }
+    for legacy in [
+        "lp:lex.michi.road",
+        "lp:lex.keisan-suru.calculate",
+        "lp:lex.shinpai.worry-noun",
+        "lp:lex.kata.person-respectful",
+        "lp:disc.arigatou-gozaimashita",
+        "lp:morph.plain-neg.irreg-suru",
+    ] {
+        assert!(
+            !all_refs.contains(legacy),
+            "compiled pack should have canonicalized {legacy}"
+        );
+    }
+
+    // Verify Row 7 monotone closure (Track-P + Track-L) reaches 2,846 / 2,876.
+    let mut known: BTreeSet<String> = vocab_items
+        .iter()
+        .map(|v| v["lp_id"].as_str().unwrap().to_owned())
+        .collect();
+    loop {
+        let mut added = BTreeSet::new();
+        for it in items {
+            let tlp = it["target_lp"].as_str().unwrap();
+            if known.contains(tlp) {
+                continue;
+            }
+            let sup_ok = it
+                .get("support_lps")
+                .and_then(Value::as_array)
+                .is_none_or(|arr| arr.iter().all(|x| known.contains(x.as_str().unwrap())));
+            let pre_ok = it
+                .get("prereq_lps")
+                .and_then(Value::as_array)
+                .is_none_or(|arr| arr.iter().all(|x| known.contains(x.as_str().unwrap())));
+            let pany = it.get("prereq_any_of").and_then(Value::as_array);
+            let pany_ok = pany.is_none_or(|arr| {
+                arr.is_empty()
+                    || arr.iter().any(|br| {
+                        br.as_array()
+                            .unwrap()
+                            .iter()
+                            .all(|x| known.contains(x.as_str().unwrap()))
+                    })
+            });
+            if sup_ok && pre_ok && pany_ok {
+                added.insert(tlp.to_owned());
+            }
+        }
+        if added.is_empty() {
+            break;
+        }
+        known.extend(added);
+    }
+
+    let reached = target_lps.intersection(&known).count();
+    assert_eq!(target_lps.len(), 2876);
+    assert!(
+        reached >= 2846,
+        "expected Row 7 Track-P+L >= 2846 / 2876, got {reached}"
+    );
+    for expected_unlocked in [
+        "lp:disc.hitotsu-wa.one-of-them-is",
+        "lp:disc.tsukimashite-wa.accordingly-polite",
+        "lp:gram.beku-shite.bound-to",
+        "lp:gram.beku.in-order-to",
+        "lp:gram.koso-are.if-anything",
+        "lp:gram.to-natte-iru.is-set-as",
+        "lp:gram.to-wa-iu-mono-no.although-granted",
+    ] {
+        assert!(
+            known.contains(expected_unlocked),
+            "expected Cat-A aliases to unlock {expected_unlocked} in Row 7"
         );
     }
 }

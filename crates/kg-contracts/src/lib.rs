@@ -27,9 +27,9 @@ pub use evidence::{
     EvidenceChannel, EvidenceKind, EvidenceRecord, VocabEvidenceKind, VocabEvidenceRecord,
 };
 pub use id::{
-    AttemptId, ClockTick, ContentDigest, EditionId, EditionRef, FixtureKind, JlptBand, LpId,
-    LpKind, LpRef, PromptId, RegisterFormality, RequestId, Seed, SessionId, SessionRev, TicketId,
-    VocabItemId,
+    build_legacy_crosswalk_aliases, AttemptId, ClockTick, ContentDigest, EditionId, EditionRef,
+    FixtureKind, JlptBand, LpId, LpKind, LpRef, PromptId, RegisterFormality, RequestId, Seed,
+    SessionId, SessionRev, TicketId, VocabItemId, LEGACY_ID_CROSSWALK_ALIASES,
 };
 pub use reducer::{
     Command, CommandEnvelope, Event, FeedbackCategory, FeedbackTone, NoOpReason, PlacedFragment,

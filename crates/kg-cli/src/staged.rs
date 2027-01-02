@@ -20,14 +20,17 @@ use std::fs;
 use std::path::{Path, PathBuf};
 
 use anyhow::{bail, Context, Result};
-use kg_contracts::{hex_lower, normalize_sha256, sha256_hex, ContentDigest};
+use kg_contracts::{
+    build_legacy_crosswalk_aliases, hex_lower, normalize_sha256, sha256_hex, ContentDigest,
+    LEGACY_ID_CROSSWALK_ALIASES,
+};
 use kg_graph::{
     audit_graph, detect_draft_cycles, ApprovalStatus, AuditConfig, AuthorModelFamily, Blocker,
     ConfusableDirection, ConfusableRelation, DraftStructuralCycle, EditionId, EvidenceKind,
     EvidenceRules, FixtureOrigin, GraduationMode, IntroSpec, IntroStatus, JlptBand, Lineage,
-    LpDomain, LpGraph, LpId, LpKind, LpNode, ProductionContrast, PromptId, PromptRecord,
-    PromptRole, RegisterProfile, RootKind, ScaffoldId, ScaffoldTrapReason, SolveConfig, SpanKind,
-    SpanRequirement, UtilityEstimate, SCHEMA_VERSION,
+    LpDomain, LpGraph, LpId, LpKind, LpNode, PrereqBundle, ProductionContrast, PromptId,
+    PromptRecord, PromptRole, RegisterProfile, RootKind, ScaffoldId, ScaffoldTrapReason,
+    SolveConfig, SpanKind, SpanRequirement, UtilityEstimate, SCHEMA_VERSION,
 };
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
@@ -536,20 +539,75 @@ fn merge_overlapping_node(target: &mut LpNode, incoming: &LpNode, incoming_pack:
     }
 }
 
-/// Resolves a scaffold identifier (`<lp>` or `ext:<lp>`) to its defined LP if present.
-fn resolve_defined_scaffold_lp(scaffold: &ScaffoldId, defined_lps: &BTreeSet<LpId>) -> Option<LpId> {
+/// Resolves a scaffold identifier (`<lp>` or `ext:<lp>`) to its defined LP if present,
+/// applying `LEGACY_ID_CROSSWALK_ALIASES` when the legacy ID is absent from `defined_lps`.
+fn resolve_defined_scaffold_lp(
+    scaffold: &ScaffoldId,
+    defined_lps: &BTreeSet<LpId>,
+    aliases: &BTreeMap<String, String>,
+) -> Option<LpId> {
     let raw = scaffold.as_str();
     let direct = LpId::from(raw);
     if defined_lps.contains(&direct) {
         return Some(direct);
     }
-    raw.strip_prefix("ext:")
-        .map(LpId::from)
-        .filter(|candidate| defined_lps.contains(candidate))
+    let stripped = raw.strip_prefix("ext:").unwrap_or(raw);
+    let candidate = LpId::from(stripped);
+    if defined_lps.contains(&candidate) {
+        return Some(candidate);
+    }
+    aliases
+        .get(stripped)
+        .map(|canonical| LpId::from(canonical.as_str()))
+}
+
+fn normalize_lp_id_set(
+    lps: &mut BTreeSet<LpId>,
+    exclude_lp: &LpId,
+    aliases: &BTreeMap<String, String>,
+) {
+    if aliases.is_empty() {
+        return;
+    }
+    let mut normalized = BTreeSet::new();
+    for lp in std::mem::take(lps) {
+        let mapped = aliases
+            .get(lp.as_str())
+            .map(|canonical| LpId::from(canonical.as_str()))
+            .unwrap_or(lp);
+        if &mapped != exclude_lp {
+            normalized.insert(mapped);
+        }
+    }
+    *lps = normalized;
+}
+
+fn normalize_prereq_bundles(
+    lp_id: &LpId,
+    prereqs: &mut Vec<PrereqBundle>,
+    aliases: &BTreeMap<String, String>,
+) {
+    if aliases.is_empty() || prereqs.is_empty() {
+        return;
+    }
+    let mut seen_sets: BTreeSet<BTreeSet<LpId>> = BTreeSet::new();
+    let mut out = Vec::with_capacity(prereqs.len());
+    for mut bundle in std::mem::take(prereqs) {
+        let was_non_empty = !bundle.required.is_empty();
+        normalize_lp_id_set(&mut bundle.required, lp_id, aliases);
+        if was_non_empty && bundle.required.is_empty() {
+            continue;
+        }
+        if seen_sets.insert(bundle.required.clone()) {
+            out.push(bundle);
+        }
+    }
+    *prereqs = out;
 }
 
 struct MergedPacks {
     graph: LpGraph,
+    crosswalk_aliases: BTreeMap<String, String>,
     lp_packs: BTreeMap<LpId, Vec<String>>,
     prompt_packs: BTreeMap<PromptId, Vec<String>>,
     raw_lp_count: usize,
@@ -622,6 +680,19 @@ fn build_merged_graph(
     }
 
     let defined_lps: BTreeSet<LpId> = merged.nodes.keys().cloned().collect();
+    let defined_lp_strings: BTreeSet<String> = defined_lps
+        .iter()
+        .map(|id| id.as_str().to_owned())
+        .collect();
+    let crosswalk_aliases = build_legacy_crosswalk_aliases(&defined_lp_strings);
+    const _: &[(&str, &str)] = LEGACY_ID_CROSSWALK_ALIASES;
+
+    if !crosswalk_aliases.is_empty() {
+        for (lp_id, node) in &mut merged.nodes {
+            normalize_prereq_bundles(lp_id, &mut node.prereqs, &crosswalk_aliases);
+        }
+    }
+
     let mut seen_slugs: BTreeMap<&str, &LpId> = BTreeMap::new();
     for (lp_id, node) in &merged.nodes {
         if let Some(prev_lp) = seen_slugs.insert(node.slug.as_str(), lp_id) {
@@ -643,9 +714,21 @@ fn build_merged_graph(
 
     let mut promoted_external_scaffold_refs_count = 0usize;
     for prompt in merged.prompts.values_mut() {
+        normalize_lp_id_set(
+            &mut prompt.required_support,
+            &prompt.target_lp,
+            &crosswalk_aliases,
+        );
+        normalize_lp_id_set(
+            &mut prompt.scaffolded_support,
+            &prompt.target_lp,
+            &crosswalk_aliases,
+        );
         let mut remaining_external = BTreeSet::new();
         for ext in std::mem::take(&mut prompt.external_scaffolds) {
-            if let Some(defined_lp) = resolve_defined_scaffold_lp(&ext, &defined_lps) {
+            if let Some(defined_lp) =
+                resolve_defined_scaffold_lp(&ext, &defined_lps, &crosswalk_aliases)
+            {
                 promoted_external_scaffold_refs_count += 1;
                 // Avoid creating a TargetInRequiredSupport self-loop when an
                 // external_scaffolds entry resolves to the prompt's own target_lp.
@@ -663,7 +746,7 @@ fn build_merged_graph(
     // `merged.external_scaffolds` stays aligned with `prompt.external_scaffolds`.
     merged.external_scaffolds = raw_scaffolds
         .into_iter()
-        .filter(|s| resolve_defined_scaffold_lp(s, &defined_lps).is_none())
+        .filter(|s| resolve_defined_scaffold_lp(s, &defined_lps, &crosswalk_aliases).is_none())
         .collect();
     let unresolved_external_scaffolds_count = merged.external_scaffolds.len();
 
@@ -697,6 +780,7 @@ fn build_merged_graph(
 
     Ok(MergedPacks {
         graph: merged,
+        crosswalk_aliases,
         lp_packs,
         prompt_packs,
         raw_lp_count,
@@ -937,12 +1021,14 @@ fn build_pack_override_variant(
     merged: &LpGraph,
     pack: &LoadedPack,
     duplicate_set: &BTreeSet<LpId>,
+    aliases: &BTreeMap<String, String>,
 ) -> LpGraph {
     let mut variant = merged.clone();
     for lp_id in duplicate_set {
         if let Some(pack_node) = pack.graph.nodes.get(lp_id) {
             if let Some(slot) = variant.nodes.get_mut(lp_id) {
                 slot.prereqs = pack_node.prereqs.clone();
+                normalize_prereq_bundles(lp_id, &mut slot.prereqs, aliases);
             }
         }
     }
@@ -1286,6 +1372,7 @@ fn build_report(loaded: &[LoadedPack]) -> Result<(StagedAuditReport, LpGraph)> {
 
     let MergedPacks {
         graph: merged,
+        crosswalk_aliases,
         lp_packs,
         prompt_packs,
         raw_lp_count,
@@ -1426,7 +1513,8 @@ fn build_report(loaded: &[LoadedPack]) -> Result<(StagedAuditReport, LpGraph)> {
             if !overlapping_pack_names.contains(pack.name.as_str()) {
                 continue;
             }
-            let variant = build_pack_override_variant(&merged, pack, &duplicate_set);
+            let variant =
+                build_pack_override_variant(&merged, pack, &duplicate_set, &crosswalk_aliases);
             merged_draft_structural_cycles.extend(detect_draft_cycles(&variant));
             let variant_target = if is_ratified {
                 variant
@@ -1725,22 +1813,22 @@ mod uniform_edition_tests {
         assert!(report.passed);
         assert!(report.rubric_eligible);
         assert_eq!(report.pack_count, 93);
-        assert_eq!(report.merged_external_scaffolds_count, 1678);
-        assert_eq!(merged.external_scaffolds.len(), 1678);
+        assert_eq!(report.merged_external_scaffolds_count, 1618);
+        assert_eq!(merged.external_scaffolds.len(), 1618);
         assert_eq!(report.simulated_approved_cycle_count, 0);
         assert_eq!(report.merged_teachability.total_lps, 2876);
         assert_eq!(report.merged_teachability.bootstrapped_lps, 2871);
-        assert_eq!(report.merged_teachability.unscaffolded_lps, 2670);
-        assert_eq!(report.merged_teachability.strict_unscaffolded_lps, 2670);
-        assert_eq!(report.merged_teachability.grammar_unscaffolded, 1099);
-        assert_eq!(report.merged_teachability.vocab_unscaffolded, 1571);
-        assert_eq!(report.merged_teachability.tail_unscaffolded, 193);
+        assert_eq!(report.merged_teachability.unscaffolded_lps, 2707);
+        assert_eq!(report.merged_teachability.strict_unscaffolded_lps, 2707);
+        assert_eq!(report.merged_teachability.grammar_unscaffolded, 1132);
+        assert_eq!(report.merged_teachability.vocab_unscaffolded, 1575);
+        assert_eq!(report.merged_teachability.tail_unscaffolded, 199);
         assert_eq!(report.merged_teachability.promoted_atomic_roots_count, 14);
         assert_eq!(
             report
                 .merged_teachability
                 .promoted_external_scaffold_refs_count,
-            74196
+            74422
         );
         assert_eq!(
             report
@@ -1992,5 +2080,123 @@ mod uniform_edition_tests {
         let cyc_report = audit_staged_dir(&cyc_dir).expect("cycle report");
         assert!(!cyc_report.passed);
         assert!(cyc_report.simulated_approved_cycle_count >= 1);
+    }
+
+    #[test]
+    fn staged_crosswalk_aliases_promote_ext_scaffolds_and_never_shadow() {
+        let tmp = tempfile::tempdir().expect("tempdir");
+
+        // Pack A defines canonical roots: lp:lex.michi.way, lp:disc.arigatou-gozaimashita.thank-you-past,
+        // and lp:morph.irreg-suru.plain-neg.
+        let mut pack_a = make_approved_root_graph(
+            "v1.1.0",
+            Some(V1_1_0_DIGEST),
+            "lp:lex.michi.way",
+            "lex.michi.way",
+            "st:synth.michi/probe",
+        );
+        for (lid, slug, pid) in [
+            (
+                "lp:disc.arigatou-gozaimashita.thank-you-past",
+                "disc.arigatou-gozaimashita.thank-you-past",
+                "st:synth.arigatou/probe",
+            ),
+            (
+                "lp:morph.irreg-suru.plain-neg",
+                "morph.irreg-suru.plain-neg",
+                "st:synth.suru_neg/probe",
+            ),
+        ] {
+            let mut n = pack_a.nodes[&LpId::from("lp:lex.michi.way")].clone();
+            n.id = LpId::from(lid);
+            n.slug = slug.to_owned();
+            pack_a.nodes.insert(n.id.clone(), n);
+            pack_a
+                .prompts
+                .insert(PromptId::from(pid), make_ratified_prompt(pid, lid, &[], &[]));
+        }
+
+        // Pack B defines a target LP whose prereq and external_scaffolds use legacy Cat-A IDs.
+        let mut pack_b = make_approved_root_graph(
+            "v1.1.0",
+            Some(V1_1_0_DIGEST),
+            "lp:gram.synth.target",
+            "gram.synth.target",
+            "st:synth.target/probe",
+        );
+        let target_node = pack_b
+            .nodes
+            .get_mut(&LpId::from("lp:gram.synth.target"))
+            .unwrap();
+        target_node.root = None;
+        target_node.prereqs.push(kg_graph::PrereqBundle {
+            bundle_id: "b0".to_owned(),
+            required: [LpId::from("lp:morph.plain-neg.irreg-suru")]
+                .into_iter()
+                .collect(),
+            rationale_tag: None,
+        });
+        for ext in [
+            "ext:lp:lex.michi.road",
+            "ext:lp:disc.arigatou-gozaimashita",
+        ] {
+            pack_b.external_scaffolds.insert(ScaffoldId::from(ext));
+        }
+        pack_b.prompts.insert(
+            PromptId::from("st:synth.target/probe"),
+            make_ratified_prompt(
+                "st:synth.target/probe",
+                "lp:gram.synth.target",
+                &[],
+                &[
+                    "ext:lp:lex.michi.road",
+                    "ext:lp:disc.arigatou-gozaimashita",
+                ],
+            ),
+        );
+
+        let dir = tmp.path().join("alias_promote");
+        write_graph_pack(&dir, "pack_a", &pack_a);
+        write_graph_pack(&dir, "pack_b", &pack_b);
+        let (report, merged) = audit_and_merge_staged_dir(&dir).expect("alias promote audit");
+        assert!(report.passed, "{}", report.failure_summary());
+        assert_eq!(report.merged_external_scaffolds_count, 0);
+        assert_eq!(report.merged_teachability.total_lps, 4);
+        assert_eq!(report.merged_teachability.strict_unscaffolded_lps, 4);
+
+        let target_prompt = &merged.prompts[&PromptId::from("st:synth.target/probe")];
+        assert!(target_prompt.external_scaffolds.is_empty());
+        assert!(target_prompt
+            .required_support
+            .contains(&LpId::from("lp:lex.michi.way")));
+        assert!(target_prompt
+            .required_support
+            .contains(&LpId::from("lp:disc.arigatou-gozaimashita.thank-you-past")));
+        assert!(merged.nodes[&LpId::from("lp:gram.synth.target")].prereqs[0]
+            .required
+            .contains(&LpId::from("lp:morph.irreg-suru.plain-neg")));
+
+        // Never-shadow check: if lp:lex.michi.road is itself defined, it must NOT be rewritten.
+        let mut pack_shadow = pack_a.clone();
+        let mut road = pack_shadow.nodes[&LpId::from("lp:lex.michi.way")].clone();
+        road.id = LpId::from("lp:lex.michi.road");
+        road.slug = "lex.michi.road".to_owned();
+        pack_shadow.nodes.insert(road.id.clone(), road);
+        pack_shadow.prompts.insert(
+            PromptId::from("st:synth.road/probe"),
+            make_ratified_prompt("st:synth.road/probe", "lp:lex.michi.road", &[], &[]),
+        );
+        let shadow_dir = tmp.path().join("no_shadow");
+        write_graph_pack(&shadow_dir, "pack_a", &pack_shadow);
+        write_graph_pack(&shadow_dir, "pack_b", &pack_b);
+        let (_, shadow_merged) =
+            audit_and_merge_staged_dir(&shadow_dir).expect("no-shadow audit");
+        let shadow_prompt = &shadow_merged.prompts[&PromptId::from("st:synth.target/probe")];
+        assert!(shadow_prompt
+            .required_support
+            .contains(&LpId::from("lp:lex.michi.road")));
+        assert!(!shadow_prompt
+            .required_support
+            .contains(&LpId::from("lp:lex.michi.way")));
     }
 }
