@@ -3511,7 +3511,7 @@ fn build_pack_without_prose_ruby_preserves_canonical_pack_sha256() {
     assert_eq!(summary["rubric_eligible"], true);
     assert_eq!(
         summary["pack_sha256"],
-        "cdfd836393795cc26d43c6792c3a587376c12777a94234ec0bf93976b3cbf7d1"
+        "5e158a1dd5ca8dce44e4b2be54d0d8ceae9f10a93b877254c9f5de317f55486c"
     );
     let compiled_raw = fs::read_to_string(&out_path).expect("read compiled pack");
     assert!(!compiled_raw.contains("explanation_ruby"));
@@ -3561,7 +3561,7 @@ fn build_pack_default_staged_prose_ruby_compiles_deterministically() {
     assert_eq!(summary["rubric_eligible"], true);
     assert_eq!(
         summary["pack_sha256"],
-        "64b594b5d94c81b7428bd00a1c245b182f61ab93a3382a93794ee587d39a59e3"
+        "65e1a03f0dc4a0aba0f8dfa9a0c9606d3ac053b642562b8f2e9ecb7e472da573"
     );
     let compiled: Value =
         serde_json::from_slice(&fs::read(&out_path).expect("read compiled pack")).unwrap();
@@ -6645,6 +6645,20 @@ fn d53_off_target_notes_and_contextual_alt_note_ruby() {
     );
     assert!(wa.get("off_target_notes_ruby").is_none());
 
+    // 1b. Newly-promoted whole-sentence meaning_ok_no_target_credit alt on
+    //     `st:gram.datta.plain-copula-past/delayed_1` preserves D53 `off_target_notes`.
+    let datta = items
+        .iter()
+        .find(|it| it["id"] == "st:gram.datta.plain-copula-past/delayed_1")
+        .expect("st:gram.datta.plain-copula-past/delayed_1");
+    let datta_notes = datta["off_target_notes"]
+        .as_object()
+        .expect("datta delayed_1 off_target_notes");
+    assert_eq!(
+        datta_notes.get("おとうとのほんだよ").and_then(Value::as_str),
+        Some("\"It's my little brother's book.\" Also natural, since the book hasn't changed hands.")
+    );
+
     // 2. Contextual `alt_note` override resolved by `<sentence_id>#alt<n>` (1-based before filtering).
     let suruto = items
         .iter()
@@ -6738,4 +6752,209 @@ fn d53_off_target_notes_and_contextual_alt_note_ruby() {
         "synthetic alt_note build-pack failed: {}",
         String::from_utf8_lossy(&synth_res.stderr)
     );
+}
+
+#[test]
+fn multi_slot_credit_meaning_only_alt_grades_via_cli_and_rpc_without_branch_conflict() {
+    let tmp = TempDir::new().expect("tempdir");
+    let staged_dir = tmp.path().join("staged");
+    let pack_dir = staged_dir.join("p2b-mini");
+    fs::create_dir_all(&pack_dir).expect("create p2b-mini dir");
+
+    let delayed_1 = json!({
+        "id": "st:gram.datta.plain-copula-past/delayed_1",
+        "role": "delayed_1",
+        "prompt_en": "Casually say it was your little brother's book.",
+        "register": {
+            "politeness": "plain",
+            "formality": "casual",
+            "channel": "spoken",
+            "honorific": "none",
+            "policy": "required"
+        },
+        "japanese": "弟の本だった。",
+        "reading": "おとうとのほんだった",
+        "idiomatic": "It was my little brother's book.",
+        "literal": "Was little brother's book.",
+        "evidence": { "target_slots": ["COP"], "host_slots": ["N"] },
+        "slots": [
+            { "slot": "OWNER.N", "text": "弟", "reading": "おとうと", "span": [0, 1], "lps": [] },
+            { "slot": "OWNER.P", "text": "の", "reading": "の", "span": [1, 2], "lps": [] },
+            { "slot": "N", "text": "本", "reading": "ほん", "span": [2, 3], "lps": [] },
+            { "slot": "COP", "text": "だった", "reading": "だった", "span": [3, 6], "lps": ["lp:gram.datta.plain-copula-past"] }
+        ],
+        "valid_alternatives": [
+            {
+                "id": "st:gram.datta.plain-copula-past/delayed_1#alt2",
+                "japanese": "弟の本だよ。",
+                "reading": "おとうとのほんだよ",
+                "register": { "politeness": "plain", "formality": "casual", "channel": "spoken", "honorific": "none" },
+                "verdict": "meaning_ok_no_target_credit",
+                "slots": [
+                    { "slot": "OWNER.N", "text": "弟", "reading": "おとうと", "span": [0, 1], "lps": [] },
+                    { "slot": "OWNER.P", "text": "の", "reading": "の", "span": [1, 2], "lps": [] },
+                    { "slot": "N", "text": "本", "reading": "ほん", "span": [2, 3], "lps": [] },
+                    { "slot": "COP", "text": "だ", "reading": "だ", "span": [3, 4], "lps": [] },
+                    { "slot": "SFP", "text": "よ", "reading": "よ", "span": [4, 5], "lps": [] }
+                ]
+            }
+        ]
+    });
+    let doc = json!({
+        "schema": "kotogram-staged-content/v1",
+        "batch": "p2b-mini",
+        "edition": "v1.1.0",
+        "rubric_eligible": true,
+        "staging_status": "ratified_v1_1_0",
+        "learning_points": [{
+            "id": "lp:gram.datta.plain-copula-past",
+            "band": "N5",
+            "root": true,
+            "status": "approved",
+            "explanation": "Plain past copula.",
+            "prereqs": { "any_of": [] },
+            "contrast_near_misses": [],
+            "sentences": [
+                {
+                    "id": "st:gram.datta.plain-copula-past/intro",
+                    "role": "intro",
+                    "prompt_en": "Casually say it was a book.",
+                    "register": {
+                        "politeness": "plain",
+                        "formality": "casual",
+                        "channel": "spoken",
+                        "honorific": "none",
+                        "policy": "required"
+                    },
+                    "japanese": "本だった。",
+                    "reading": "ほんだった",
+                    "idiomatic": "It was a book.",
+                    "literal": "Was book.",
+                    "evidence": { "target_slots": ["COP"], "host_slots": ["N"] },
+                    "slots": [
+                        { "slot": "N", "text": "本", "reading": "ほん", "span": [0, 1], "lps": [] },
+                        { "slot": "COP", "text": "だった", "reading": "だった", "span": [1, 4], "lps": ["lp:gram.datta.plain-copula-past"] }
+                    ],
+                    "valid_alternatives": []
+                },
+                delayed_1
+            ]
+        }]
+    });
+    fs::write(
+        pack_dir.join("content.json"),
+        serde_json::to_vec_pretty(&doc).unwrap(),
+    )
+    .expect("write content.json");
+
+    let pack_path = tmp.path().join("pack.json");
+    let build = run_kg(
+        &[
+            "corpus",
+            "build-pack",
+            "--staged-dir",
+            staged_dir.to_str().unwrap(),
+            "--out",
+            pack_path.to_str().unwrap(),
+            "--allow-unratified",
+        ],
+        &[("NO_COLOR", "1")],
+    );
+    assert!(
+        build.status.success(),
+        "build-pack failed: {}",
+        String::from_utf8_lossy(&build.stderr)
+    );
+
+    let pack_bytes = fs::read(&pack_path).expect("read pack.json");
+    let mut pack_val: Value = serde_json::from_slice(&pack_bytes).expect("parse pack.json");
+    // Isolate `delayed_1` so `session.next` deals it immediately.
+    pack_val["items"]
+        .as_array_mut()
+        .unwrap()
+        .retain(|it| it["id"] == "st:gram.datta.plain-copula-past/delayed_1");
+    let isolated_pack = tmp.path().join("isolated-pack.json");
+    fs::write(&isolated_pack, serde_json::to_vec(&pack_val).unwrap()).unwrap();
+
+    for (label, input) in [("jp", "弟の本だよ。"), ("kana", "おとうとのほんだよ")] {
+        let db = tmp.path().join(format!("{label}.redb"));
+        let next = send_rpc_ndjson(
+            &[
+                "--state-db",
+                db.to_str().unwrap(),
+                "--profile",
+                label,
+                "--engine",
+                "core",
+                "--pack",
+                isolated_pack.to_str().unwrap(),
+            ],
+            &[json!({
+                "jsonrpc": "2.0",
+                "id": 1,
+                "method": "session.next",
+                "params": { "request_id": Uuid::new_v4(), "session_rev": 0, "session_id": "s1" }
+            })],
+        );
+        let mut rev = next[0]["result"]["session_rev"].as_u64().unwrap();
+        let mut reqs = Vec::new();
+        if next[0]["result"]["deal_mode"] == "teach" {
+            reqs.push(json!({
+                "jsonrpc": "2.0",
+                "id": 2,
+                "method": "attempt.submit",
+                "params": { "request_id": Uuid::new_v4(), "session_rev": rev, "session_id": "s1" }
+            }));
+            rev += 1;
+        }
+        reqs.push(json!({
+            "jsonrpc": "2.0",
+            "id": 3,
+            "method": "attempt.submit",
+            "params": { "request_id": Uuid::new_v4(), "session_rev": rev, "session_id": "s1", "input": input }
+        }));
+        reqs.push(json!({
+            "jsonrpc": "2.0",
+            "id": 4,
+            "method": "attempt.submit",
+            "params": { "request_id": Uuid::new_v4(), "session_rev": rev + 1, "session_id": "s1", "input": "弟の本だった。" }
+        }));
+        let out = send_rpc_ndjson(
+            &[
+                "--state-db",
+                db.to_str().unwrap(),
+                "--profile",
+                label,
+                "--engine",
+                "core",
+                "--pack",
+                isolated_pack.to_str().unwrap(),
+            ],
+            &reqs,
+        );
+        let off = &out[out.len() - 2]["result"];
+        assert_eq!(off["accepted"], true, "{label}: {off:?}");
+        assert_eq!(off["completed"], false, "{label}: {off:?}");
+        assert_eq!(off["feedback_code"], "ACCEPTED_OFF_TARGET", "{label}: {off:?}");
+        assert_ne!(off["feedback_code"], "REJECT_BRANCH_CONFLICT", "{label}: {off:?}");
+
+        let done = &out[out.len() - 1]["result"];
+        assert_eq!(done["completed"], true, "{label}: {done:?}");
+        assert_eq!(done["feedback_code"], "ATTEMPT_COMPLETED", "{label}: {done:?}");
+        assert_eq!(done["credit_tier"], "full_one_shot", "{label}: {done:?}");
+        assert_eq!(done["credit_bps"], 10_000, "{label}: {done:?}");
+        let target_ev = done["closure_evidence"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|e| e["lp_id"] == "lp:gram.datta.plain-copula-past")
+            .expect("target LP evidence");
+        assert!(
+            matches!(
+                target_ev["kind"].as_str(),
+                Some("unaided_correct" | "assisted_or_hint")
+            ),
+            "{label}: {done:?}"
+        );
+    }
 }

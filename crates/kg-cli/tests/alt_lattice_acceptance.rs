@@ -139,6 +139,7 @@ fn full_39_pack_grade_session_before_vs_after_and_zero_cross_product() {
     let mut mok_total = 0usize;
     let mut mok_before_completed = 0usize;
     let mut mok_after_completed = 0usize;
+    let mut mok_branch_conflicts = 0usize;
     let mut tco_reg_rejected_after = 0usize;
 
     for item in &artifact.pack.items {
@@ -196,28 +197,53 @@ fn full_39_pack_grade_session_before_vs_after_and_zero_cross_product() {
                     if before.submit(&alt.japanese).status == SessionStatus::Completed {
                         mok_before_completed += 1;
                     }
-                    let mut after = GradeSession::with_side_tables(
-                        item.lattice.clone(),
-                        item.slot_host_partials.clone(),
-                        item.sentence_alternatives.clone(),
-                    )
-                    .expect("after session");
-                    if after.submit(&alt.japanese).status == SessionStatus::Completed {
-                        mok_after_completed += 1;
-                    }
-                }
-                "target_credit_only" | "target_credit_register_missed" => {
-                    if !alt.same_politeness {
+                    for surface in [&alt.japanese, &alt.reading] {
+                        if surface.is_empty() {
+                            continue;
+                        }
                         let mut after = GradeSession::with_side_tables(
                             item.lattice.clone(),
                             item.slot_host_partials.clone(),
                             item.sentence_alternatives.clone(),
                         )
                         .expect("after session");
-                        let turn = after.submit(&alt.japanese);
-                        if matches!(turn.outcome, TurnOutcome::RejectedRegisterMismatch { .. }) {
-                            tco_reg_rejected_after += 1;
+                        let turn = after.submit(surface);
+                        if matches!(turn.outcome, TurnOutcome::RejectedBranchConflict { .. }) {
+                            mok_branch_conflicts += 1;
                         }
+                        assert_ne!(
+                            turn.cumulative_evidence
+                                .get(&LpId::from(item.target_lp.as_str())),
+                            Some(&EvidenceKind::UnaidedCorrect),
+                            "meaning_ok_no_target_credit alt must not grant target credit on {} ({surface:?})",
+                            item.id
+                        );
+                        if std::ptr::eq(surface, &alt.japanese)
+                            && turn.status == SessionStatus::Completed
+                        {
+                            mok_after_completed += 1;
+                        }
+                    }
+                }
+                "target_credit_only" | "target_credit_register_missed" => {
+                    let mut after = GradeSession::with_side_tables(
+                        item.lattice.clone(),
+                        item.slot_host_partials.clone(),
+                        item.sentence_alternatives.clone(),
+                    )
+                    .expect("after session");
+                    let turn = after.submit(&alt.japanese);
+                    assert!(
+                        !matches!(turn.outcome, TurnOutcome::RejectedBranchConflict { .. }),
+                        "target_credit alt hit RejectedBranchConflict on {} ({:?}): {:?}",
+                        item.id,
+                        alt.japanese,
+                        turn.outcome
+                    );
+                    if !alt.same_politeness
+                        && matches!(turn.outcome, TurnOutcome::RejectedRegisterMismatch { .. })
+                    {
+                        tco_reg_rejected_after += 1;
                     }
                 }
                 other => panic!("unexpected verdict {other:?} on {}", item.id),
@@ -226,7 +252,7 @@ fn full_39_pack_grade_session_before_vs_after_and_zero_cross_product() {
     }
 
     println!(
-        "AUDIT full_credit: total={fc_total} before_accepted={fc_before_accepted} after_jp_accepted={fc_after_accepted} after_rd_accepted={fc_reading_after_accepted}; meaning_ok: total={mok_total} before={mok_before_completed} after={mok_after_completed}; tco_reg_rejected={tco_reg_rejected_after}"
+        "AUDIT full_credit: total={fc_total} before_accepted={fc_before_accepted} after_jp_accepted={fc_after_accepted} after_rd_accepted={fc_reading_after_accepted}; meaning_ok: total={mok_total} before={mok_before_completed} after={mok_after_completed} branch_conflicts={mok_branch_conflicts}; tco_reg_rejected={tco_reg_rejected_after}"
     );
     assert_eq!(fc_total, 16213);
     assert!(
@@ -236,6 +262,10 @@ fn full_39_pack_grade_session_before_vs_after_and_zero_cross_product() {
     assert_eq!(fc_after_accepted, 16213);
     assert_eq!(fc_reading_after_accepted, 16213);
     assert_eq!(mok_total, 6882);
+    assert_eq!(
+        mok_branch_conflicts, 0,
+        "zero meaning_ok_no_target_credit alts may hit REJECT_BRANCH_CONFLICT"
+    );
     assert!(mok_after_completed > mok_before_completed);
     assert!(tco_reg_rejected_after > 200);
 
@@ -278,6 +308,79 @@ fn full_39_pack_grade_session_before_vs_after_and_zero_cross_product() {
                 .get(&LpId::from(item.target_lp.as_str())),
             Some(&EvidenceKind::UnaidedCorrect),
             "{sid}"
+        );
+    }
+
+    // Specific seq 701 / Wave 13 multi-slot-credit `meaning_ok_no_target_credit` regressions:
+    // `st:gram.datta.plain-copula-past/delayed_1` (`弟の本だよ。` / `おとうとのほんだよ`) and
+    // the 3 `bridge-b` `st:gram.nakereba.if-not` cases must complete without
+    // `REJECT_BRANCH_CONFLICT` and without granting target credit, while canonical
+    // `弟の本だった。` still earns `UnaidedCorrect`.
+    for (sid, alt_inputs, canon_input) in [
+        (
+            "st:gram.datta.plain-copula-past/delayed_1",
+            vec!["弟の本だよ。", "おとうとのほんだよ"],
+            "弟の本だった。",
+        ),
+        (
+            "st:gram.nakereba.if-not/delayed_1",
+            vec!["友達が来なかったら、帰る。"],
+            "友達が来なければ、私は帰る。",
+        ),
+        (
+            "st:gram.nakereba.if-not/intro",
+            vec!["お茶がなかったら、水を飲む。"],
+            "お茶がなければ、水を飲む。",
+        ),
+        (
+            "st:gram.nakereba.if-not/probe",
+            vec!["雨じゃなかったら、行く。"],
+            "雨じゃなければ、行く。",
+        ),
+    ] {
+        let item = items_by_id[sid];
+        let target_lp = LpId::from(item.target_lp.as_str());
+        for alt_input in alt_inputs {
+            let mut s_alt = GradeSession::with_side_tables(
+                item.lattice.clone(),
+                item.slot_host_partials.clone(),
+                item.sentence_alternatives.clone(),
+            )
+            .unwrap();
+            let turn = s_alt.submit(alt_input);
+            assert!(
+                !matches!(turn.outcome, TurnOutcome::RejectedBranchConflict { .. }),
+                "{sid} ({alt_input:?}) hit REJECT_BRANCH_CONFLICT: {:?}",
+                turn.outcome
+            );
+            assert_eq!(turn.status, SessionStatus::Completed, "{sid} {alt_input:?}");
+            assert!(
+                matches!(
+                    turn.outcome,
+                    TurnOutcome::Filled {
+                        completed_sentence: true,
+                        is_alternate_meaning: true,
+                        ..
+                    }
+                ),
+                "{sid} {alt_input:?}: {:?}",
+                turn.outcome
+            );
+            assert_ne!(
+                turn.cumulative_evidence.get(&target_lp),
+                Some(&EvidenceKind::UnaidedCorrect),
+                "{sid} {alt_input:?} must not award target credit"
+            );
+        }
+        let mut s_canon = GradeSession::with_side_tables(
+            item.lattice.clone(),
+            item.slot_host_partials.clone(),
+            item.sentence_alternatives.clone(),
+        )
+        .unwrap();
+        assert!(
+            check_full_credit_accepted(&mut s_canon, canon_input, &item.target_lp),
+            "{sid} canonical {canon_input:?} must earn full credit"
         );
     }
 

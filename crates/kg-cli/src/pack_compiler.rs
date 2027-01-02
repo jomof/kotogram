@@ -4571,6 +4571,10 @@ fn build_lattice(
         let atext: Vec<String> = agroups.iter().map(|g| concat_texts(g)).collect();
         let aread: Vec<String> = agroups.iter().map(|g| concat_readings(g)).collect();
         let is_alt_only = verdict != "full_credit";
+        let grants_target_credit = matches!(
+            verdict,
+            "full_credit" | "target_credit_only" | "target_credit_register_missed"
+        );
 
         let mut handled_single_slot = false;
         let mut already_accepted_by_slot = false;
@@ -4579,7 +4583,13 @@ fn build_lattice(
             let diffs: Vec<usize> = (0..groups.len())
                 .filter(|&i| atext[i] != canon_texts[i] || aread[i] != canon_reads[i])
                 .collect();
-            if diffs.len() == 1 {
+            // A non-credit alt (`meaning_ok_no_target_credit`) can only live on a single
+            // slot if that slot is the sole credit-bearing slot; otherwise remaining
+            // credit-bearing slots would either cause `REJECT_BRANCH_CONFLICT` (under
+            // `use_binding`) or wrongly award target credit.
+            if diffs.len() == 1
+                && (grants_target_credit || (!use_binding && binding_indices.contains(&diffs[0])))
+            {
                 let k = diffs[0];
                 let ar = &aread[k];
                 let at = &atext[k];
@@ -4634,17 +4644,12 @@ fn build_lattice(
 
                         let mut alt_probed = Vec::new();
                         let mut alt_branch = BTreeMap::new();
-                        if matches!(
-                            verdict,
-                            "full_credit" | "target_credit_only" | "target_credit_register_missed"
-                        ) {
+                        if grants_target_credit {
                             if use_binding && binding_indices.contains(&k) {
                                 alt_branch.insert("target_credit".to_owned(), "yes".to_owned());
                             } else if !use_binding && group_lps(&groups[k]).contains(lp_id) {
                                 alt_probed.push(LpId::from(lp_id));
                             }
-                        } else if use_binding && binding_indices.contains(&k) {
-                            alt_branch.insert("target_credit".to_owned(), "no".to_owned());
                         }
 
                         let register = if is_min_politeness
@@ -7306,6 +7311,145 @@ mod pred_boundary_tests {
             vec![("冷たいです。".to_owned(), "つめたいです。".to_owned())]
         );
     }
+
+    #[test]
+    fn multi_slot_credit_meaning_only_alt_avoids_branch_conflict_and_target_credit() {
+        let lp: StagedLp = serde_json::from_value(serde_json::json!({
+            "id": "lp:gram.datta.plain-copula-past",
+            "sentences": []
+        }))
+        .expect("staged lp");
+        let sent: StagedSentence = serde_json::from_value(serde_json::json!({
+            "id": "st:gram.datta.plain-copula-past/delayed_1",
+            "role": "delayed_1",
+            "japanese": "弟の本だった。",
+            "reading": "おとうとのほんだった",
+            "prompt_en": "It was my little brother's book.",
+            "register": {
+                "politeness": "plain",
+                "formality": "casual",
+                "channel": "spoken",
+                "honorific": "none",
+                "policy": "required"
+            },
+            "evidence": {
+                "target_slots": ["COP"],
+                "host_slots": ["N"]
+            },
+            "slots": [
+                { "slot": "OWNER.N", "text": "弟", "reading": "おとうと", "span": [0, 1], "lps": ["lp:lex.otouto.my-little-brother"] },
+                { "slot": "OWNER.P", "text": "の", "reading": "の", "span": [1, 2], "lps": ["lp:gram.no.noun-link"] },
+                { "slot": "N", "text": "本", "reading": "ほん", "span": [2, 3], "lps": ["lp:lex.hon.book"] },
+                { "slot": "COP", "text": "だった", "reading": "だった", "span": [3, 6], "lps": ["lp:gram.datta.plain-copula-past"] }
+            ],
+            "valid_alternatives": [
+                {
+                    "japanese": "弟の本だったよ。",
+                    "reading": "おとうとのほんだったよ",
+                    "register": { "politeness": "plain", "formality": "casual", "channel": "spoken", "honorific": "none" },
+                    "verdict": "full_credit",
+                    "slots": [
+                        { "slot": "OWNER.N", "text": "弟", "reading": "おとうと", "span": [0, 1], "lps": ["lp:lex.otouto.my-little-brother"] },
+                        { "slot": "OWNER.P", "text": "の", "reading": "の", "span": [1, 2], "lps": ["lp:gram.no.noun-link"] },
+                        { "slot": "N", "text": "本", "reading": "ほん", "span": [2, 3], "lps": ["lp:lex.hon.book"] },
+                        { "slot": "COP", "text": "だった", "reading": "だった", "span": [3, 6], "lps": ["lp:gram.datta.plain-copula-past"] },
+                        { "slot": "SFP", "text": "よ", "reading": "よ", "span": [6, 7], "lps": [] }
+                    ]
+                },
+                {
+                    "japanese": "弟の本だよ。",
+                    "reading": "おとうとのほんだよ",
+                    "register": { "politeness": "plain", "formality": "casual", "channel": "spoken", "honorific": "none" },
+                    "verdict": "meaning_ok_no_target_credit",
+                    "slots": [
+                        { "slot": "OWNER.N", "text": "弟", "reading": "おとうと", "span": [0, 1], "lps": ["lp:lex.otouto.my-little-brother"] },
+                        { "slot": "OWNER.P", "text": "の", "reading": "の", "span": [1, 2], "lps": ["lp:gram.no.noun-link"] },
+                        { "slot": "N", "text": "本", "reading": "ほん", "span": [2, 3], "lps": ["lp:lex.hon.book"] },
+                        { "slot": "COP", "text": "だ", "reading": "だ", "span": [3, 4], "lps": ["lp:gram.da.plain-copula"] },
+                        { "slot": "SFP", "text": "よ", "reading": "よ", "span": [4, 5], "lps": [] }
+                    ]
+                },
+                {
+                    "japanese": "兄の本だった。",
+                    "reading": "あにのほんだった",
+                    "register": { "politeness": "plain", "formality": "casual", "channel": "spoken", "honorific": "none" },
+                    "verdict": "meaning_ok_no_target_credit",
+                    "slots": [
+                        { "slot": "OWNER.N", "text": "兄", "reading": "あに", "span": [0, 1], "lps": ["lp:lex.ani.my-older-brother"] },
+                        { "slot": "OWNER.P", "text": "の", "reading": "の", "span": [1, 2], "lps": ["lp:gram.no.noun-link"] },
+                        { "slot": "N", "text": "本", "reading": "ほん", "span": [2, 3], "lps": ["lp:lex.hon.book"] },
+                        { "slot": "COP", "text": "だった", "reading": "だった", "span": [3, 6], "lps": ["lp:gram.datta.plain-copula-past"] }
+                    ]
+                }
+            ]
+        }))
+        .expect("staged sentence");
+
+        let built =
+            build_lattice("lp:gram.datta.plain-copula-past", &lp, &sent, &[]).expect("build");
+        assert!(
+            built.lattice.slots.iter().all(|slot| slot
+                .realizations
+                .iter()
+                .all(|real| real.branch_constraints.get("target_credit").map(String::as_str) != Some("no"))),
+            "slot realizations must never emit target_credit=no"
+        );
+        assert_eq!(built.sentence_alternatives.len(), 2);
+        assert!(built
+            .sentence_alternatives
+            .iter()
+            .all(|alt| alt.is_alternate_only && alt.probed_lps.is_empty()));
+
+        let target = LpId::from("lp:gram.datta.plain-copula-past");
+        for input in ["弟の本だよ。", "おとうとのほんだよ", "兄の本だった。", "あにのほんだった"] {
+            let mut session = GradeSession::with_side_tables(
+                built.lattice.clone(),
+                built.slot_host_partials.clone(),
+                built.sentence_alternatives.clone(),
+            )
+            .expect("session");
+            let turn = session.submit(input);
+            assert!(
+                !matches!(turn.outcome, kg_grade::TurnOutcome::RejectedBranchConflict { .. }),
+                "{input} hit REJECT_BRANCH_CONFLICT: {:?}",
+                turn.outcome
+            );
+            assert_eq!(turn.status, kg_grade::SessionStatus::Completed, "{input}");
+            assert!(
+                matches!(
+                    turn.outcome,
+                    kg_grade::TurnOutcome::Filled {
+                        completed_sentence: true,
+                        is_alternate_meaning: true,
+                        ..
+                    }
+                ),
+                "{input}: {:?}",
+                turn.outcome
+            );
+            assert_ne!(
+                turn.cumulative_evidence.get(&target),
+                Some(&kg_grade::EvidenceKind::UnaidedCorrect),
+                "{input} must not grant target credit"
+            );
+        }
+
+        for canon in ["弟の本だった。", "おとうとのほんだった", "弟の本だったよ。"] {
+            let mut session = GradeSession::with_side_tables(
+                built.lattice.clone(),
+                built.slot_host_partials.clone(),
+                built.sentence_alternatives.clone(),
+            )
+            .expect("session");
+            let turn = session.submit(canon);
+            assert_eq!(turn.status, kg_grade::SessionStatus::Completed, "{canon}");
+            assert_eq!(
+                turn.cumulative_evidence.get(&target),
+                Some(&kg_grade::EvidenceKind::UnaidedCorrect),
+                "{canon} must earn target credit"
+            );
+        }
+    }
 }
 
 #[cfg(test)]
@@ -7523,7 +7667,7 @@ mod uniform_edition_tests {
         assert_eq!(artifact.summary.item_count, 11201);
         assert_eq!(
             artifact.summary.pack_sha256,
-            "64b594b5d94c81b7428bd00a1c245b182f61ab93a3382a93794ee587d39a59e3"
+            "65e1a03f0dc4a0aba0f8dfa9a0c9606d3ac053b642562b8f2e9ecb7e472da573"
         );
     }
 }
