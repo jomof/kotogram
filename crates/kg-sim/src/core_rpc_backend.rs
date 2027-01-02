@@ -22,10 +22,10 @@ use anyhow::{anyhow, bail, Context, Result};
 use kg_cli::corpus_wire::CorpusServiceSelector;
 use kg_cli::kg_contracts::{JlptBand, StudyActivityMode};
 use kg_cli::kg_corpus::{
-    AuthorModelClass, ContentOrigin, CorpusService, DataRightsTag, DeploymentMode, DraftCandidate,
-    DraftId, EditionId, Formality, HoldoutEntry, HoldoutWall, LinguisticValidity,
-    LpId as CorpusLpId, LpSpanBinding, PoolKind, ReviewChecklist, SentenceId, SnapshotPolicy,
-    SpanRole, TextSpan, TicketId, TicketStatus,
+    canonical_content_hash, AuthorModelClass, ContentHash, ContentOrigin, CorpusService,
+    DataRightsTag, DeploymentMode, DraftCandidate, DraftId, EditionId, Formality, GenerationTicket,
+    HoldoutEntry, HoldoutWall, LinguisticValidity, LpId as CorpusLpId, LpSpanBinding, PoolKind,
+    ReviewChecklist, SentenceId, SnapshotPolicy, SpanRole, TextSpan, TicketId, TicketStatus,
 };
 use kg_cli::kg_rpc::{
     load_preview_pack, parse_preview_pack_bytes, AuthContext, Clock, CoreSessionEngine,
@@ -221,6 +221,7 @@ struct CachedSrsTiming {
     rev: SessionRev,
     now_secs: u64,
     next_due_secs: Option<u64>,
+    raw_next_due_secs: Option<u64>,
     cap_reached: bool,
 }
 
@@ -282,6 +283,7 @@ pub struct CoreRpcSimBackend {
     last_dealt_prompt_id: Option<String>,
     last_dealt_lp_id: Option<String>,
     last_dealt_reason: Option<String>,
+    last_turn_was_corpus_fallback: bool,
 }
 
 impl CoreRpcSimBackend {
@@ -571,6 +573,7 @@ impl CoreRpcSimBackend {
             last_dealt_prompt_id: None,
             last_dealt_lp_id: None,
             last_dealt_reason: None,
+            last_turn_was_corpus_fallback: false,
         };
         backend.refresh_coverage_counts();
         Ok(backend)
@@ -619,7 +622,35 @@ impl CoreRpcSimBackend {
             }
             if let Some(&waited) = self.tail_tracker.utility_peers_while_waited.get(tlp) {
                 max_peers = max_peers.max(waited);
-                if waited > self.config.max_tail_peer_lag {
+                let rank_k = if let Some(&u_step) = self.tail_tracker.unlocked_at_step.get(tlp) {
+                    let a_step = self
+                        .tail_tracker
+                        .admitted_at_step
+                        .get(tlp)
+                        .copied()
+                        .unwrap_or(usize::MAX);
+                    let tlp_is_vocab = tlp.0.starts_with("lp:lex.");
+                    let ahead = self
+                        .tail_tracker
+                        .admitted_at_step
+                        .iter()
+                        .filter(|(other, &oa)| {
+                            other.0.starts_with("lp:lex.") == tlp_is_vocab
+                                && oa >= u_step
+                                && oa < a_step
+                                && self
+                                    .tail_tracker
+                                    .unlocked_at_step
+                                    .get(*other)
+                                    .is_some_and(|&ou| ou <= u_step)
+                        })
+                        .count();
+                    1 + ahead
+                } else {
+                    1
+                };
+                let allowed_lag = rank_k.saturating_mul(self.config.max_tail_peer_lag);
+                if waited > allowed_lag {
                     starved_past_lag += 1;
                 }
             }
@@ -714,6 +745,7 @@ impl CoreRpcSimBackend {
         let edition = service.snapshot().edition().clone();
         let mut submitted_any = false;
         let mut fulfilled_ids = Vec::new();
+        let mut batch_hashes: BTreeSet<ContentHash> = BTreeSet::new();
 
         for raw_tid in ready_ids {
             let tid = TicketId(raw_tid.clone());
@@ -733,24 +765,26 @@ impl CoreRpcSimBackend {
                 self.scheduled_promotions.remove(&raw_tid);
                 continue;
             };
-            let candidate_idx = pool.iter().copied().find(|&idx| {
-                !self
-                    .promoted_sentence_ids
-                    .contains(&self.loaded.pack.items[idx].id)
-            });
-            let Some(idx) = candidate_idx else {
-                if self.promoted_lps.contains(&anchor) {
-                    self.scheduled_promotions.remove(&raw_tid);
-                }
+            let selected = select_ticket_pool_candidate(
+                &self.loaded.pack.items,
+                pool,
+                &ticket,
+                &self.promoted_sentence_ids,
+                &service,
+                &batch_hashes,
+            );
+            let Some((idx, override_formality)) = selected else {
+                self.scheduled_promotions.remove(&raw_tid);
                 continue;
             };
             let item = &self.loaded.pack.items[idx];
+            batch_hashes.insert(canonical_content_hash(&item.answer));
             self.next_draft_seq += 1;
             let draft = preview_item_to_draft(
                 item,
                 &edition,
                 &self.loaded.pack.author,
-                None,
+                override_formality,
                 format!("sim-core-growth-{}", self.next_draft_seq),
                 Some(tid.clone()),
             );
@@ -1142,11 +1176,11 @@ impl CoreRpcSimBackend {
     }
 
     fn update_srs_timing_from_pacing(&mut self, pacing: &Value) {
-        let next_due_secs = pacing
+        let raw_next_due_secs = pacing
             .get("next_due_at_ms")
             .and_then(Value::as_i64)
-            .and_then(|ms| u64::try_from(ms.max(0) / 1_000).ok())
-            .map(|s| s.max(self.now_secs + 60));
+            .and_then(|ms| u64::try_from(ms.max(0) / 1_000).ok());
+        let next_due_secs = raw_next_due_secs.map(|s| s.max(self.now_secs + 60));
         let cap_reached = pacing
             .get("daily_new_cap_reached")
             .and_then(Value::as_bool)
@@ -1161,15 +1195,16 @@ impl CoreRpcSimBackend {
             rev: self.rev,
             now_secs: self.now_secs,
             next_due_secs,
+            raw_next_due_secs,
             cap_reached,
         });
     }
 
     fn update_srs_timing_from_inspector(&mut self, srs_info: &Value) {
-        let next_due_secs = srs_info["counts"]["next_due_at_ms"]
+        let raw_next_due_secs = srs_info["counts"]["next_due_at_ms"]
             .as_i64()
-            .and_then(|ms| u64::try_from(ms.max(0) / 1_000).ok())
-            .map(|s| s.max(self.now_secs + 60));
+            .and_then(|ms| u64::try_from(ms.max(0) / 1_000).ok());
+        let next_due_secs = raw_next_due_secs.map(|s| s.max(self.now_secs + 60));
         let cap_reached = srs_info["daily_budget"]["new_introduced_today"]
             .as_u64()
             .zip(srs_info["daily_budget"]["new_cap"].as_u64())
@@ -1178,6 +1213,7 @@ impl CoreRpcSimBackend {
             rev: self.rev,
             now_secs: self.now_secs,
             next_due_secs,
+            raw_next_due_secs,
             cap_reached,
         });
         if let Some(level_obj) = srs_info.get("level") {
@@ -1330,22 +1366,40 @@ impl CoreRpcSimBackend {
     }
 
     fn record_ticket_from_view(&mut self, view: &Value) {
-        let Some(tid) = view.get("corpus_ticket_id").and_then(Value::as_str) else {
-            return;
-        };
+        let mut created_ids: Vec<&str> = Vec::new();
         let created = view
             .get("corpus_ticket_created")
             .and_then(Value::as_bool)
             .unwrap_or(false);
-        if created && self.seen_ticket_ids.insert(tid.to_owned()) {
-            self.stages.corpus_tickets_enqueued += 1;
-            if self.config.mode == SimMode::CorpusGrowth {
-                let ready_at = self
-                    .now_secs
-                    .saturating_add(self.config.ticket_latency_secs);
-                self.scheduled_promotions
-                    .entry(tid.to_owned())
-                    .or_insert(ready_at);
+        if created {
+            if let Some(tid) = view.get("corpus_ticket_id").and_then(Value::as_str) {
+                created_ids.push(tid);
+            }
+        }
+        if let Some(arr) = view
+            .get("corpus_created_ticket_ids")
+            .and_then(Value::as_array)
+        {
+            for v in arr {
+                if let Some(tid) = v.as_str() {
+                    created_ids.push(tid);
+                }
+            }
+        }
+        for tid in created_ids {
+            let needs_schedule = self.config.mode == SimMode::CorpusGrowth
+                && !self.scheduled_promotions.contains_key(tid);
+            let newly_seen = self.seen_ticket_ids.insert(tid.to_owned());
+            if needs_schedule || newly_seen {
+                self.stages.corpus_tickets_enqueued += 1;
+                if self.config.mode == SimMode::CorpusGrowth {
+                    let ready_at = self
+                        .now_secs
+                        .saturating_add(self.config.ticket_latency_secs);
+                    self.scheduled_promotions
+                        .entry(tid.to_owned())
+                        .or_insert(ready_at);
+                }
             }
         }
     }
@@ -1542,17 +1596,17 @@ impl CoreRpcSimBackend {
 
     fn current_next_ready_secs(&self, introduced_len: usize) -> Option<u64> {
         let ticket_ready = self.scheduled_promotions.values().copied().min();
-        let (next_due_secs, cap_reached) = match self.cached_srs_timing {
+        let (next_due_secs, raw_next_due_secs, cap_reached) = match self.cached_srs_timing {
             Some(t) if t.rev == self.rev && t.now_secs == self.now_secs => {
-                (t.next_due_secs, t.cap_reached)
+                (t.next_due_secs, t.raw_next_due_secs, t.cap_reached)
             }
             _ => {
                 let srs_info = self.inspect_srs();
-                let next_due = srs_info
+                let raw = srs_info
                     .as_ref()
                     .and_then(|v| v["counts"]["next_due_at_ms"].as_i64())
-                    .and_then(|ms| u64::try_from(ms.max(0) / 1_000).ok())
-                    .map(|s| s.max(self.now_secs + 60));
+                    .and_then(|ms| u64::try_from(ms.max(0) / 1_000).ok());
+                let next_due = raw.map(|s| s.max(self.now_secs + 60));
                 let cap = srs_info
                     .as_ref()
                     .and_then(|v| {
@@ -1561,8 +1615,16 @@ impl CoreRpcSimBackend {
                         Some(used >= cap)
                     })
                     .unwrap_or(false);
-                (next_due, cap)
+                (next_due, raw, cap)
             }
+        };
+        let effective_due_secs = if self.last_turn_was_corpus_fallback
+            && ticket_ready.is_some_and(|t| t > self.now_secs)
+            && raw_next_due_secs.is_some_and(|raw| raw <= self.now_secs)
+        {
+            None
+        } else {
+            next_due_secs
         };
         let next_day_secs =
             (introduced_len < self.target_lps.len() && cap_reached).then(|| {
@@ -1570,7 +1632,7 @@ impl CoreRpcSimBackend {
                 (cur_day + 1) * SECONDS_PER_DAY
             });
 
-        [ticket_ready, next_due_secs, next_day_secs]
+        [ticket_ready, effective_due_secs, next_day_secs]
             .into_iter()
             .flatten()
             .min()
@@ -1648,6 +1710,7 @@ impl SimBackend for CoreRpcSimBackend {
 
         if result.get("prompt").is_none_or(Value::is_null) {
             self.active = None;
+            self.last_turn_was_corpus_fallback = false;
             self.sync_event_counts();
             self.update_engine_level_cache(&result, true);
             let unblocked = self.unblocked_unintroduced_lps(&self.cached_lp_counts);
@@ -1705,6 +1768,7 @@ impl SimBackend for CoreRpcSimBackend {
             self.early_consolidation_serves += 1;
             if !self.config.serve_optional_when_caught_up {
                 self.active = None;
+                self.last_turn_was_corpus_fallback = false;
                 self.stages.good_stopping_cues += 1;
                 self.update_engine_level_cache(&result, true);
                 self.update_srs_timing_from_pacing(&result["pacing"]);
@@ -1876,6 +1940,7 @@ impl SimBackend for CoreRpcSimBackend {
             hint_shown: false,
             hint_text: None,
         });
+        self.last_turn_was_corpus_fallback = fallback_active;
 
         let blind = BlindPromptView {
             prompt_id: turn_id,
@@ -3565,6 +3630,70 @@ fn select_growth_holdbacks(loaded: &LoadedPreviewPack, max_per_batch: usize) -> 
     held_back
 }
 
+fn select_ticket_pool_candidate(
+    items: &[PreviewPackItem],
+    pool: &[usize],
+    ticket: &GenerationTicket,
+    promoted_sentence_ids: &BTreeSet<String>,
+    service: &CorpusService,
+    batch_hashes: &BTreeSet<ContentHash>,
+) -> Option<(usize, Option<Formality>)> {
+    let snapshot = service.snapshot();
+    let eligible_for = |idx: usize, override_formality: Option<Formality>| -> bool {
+        let item = &items[idx];
+        if promoted_sentence_ids.contains(&item.id) || item.answer.trim().is_empty() {
+            return false;
+        }
+        if snapshot.get(&SentenceId::new(&item.id)).is_some() {
+            return false;
+        }
+        let hash = canonical_content_hash(&item.answer);
+        if snapshot.find_by_content_hash(&hash).is_some() || batch_hashes.contains(&hash) {
+            return false;
+        }
+        let support_ok = item.support_lps.iter().all(|sup| {
+            let sup_id = CorpusLpId::new(sup);
+            sup_id == ticket.need.anchor_lp
+                || (!ticket.need.forbidden_untaught.contains(&sup_id)
+                    && (ticket.need.allowed_support.contains(&sup_id)
+                        || ticket.need.co_target_lps.contains(&sup_id)))
+        });
+        if !support_ok {
+            return false;
+        }
+        let co_target_ok = ticket.need.co_target_lps.iter().all(|co| {
+            item.target_lp == co.as_str() || item.support_lps.iter().any(|s| s == co.as_str())
+        });
+        if !co_target_ok {
+            return false;
+        }
+        let formality = override_formality.unwrap_or_else(|| match &item.lattice.register_policy {
+            RegisterPolicy::Required { required, .. } => register_to_formality(*required),
+            RegisterPolicy::PreferredAllowAlternate { preferred, .. } => {
+                register_to_formality(*preferred)
+            }
+            RegisterPolicy::Any => Formality::Polite,
+        });
+        ticket
+            .need
+            .constraints
+            .matches_attributes(&item.answer, formality, &BTreeSet::new(), 1)
+    };
+
+    if let Some(idx) = pool.iter().copied().find(|&idx| eligible_for(idx, None)) {
+        return Some((idx, None));
+    }
+    if let Some(req) = ticket.need.constraints.required_formality {
+        if let Some(idx) = pool.iter().copied().find(|&idx| {
+            matches!(items[idx].lattice.register_policy, RegisterPolicy::Any)
+                && eligible_for(idx, Some(req))
+        }) {
+            return Some((idx, Some(req)));
+        }
+    }
+    None
+}
+
 fn preview_item_to_draft(
     item: &PreviewPackItem,
     edition: &EditionId,
@@ -4199,5 +4328,186 @@ mod tests {
         let metrics = backend.tail_metrics(false);
         assert_eq!(metrics.tail_starved_past_lag_count, 1);
         assert!(!metrics.tail_starvation_ok);
+    }
+
+    #[test]
+    fn tail_metrics_rank_scaled_quota_bound_catches_starvation_past_rank_limit_or_consec_limit() {
+        let make_item = |id: &str, lp: &str| {
+            json!({
+                "id": id,
+                "target_lp": lp,
+                "role": "intro",
+                "band": "N1",
+                "is_tail": true,
+                "explanation": "E",
+                "example": "EX",
+                "prompt": "P",
+                "support": [],
+                "hint": "H",
+                "answer": "ぱぴ。",
+                "lattice": {
+                    "lattice_id": format!("lat:{id}"),
+                    "is_symbolic_fixture": true,
+                    "register_policy": { "kind": "any" },
+                    "terminal_punctuation": "。",
+                    "slots": [{
+                        "id": "s0",
+                        "display_order": 0,
+                        "optional": false,
+                        "placeholder": "",
+                        "requires_bound_host": true,
+                        "realizations": [{
+                            "id": "r0",
+                            "accepted_surfaces": ["ぱぴ"],
+                            "canonical_display": "ぱぴ",
+                            "probed_lps": [lp]
+                        }]
+                    }],
+                    "ordering": [],
+                    "lp_bindings": []
+                }
+            })
+        };
+        let pack_bytes = serde_json::to_vec(&json!({
+            "schema": kg_cli::kg_rpc::PREVIEW_PACK_SCHEMA,
+            "author": "symbolic_fixture",
+            "rubric_points": 0,
+            "labels": {
+                "preview": "P", "teach": "T", "example": "E", "practice": "Pr",
+                "so_far": "S", "more_needed": "M", "placed": "Pl", "not_placed": "Np",
+                "duplicate": "D", "bind": "B", "register_mismatch": "R", "order": "O",
+                "complete": "C", "hint": "H", "answer": "A", "challenge": "Ch",
+                "actions": "Ac", "continue": "Co", "stop": "St", "again": "Ag",
+                "saved": "Sa", "review": "Re"
+            },
+            "items": [
+                make_item("st:tail.a/intro", "lp:gram.tail_a"),
+                make_item("st:tail.b/intro", "lp:gram.tail_b")
+            ]
+        }))
+        .unwrap();
+        let loaded = kg_cli::kg_rpc::parse_preview_pack_bytes(&pack_bytes).unwrap();
+        let cfg = CoreRpcSimConfig::privileged(
+            1,
+            SimMode::FrozenOffline,
+            kg_cli::kg_contracts::StudyActivityMode::SentenceProduction,
+        );
+        let store = RedbEventStore::in_memory().unwrap();
+        let mut backend = CoreRpcSimBackend::from_loaded_pack(loaded, store, cfg).unwrap();
+
+        let t_a = LpId("lp:gram.tail_a".to_owned());
+        let t_b = LpId("lp:gram.tail_b".to_owned());
+        backend.tail_tracker.unlocked_at_step.insert(t_a.clone(), 1);
+        backend.tail_tracker.unlocked_at_step.insert(t_b.clone(), 1);
+        backend.tail_tracker.admitted_at_step.insert(t_a.clone(), 10);
+        backend.tail_tracker.admitted_at_step.insert(t_b.clone(), 50);
+        backend.tail_tracker.max_consecutive_non_tail = 9;
+        backend.tail_tracker.utility_peers_while_waited.insert(t_a, 9);
+        // `t_b` is rank_k = 2 (`t_a` same-kind admitted ahead of it in [1, 50)), so bound = 2 * 20 = 40.
+        backend
+            .tail_tracker
+            .utility_peers_while_waited
+            .insert(t_b.clone(), 40);
+        let ok_metrics = backend.tail_metrics(true);
+        assert_eq!(ok_metrics.tail_starved_past_lag_count, 0);
+        assert!(ok_metrics.tail_starvation_ok);
+
+        // Starving past rank_k * 20 (`41 > 40`) MUST fail even when max_consecutive_non_tail <= 20.
+        backend
+            .tail_tracker
+            .utility_peers_while_waited
+            .insert(t_b.clone(), 41);
+        let starved_metrics = backend.tail_metrics(true);
+        assert_eq!(starved_metrics.tail_starved_past_lag_count, 1);
+        assert!(!starved_metrics.tail_starvation_ok);
+
+        // Exceeding max_consecutive_non_tail > 20 MUST also fail even if rank_k wait is within bound.
+        backend
+            .tail_tracker
+            .utility_peers_while_waited
+            .insert(t_b, 25);
+        backend.tail_tracker.max_consecutive_non_tail = 21;
+        let consec_fail = backend.tail_metrics(true);
+        assert_eq!(consec_fail.tail_starved_past_lag_count, 0);
+        assert!(!consec_fail.tail_starvation_ok);
+    }
+
+    #[test]
+    fn record_ticket_from_view_reschedules_reopened_fulfilled_ticket() {
+        let pack_bytes = serde_json::to_vec(&json!({
+            "schema": kg_cli::kg_rpc::PREVIEW_PACK_SCHEMA,
+            "author": "symbolic_fixture",
+            "rubric_points": 0,
+            "labels": {
+                "preview": "P", "teach": "T", "example": "E", "practice": "Pr",
+                "so_far": "S", "more_needed": "M", "placed": "Pl", "not_placed": "Np",
+                "duplicate": "D", "bind": "B", "register_mismatch": "R", "order": "O",
+                "complete": "C", "hint": "H", "answer": "A", "challenge": "Ch",
+                "actions": "Ac", "continue": "Co", "stop": "St", "again": "Ag",
+                "saved": "Sa", "review": "Re"
+            },
+            "items": [{
+                "id": "st:root.a/intro",
+                "target_lp": "lp:gram.root_a",
+                "role": "intro",
+                "band": "N5",
+                "explanation": "E",
+                "example": "EX",
+                "prompt": "P",
+                "support": [],
+                "hint": "H",
+                "answer": "ぱぴ。",
+                "lattice": {
+                    "lattice_id": "lat:root_a",
+                    "is_symbolic_fixture": true,
+                    "register_policy": { "kind": "any" },
+                    "terminal_punctuation": "。",
+                    "slots": [{
+                        "id": "s0",
+                        "display_order": 0,
+                        "optional": false,
+                        "placeholder": "",
+                        "requires_bound_host": true,
+                        "realizations": [{
+                            "id": "r0",
+                            "accepted_surfaces": ["ぱぴ"],
+                            "canonical_display": "ぱぴ",
+                            "probed_lps": ["lp:gram.root_a"]
+                        }]
+                    }],
+                    "ordering": [],
+                    "lp_bindings": []
+                }
+            }]
+        }))
+        .unwrap();
+        let loaded = kg_cli::kg_rpc::parse_preview_pack_bytes(&pack_bytes).unwrap();
+        let cfg = CoreRpcSimConfig::privileged(
+            1,
+            SimMode::CorpusGrowth,
+            kg_cli::kg_contracts::StudyActivityMode::MixedInterleaved,
+        );
+        let store = RedbEventStore::in_memory().unwrap();
+        let mut backend = CoreRpcSimBackend::from_loaded_pack(loaded, store, cfg).unwrap();
+
+        let view = json!({
+            "corpus_ticket_id": "tkt_reopen_001",
+            "corpus_ticket_created": true
+        });
+        backend.record_ticket_from_view(&view);
+        assert_eq!(backend.stages.corpus_tickets_enqueued, 1);
+        assert!(backend.scheduled_promotions.contains_key("tkt_reopen_001"));
+
+        // Simulate fulfillment removing it from scheduled_promotions while seen_ticket_ids retains it.
+        backend.scheduled_promotions.remove("tkt_reopen_001");
+        backend.now_secs += 10_000;
+
+        // Reopening the same ticket_id with corpus_ticket_created == true MUST reschedule it.
+        backend.record_ticket_from_view(&view);
+        assert_eq!(backend.stages.corpus_tickets_enqueued, 2);
+        assert_eq!(
+            backend.scheduled_promotions.get("tkt_reopen_001").copied(),
+            Some(backend.now_secs + backend.config.ticket_latency_secs)
+        );
     }
 }

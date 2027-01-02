@@ -1381,3 +1381,219 @@ fn core_rpc_suite_parallel_jobs4_matches_jobs1_byte_for_byte_across_modes_and_se
     .expect_err("jobs == 0 must fail closed");
     assert!(err.to_string().contains("jobs must be >= 1"));
 }
+
+#[test]
+fn core_rpc_corpus_growth_filters_formality_and_support_handles_reopen_and_excludes_miss() {
+    let mut pack = synthetic_row7_pack();
+    let base_lattice = pack["items"][0]["lattice"].clone();
+    let items = pack["items"].as_array_mut().unwrap();
+
+    // Remove `lp:gram.row7_nonroot_c` and replace with a held-back multi-prompt LP modeled on
+    // `lp:gram.na.prohibition`:
+    //   1) `intro` (casual, 0 missing support) -> introduced first
+    //   2) `probe` (written, requires untaught forever support) -> must NEVER be promoted
+    //   3) `delayed_2` (written, requires only `lp:gram.row7_root_a`) -> must be promoted for Review
+    items.retain(|it| it["target_lp"] != "lp:gram.row7_nonroot_c");
+    let make_lat = |id: &str, surface: &str, reg_kind: &str, lp: &str| {
+        let reg_policy = if reg_kind == "written" {
+            json!({
+                "kind": "required",
+                "required": "written",
+                "required_target_lps": [lp]
+            })
+        } else {
+            json!({
+                "kind": "required",
+                "required": "casual",
+                "required_target_lps": [lp]
+            })
+        };
+        let mut lat = base_lattice.clone();
+        lat["lattice_id"] = json!(format!("sym:lat_{id}"));
+        lat["register_policy"] = reg_policy;
+        lat["slots"] = json!([{
+            "id": "s_0",
+            "display_order": 0,
+            "optional": false,
+            "placeholder": "",
+            "requires_bound_host": true,
+            "realizations": [{
+                "id": "r_0",
+                "accepted_surfaces": [surface],
+                "canonical_display": surface,
+                "probed_lps": [lp]
+            }]
+        }]);
+        lat["lp_bindings"] = json!([{
+            "lp_id": lp,
+            "required_slots": ["s_0"],
+            "required_branch": {}
+        }]);
+        lat
+    };
+
+    items.push(json!({
+        "id": "st:zbatch.multi/intro",
+        "target_lp": "lp:gram.z_multi",
+        "band": "N4",
+        "role": "intro",
+        "is_tail": false,
+        "prereq_lps": ["lp:gram.row7_root_a"],
+        "support_lps": ["lp:gram.row7_root_a"],
+        "explanation": "SYM_EXP_MULTI_INTRO",
+        "example": "\u{307E}\u{307F}\u{3002}",
+        "prompt": "SYM_PROMPT_MULTI_INTRO",
+        "support": [],
+        "hint": "SYM_HINT_MULTI_INTRO",
+        "answer": "\u{307E}\u{307F}\u{3002}",
+        "lattice": make_lat("multi_intro", "\u{307E}\u{307F}", "casual", "lp:gram.z_multi")
+    }));
+    items.push(json!({
+        "id": "st:zbatch.multi/probe",
+        "target_lp": "lp:gram.z_multi",
+        "band": "N4",
+        "role": "probe",
+        "is_tail": false,
+        "support_lps": ["lp:lex.untaught_forever"],
+        "explanation": "SYM_EXP_MULTI_PROBE",
+        "example": "\u{3080}\u{3081}\u{3002}",
+        "prompt": "SYM_PROMPT_MULTI_PROBE",
+        "support": [],
+        "hint": "SYM_HINT_MULTI_PROBE",
+        "answer": "\u{3080}\u{3081}\u{3002}",
+        "lattice": make_lat("multi_probe", "\u{3080}\u{3081}", "written", "lp:gram.z_multi")
+    }));
+    items.push(json!({
+        "id": "st:zbatch.multi/delayed_2",
+        "target_lp": "lp:gram.z_multi",
+        "band": "N4",
+        "role": "delayed_2",
+        "is_tail": false,
+        "support_lps": ["lp:gram.row7_root_a"],
+        "explanation": "SYM_EXP_MULTI_D2",
+        "example": "\u{3082}\u{3084}\u{3002}",
+        "prompt": "SYM_PROMPT_MULTI_D2",
+        "support": [],
+        "hint": "SYM_HINT_MULTI_D2",
+        "answer": "\u{3082}\u{3084}\u{3002}",
+        "lattice": make_lat("multi_d2", "\u{3082}\u{3084}", "written", "lp:gram.z_multi")
+    }));
+
+    let bytes = serde_json::to_vec(&pack).unwrap();
+    let loaded = parse_preview_pack_bytes(&bytes).expect("parse multi growth pack");
+    let mut cfg = CoreRpcSimConfig::privileged(
+        1,
+        SimMode::CorpusGrowth,
+        StudyActivityMode::MixedInterleaved,
+    );
+    cfg.growth_holdback_per_batch = 1;
+    let store = RedbEventStore::in_memory().unwrap();
+    let mut backend = CoreRpcSimBackend::from_loaded_pack(loaded, store, cfg).unwrap();
+
+    let mut priv_cfg = PrivilegedConfig::for_pack(
+        "growth-formality-support-reopen",
+        SimMode::CorpusGrowth,
+        1,
+        5,
+        10,
+    );
+    priv_cfg.max_stalled_cycles = 64;
+    let tel = run_privileged_coverage(&mut backend, &priv_cfg);
+    assert!(
+        tel.completed,
+        "CorpusGrowth must complete without spinning on untaught-support written probe: {:?}",
+        tel.deadlock
+    );
+    let oracle = backend.oracle_snapshot();
+    assert_eq!(oracle.durable_lps.len(), oracle.total_lps);
+    assert_eq!(
+        oracle.stage_snapshot.corpus_tickets_enqueued,
+        oracle.stage_snapshot.corpus_tickets_promoted
+    );
+    assert!(oracle.stage_snapshot.corpus_tickets_promoted >= 2);
+}
+
+#[test]
+fn core_rpc_tail_metrics_rank_scaled_quota_bound_passes_queued_tail_and_catches_starvation() {
+    use kg_sim::blind_learner::BlindLearnerParams;
+    use kg_sim::blind_preview::run_blind_preview_learner;
+    use kg_sim::clock::AttendanceRegime;
+
+    // 1. Multiple tail LPs queued together pass when each rank_k LP waits <= rank_k * 20
+    //    and max_consecutive_non_tail <= 20, while starving beyond rank_k * 20 fails closed.
+    let mut pack = synthetic_row7_pack();
+    let tail_lattice = pack["items"][3]["lattice"].clone();
+    let items = pack["items"].as_array_mut().unwrap();
+    for k in 0..3 {
+        let lp = format!("lp:gram.extra_tail_{k}");
+        let mut lat = tail_lattice.clone();
+        lat["lattice_id"] = json!(format!("sym:lat_extra_tail_{k}"));
+        lat["slots"][0]["realizations"][0]["probed_lps"] = json!([lp]);
+        lat["lp_bindings"] = json!([{
+            "lp_id": lp,
+            "required_slots": ["s_t"],
+            "required_branch": {}
+        }]);
+        items.push(json!({
+            "id": format!("st:row7.extra_tail_{k}/intro"),
+            "target_lp": lp,
+            "band": "N1",
+            "role": "intro",
+            "is_tail": true,
+            "explanation": "SYM_EXP_TAIL",
+            "example": "\u{3089}\u{308A}\u{3002}",
+            "prompt": format!("SYM_PROMPT_TAIL_{k}"),
+            "support": [],
+            "hint": "SYM_HINT_TAIL",
+            "answer": "\u{3089}\u{308A}\u{3002}",
+            "lattice": lat
+        }));
+    }
+    let bytes = serde_json::to_vec(&pack).unwrap();
+    let loaded = parse_preview_pack_bytes(&bytes).unwrap();
+    let mut backend = CoreRpcSimBackend::from_loaded_pack(
+        loaded,
+        RedbEventStore::in_memory().unwrap(),
+        CoreRpcSimConfig::privileged(1, SimMode::FrozenOffline, StudyActivityMode::SentenceProduction),
+    )
+    .unwrap();
+    let tel = run_privileged_coverage(
+        &mut backend,
+        &PrivilegedConfig::new("row7-rank-tail-ok", SimMode::FrozenOffline, 1),
+    );
+    assert!(tel.completed);
+    let metrics = backend.tail_metrics(true);
+    assert_eq!(metrics.tail_starved_past_lag_count, 0);
+    assert!(metrics.max_consecutive_non_tail_while_tail_unlocked <= 20);
+    assert!(metrics.tail_starvation_ok);
+
+    // 2. Blind learner run on a pack with unglossed CJK ideographs reports 0 direct_non_ascii_chars.
+    let mut kanji_pack = synthetic_row7_pack();
+    kanji_pack["items"][1]["answer"] = json!("\u{4E00}\u{4E8C}\u{3002}");
+    kanji_pack["items"][1]["example"] = json!("\u{4E00}\u{4E8C}\u{3002}");
+    kanji_pack["items"][1]["lattice"]["slots"][0]["realizations"][0]["accepted_surfaces"] =
+        json!(["\u{4E00}\u{4E8C}"]);
+    kanji_pack["items"][1]["lattice"]["slots"][0]["realizations"][0]["canonical_display"] =
+        json!("\u{4E00}\u{4E8C}");
+    kanji_pack["items"][1]["support"] = json!([]);
+    kanji_pack["items"][1]["hint"] = json!("SYM_NO_GLOSS_HINT");
+    let kanji_loaded = parse_preview_pack_bytes(&serde_json::to_vec(&kanji_pack).unwrap()).unwrap();
+    let mut blind_backend = CoreRpcSimBackend::from_loaded_pack(
+        kanji_loaded,
+        RedbEventStore::in_memory().unwrap(),
+        CoreRpcSimConfig::blind(1, SimMode::FrozenOffline, StudyActivityMode::MixedInterleaved),
+    )
+    .unwrap();
+    let blind_out = run_blind_preview_learner(
+        &mut blind_backend,
+        1,
+        &BlindLearnerParams {
+            regime: AttendanceRegime::Regular5m,
+            total_days: 7,
+            ..BlindLearnerParams::default()
+        },
+    );
+    assert!(blind_out.completed);
+    let m = blind_backend.real_metrics().unwrap();
+    assert_eq!(m.direct_non_ascii_chars, 0);
+}

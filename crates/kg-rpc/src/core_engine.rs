@@ -28,7 +28,7 @@ use kg_schedule::{
     ConfusableStatus, ConsolidationReason, DEFAULT_CONTEXTUAL_EXPECTED_ACTIVE_SECS,
     DEFAULT_DESIRED_RETENTION, DEFAULT_REINFORCEMENT_LAPSE_THRESHOLD, DEFAULT_T_MIN_SAME_DAY_SECS,
     DEFAULT_VOCAB_EXPECTED_ACTIVE_SECS, DebtBudget, DualTrackIngestor, DueDebtItem, EvidenceEvent,
-    EvidenceIngestor, EvidenceKind as ScheduleEvidenceKind, Fsrs7, IngestionOutcome,
+    EvidenceKind as ScheduleEvidenceKind, Fsrs7, IngestionOutcome,
     InterleaveConfig, InterleaveVocabInput, LevelBreakdown, LevelLpInput, LevelProgress,
     LpMacroKind, LpRecord, MasteryConfig, MasteryObservation, MasteryState, MasteryStatus,
     NeighborRecheckCandidate, PLACEMENT_INCIDENTAL_VERIFY_MIN_AGE_SECS, PlacementEvidenceKind,
@@ -183,7 +183,26 @@ pub enum LiveCorpusOutcome {
 /// crate dependency to `kg-rpc`.
 pub trait LiveCorpusSelector: Send + Sync + fmt::Debug {
     fn select_or_request(&self, req: &LiveCorpusRequest) -> Result<LiveCorpusOutcome, String>;
+
+    /// Optional per-anchor approved candidate count from the live snapshot so callers
+    /// can avoid re-issuing identical misses with enlarged `allowed_support` before any
+    /// new candidate for `anchor_lp` has been promoted.
+    fn anchor_candidate_count(&self, _anchor_lp: &str) -> Option<usize> {
+        None
+    }
 }
+
+#[derive(Debug, Clone)]
+struct CachedLiveMiss {
+    cooldown_until_ms: i64,
+    anchor_cand_count: Option<usize>,
+    ticket_id: String,
+    demand_count: u64,
+    fallback_sentence_id: Option<String>,
+}
+
+type LiveMissKey = (String, String, Option<RegisterFormality>);
+type LiveMissCooldownMap = Arc<Mutex<BTreeMap<LiveMissKey, CachedLiveMiss>>>;
 
 #[derive(Debug, Clone)]
 struct LiveCorpusMeta {
@@ -191,6 +210,7 @@ struct LiveCorpusMeta {
     ticket_id: Option<String>,
     ticket_created: bool,
     ticket_demand: u64,
+    created_ticket_ids: Vec<String>,
 }
 
 /// Pedagogical presentation mode for a pack-backed turn in [`CoreSessionEngine`].
@@ -1477,6 +1497,7 @@ pub struct CoreSessionEngine {
     live_corpus_extra_lps: BTreeSet<String>,
     live_corpus_forbidden_lps: BTreeSet<String>,
     live_corpus_co_targets: bool,
+    live_corpus_miss_cooldowns: LiveMissCooldownMap,
     placement_curriculum: PlacementCurriculum,
     replay_cache: ReplayPrefixCache,
 }
@@ -1582,6 +1603,7 @@ impl CoreSessionEngine {
             live_corpus_extra_lps: BTreeSet::new(),
             live_corpus_forbidden_lps: BTreeSet::new(),
             live_corpus_co_targets: false,
+            live_corpus_miss_cooldowns: Arc::new(Mutex::new(BTreeMap::new())),
             placement_curriculum,
             replay_cache: ReplayPrefixCache::default(),
         })
@@ -2021,6 +2043,7 @@ impl CoreSessionEngine {
             live_corpus_extra_lps: BTreeSet::new(),
             live_corpus_forbidden_lps: BTreeSet::new(),
             live_corpus_co_targets: false,
+            live_corpus_miss_cooldowns: Arc::new(Mutex::new(BTreeMap::new())),
             placement_curriculum,
             replay_cache: ReplayPrefixCache::default(),
         })
@@ -3101,6 +3124,7 @@ impl CoreSessionEngine {
                             if rec.completed {
                                 if !rec.abstained {
                                     snap.vocab_introduced_lps.insert(rec.lp_id.clone());
+                                    self.mark_known_lp(snap, &rec.lp_id, ev.server_timestamp_ms);
                                 }
                                 self.finalize_vocab_question_diff(
                                     snap,
@@ -6052,12 +6076,10 @@ impl CoreSessionEngine {
             .count() as u32
     }
 
-    fn compute_known_lps(
-        pedagogy: &ProfilePedagogy,
-        ingestor: &EvidenceIngestor,
-    ) -> BTreeSet<String> {
-        let mut known = pedagogy.introduced_lps.clone();
-        known.extend(ingestor.records().keys().cloned());
+    fn compute_known_lps(snap: &CachedReplaySnapshot) -> BTreeSet<String> {
+        let mut known = snap.pedagogy.introduced_lps.clone();
+        known.extend(snap.replayed_dual.dual.production().records().keys().cloned());
+        known.extend(snap.vocab_introduced_lps.iter().cloned());
         known
     }
 
@@ -6163,6 +6185,11 @@ impl CoreSessionEngine {
                 }
             }
             for lp in snap.replayed_dual.dual.production().records().keys() {
+                if let Some(&idx) = self.derived_indices.known_lp_index.get(lp.as_str()) {
+                    mask[idx] = true;
+                }
+            }
+            for lp in &snap.vocab_introduced_lps {
                 if let Some(&idx) = self.derived_indices.known_lp_index.get(lp.as_str()) {
                     mask[idx] = true;
                 }
@@ -6940,7 +6967,7 @@ impl CoreSessionEngine {
         server_timestamp_ms: i64,
     ) -> LiveCorpusRequest {
         let known_lps = if self.is_pack_backed() {
-            Self::compute_known_lps(&snap.pedagogy, snap.replayed_dual.dual.production())
+            Self::compute_known_lps(snap)
         } else {
             BTreeSet::new()
         };
@@ -9326,7 +9353,7 @@ impl CoreSessionEngine {
                     mut consolidation_reason,
                     mut srs_update_eligible,
                     mut stop_cue,
-                    next_tail_cursor,
+                    mut next_tail_cursor,
                 ) = if self.is_pack_backed() {
                     let pack_sel = match cached_pack_selection {
                         Some(sel) => Some(sel),
@@ -9415,117 +9442,366 @@ impl CoreSessionEngine {
 
                 let mut live_corpus_meta: Option<LiveCorpusMeta> = None;
                 if let Some(ref selector) = self.live_corpus {
-                    let chosen_spec = &self.catalog().prompts[chosen_idx];
-                    let extra_anchor =
-                        self.next_pending_extra_lp(snap, chosen_spec.anchor_lp.as_str());
-                    let (req_anchor, req_formality) = match extra_anchor {
-                        Some(ref extra) => (extra.as_str(), None),
-                        None => (
-                            chosen_spec.anchor_lp.as_str(),
-                            chosen_spec.required_register,
-                        ),
-                    };
-                    let req = self.build_live_corpus_request(
-                        snap,
-                        req_anchor,
-                        req_formality,
-                        server_timestamp_ms,
-                    );
-                    let outcome = selector
-                        .select_or_request(&req)
-                        .map_err(EngineError::InvalidInput)?;
-                    match outcome {
-                        LiveCorpusOutcome::Hit { sentence_id } => {
-                            let Some(idx) = self
-                                .catalog()
-                                .prompts
-                                .iter()
-                                .position(|p| p.prompt_id.as_str() == sentence_id)
-                            else {
-                                return Err(EngineError::InvalidInput(
-                                    "live corpus returned hit sentence absent from prompt catalog"
-                                        .to_owned(),
-                                ));
+                    const LIVE_CORPUS_MISS_COOLDOWN_MS: i64 = 300_000;
+                    let mut turn_excluded_lps: BTreeSet<String> = BTreeSet::new();
+                    let cooldown_excluded_lps: BTreeSet<String> = if self.is_pack_backed() {
+                        let guard = self
+                            .live_corpus_miss_cooldowns
+                            .lock()
+                            .unwrap_or_else(|e| e.into_inner());
+                        let mut set = BTreeSet::new();
+                        for ((sid, lp, _), cached) in guard.iter() {
+                            if sid != session_id {
+                                continue;
+                            }
+                            let still_pending = match cached.anchor_cand_count {
+                                Some(prev_count) => {
+                                    selector.anchor_candidate_count(lp) == Some(prev_count)
+                                }
+                                None => cached.cooldown_until_ms > server_timestamp_ms,
                             };
-                            let cand_spec = &self.catalog().prompts[idx];
-                            if self.is_pack_backed() {
-                                let known_lps = Self::compute_known_lps(
-                                    &snap.pedagogy,
-                                    snap.replayed_dual.dual.production(),
-                                );
-                                let check_prereqs =
-                                    !known_lps.contains(cand_spec.anchor_lp.as_str());
-                                if !self.is_pack_prompt_eligible(
-                                    cand_spec.prompt_id.as_str(),
-                                    &known_lps,
-                                    check_prereqs,
-                                ) {
-                                    return Err(EngineError::InvalidInput(
-                                        "live corpus returned ineligible pack prompt".to_owned(),
-                                    ));
-                                }
+                            if still_pending {
+                                set.insert(lp.clone());
                             }
-                            if idx != chosen_idx {
-                                chosen_idx = idx;
-                                if self.is_pack_backed() {
-                                    deal_mode = self.recompute_pack_deal_mode(
-                                        snap,
-                                        idx,
-                                        *mode,
-                                        server_timestamp_ms,
-                                    );
-                                }
-                            }
-                            live_corpus_meta = Some(LiveCorpusMeta {
-                                fallback_active: false,
-                                ticket_id: None,
-                                ticket_created: false,
-                                ticket_demand: 0,
-                            });
                         }
-                        LiveCorpusOutcome::Miss {
-                            ticket_id,
-                            ticket_created,
-                            demand_count,
-                            fallback_sentence_id,
-                        } => {
-                            let fallback_idx = fallback_sentence_id
-                                .as_deref()
-                                .and_then(|sid| {
-                                    self.catalog()
-                                        .prompts
-                                        .iter()
-                                        .position(|p| p.prompt_id.as_str() == sid)
+                        set
+                    } else {
+                        BTreeSet::new()
+                    };
+                    let mut use_cooldown =
+                        self.is_pack_backed() && !cooldown_excluded_lps.is_empty();
+                    if use_cooldown
+                        && cooldown_excluded_lps
+                            .contains(self.catalog().prompts[chosen_idx].anchor_lp.as_str())
+                        && let Some(alt) = self.select_next_pack_prompt_with_options(
+                            snap,
+                            *mode,
+                            server_timestamp_ms,
+                            Some(&shared_budget),
+                            &cooldown_excluded_lps,
+                            true,
+                        )?
+                        && alt.reason != SelectionReason::EarlyConsolidation
+                    {
+                        chosen_idx = alt.idx;
+                        deal_mode = alt.deal_mode;
+                        selection_reason = alt.reason;
+                        consolidation_reason = alt.consolidation_reason;
+                        srs_update_eligible = alt.srs_update_eligible;
+                        stop_cue = alt.stop_cue;
+                        next_tail_cursor = alt.next_tail_cursor;
+                    }
+
+                    let mut created_tickets: Vec<(String, u64)> = Vec::new();
+                    let mut first_miss: Option<(String, bool, u64, Option<String>)> = None;
+                    loop {
+                        let chosen_spec = &self.catalog().prompts[chosen_idx];
+                        let extra_anchor =
+                            self.next_pending_extra_lp(snap, chosen_spec.anchor_lp.as_str());
+                        let (req_anchor, req_formality) = match extra_anchor {
+                            Some(ref extra) => (extra.as_str(), None),
+                            None => (
+                                chosen_spec.anchor_lp.as_str(),
+                                chosen_spec.required_register,
+                            ),
+                        };
+                        let cached_pending_miss = if self.is_pack_backed() && extra_anchor.is_none()
+                        {
+                            let guard = self
+                                .live_corpus_miss_cooldowns
+                                .lock()
+                                .unwrap_or_else(|e| e.into_inner());
+                            guard
+                                .get(&(
+                                    session_id.to_owned(),
+                                    req_anchor.to_owned(),
+                                    req_formality,
+                                ))
+                                .and_then(|cached| {
+                                    let prev_count = cached.anchor_cand_count?;
+                                    (selector.anchor_candidate_count(req_anchor)
+                                        == Some(prev_count))
+                                    .then(|| LiveCorpusOutcome::Miss {
+                                        ticket_id: cached.ticket_id.clone(),
+                                        ticket_created: false,
+                                        demand_count: cached.demand_count,
+                                        fallback_sentence_id: cached.fallback_sentence_id.clone(),
+                                    })
                                 })
-                                .filter(|&fb_idx| {
-                                    if !self.is_pack_backed() {
-                                        return true;
-                                    }
-                                    let known_lps = Self::compute_known_lps(
-                                        &snap.pedagogy,
-                                        snap.replayed_dual.dual.production(),
-                                    );
-                                    let fb_spec = &self.catalog().prompts[fb_idx];
+                        } else {
+                            None
+                        };
+                        let outcome = match cached_pending_miss {
+                            Some(cached_outcome) => cached_outcome,
+                            None => {
+                                let req = self.build_live_corpus_request(
+                                    snap,
+                                    req_anchor,
+                                    req_formality,
+                                    server_timestamp_ms,
+                                );
+                                selector
+                                    .select_or_request(&req)
+                                    .map_err(EngineError::InvalidInput)?
+                            }
+                        };
+                        match outcome {
+                            LiveCorpusOutcome::Hit { sentence_id } => {
+                                let Some(idx) = self
+                                    .catalog()
+                                    .prompts
+                                    .iter()
+                                    .position(|p| p.prompt_id.as_str() == sentence_id)
+                                else {
+                                    return Err(EngineError::InvalidInput(
+                                        "live corpus returned hit sentence absent from prompt catalog"
+                                            .to_owned(),
+                                    ));
+                                };
+                                let cand_spec = &self.catalog().prompts[idx];
+                                if self.is_pack_backed() {
+                                    let known_lps = Self::compute_known_lps(snap);
                                     let check_prereqs =
-                                        !known_lps.contains(fb_spec.anchor_lp.as_str());
-                                    self.is_pack_prompt_eligible(
-                                        fb_spec.prompt_id.as_str(),
+                                        !known_lps.contains(cand_spec.anchor_lp.as_str());
+                                    if !self.is_pack_prompt_eligible(
+                                        cand_spec.prompt_id.as_str(),
                                         &known_lps,
                                         check_prereqs,
-                                    )
+                                    ) {
+                                        return Err(EngineError::InvalidInput(
+                                            "live corpus returned ineligible pack prompt"
+                                                .to_owned(),
+                                        ));
+                                    }
+                                    let mut guard = self
+                                        .live_corpus_miss_cooldowns
+                                        .lock()
+                                        .unwrap_or_else(|e| e.into_inner());
+                                    guard.retain(|(sid, lp, _), _| {
+                                        !(sid == session_id && lp == cand_spec.anchor_lp.as_str())
+                                    });
+                                }
+                                if idx != chosen_idx {
+                                    chosen_idx = idx;
+                                    if self.is_pack_backed() {
+                                        deal_mode = self.recompute_pack_deal_mode(
+                                            snap,
+                                            idx,
+                                            *mode,
+                                            server_timestamp_ms,
+                                        );
+                                    }
+                                }
+                                let created_ids: Vec<String> =
+                                    created_tickets.iter().map(|(id, _)| id.clone()).collect();
+                                live_corpus_meta = Some(LiveCorpusMeta {
+                                    fallback_active: false,
+                                    ticket_id: created_tickets.first().map(|(id, _)| id.clone()),
+                                    ticket_created: !created_tickets.is_empty(),
+                                    ticket_demand: created_tickets.first().map_or(0, |(_, d)| *d),
+                                    created_ticket_ids: created_ids,
                                 });
-                            let Some(fb_idx) = fallback_idx else {
+                                break;
+                            }
+                            LiveCorpusOutcome::Miss {
+                                ticket_id,
+                                ticket_created,
+                                demand_count,
+                                fallback_sentence_id,
+                            } => {
+                                if ticket_created {
+                                    created_tickets.push((ticket_id.clone(), demand_count));
+                                }
+                                if first_miss.is_none() {
+                                    first_miss = Some((
+                                        ticket_id.clone(),
+                                        ticket_created,
+                                        demand_count,
+                                        fallback_sentence_id.clone(),
+                                    ));
+                                }
+                                if self.is_pack_backed() && extra_anchor.is_none() {
+                                    let missed_lp =
+                                        self.catalog().prompts[chosen_idx].anchor_lp.as_str().to_owned();
+                                    let anchor_cand_count =
+                                        selector.anchor_candidate_count(&missed_lp);
+                                    {
+                                        let mut guard = self
+                                            .live_corpus_miss_cooldowns
+                                            .lock()
+                                            .unwrap_or_else(|e| e.into_inner());
+                                        guard.insert(
+                                            (
+                                                session_id.to_owned(),
+                                                missed_lp.clone(),
+                                                req_formality,
+                                            ),
+                                            CachedLiveMiss {
+                                                cooldown_until_ms: server_timestamp_ms
+                                                    .saturating_add(LIVE_CORPUS_MISS_COOLDOWN_MS),
+                                                anchor_cand_count,
+                                                ticket_id,
+                                                demand_count,
+                                                fallback_sentence_id,
+                                            },
+                                        );
+                                    }
+                                    turn_excluded_lps.insert(missed_lp);
+                                    let mut next_choice = if use_cooldown {
+                                        let mut attempt_excluded = turn_excluded_lps.clone();
+                                        attempt_excluded.extend(cooldown_excluded_lps.iter().cloned());
+                                        self.select_next_pack_prompt_with_options(
+                                            snap,
+                                            *mode,
+                                            server_timestamp_ms,
+                                            Some(&shared_budget),
+                                            &attempt_excluded,
+                                            true,
+                                        )?
+                                        .filter(|c| c.reason != SelectionReason::EarlyConsolidation)
+                                    } else {
+                                        None
+                                    };
+                                    if next_choice.is_none() {
+                                        use_cooldown = false;
+                                        next_choice = self
+                                            .select_next_pack_prompt_with_options(
+                                                snap,
+                                                *mode,
+                                                server_timestamp_ms,
+                                                Some(&shared_budget),
+                                                &turn_excluded_lps,
+                                                true,
+                                            )?
+                                            .filter(|c| {
+                                                c.reason != SelectionReason::EarlyConsolidation
+                                            });
+                                    }
+                                    if let Some(choice) = next_choice {
+                                        chosen_idx = choice.idx;
+                                        deal_mode = choice.deal_mode;
+                                        selection_reason = choice.reason;
+                                        consolidation_reason = choice.consolidation_reason;
+                                        srs_update_eligible = choice.srs_update_eligible;
+                                        stop_cue = choice.stop_cue;
+                                        next_tail_cursor = choice.next_tail_cursor;
+                                        continue;
+                                    }
+                                }
+
+                                let (
+                                    miss_ticket_id,
+                                    miss_ticket_created,
+                                    miss_demand_count,
+                                    miss_fallback_sid,
+                                ) = first_miss.expect("first_miss populated on Miss");
+                                let fallback_idx = miss_fallback_sid
+                                    .as_deref()
+                                    .and_then(|sid| {
+                                        self.catalog()
+                                            .prompts
+                                            .iter()
+                                            .position(|p| p.prompt_id.as_str() == sid)
+                                    })
+                                    .filter(|&fb_idx| {
+                                        if !self.is_pack_backed() {
+                                            return true;
+                                        }
+                                        let known_lps = Self::compute_known_lps(snap);
+                                        let fb_spec = &self.catalog().prompts[fb_idx];
+                                        let check_prereqs =
+                                            !known_lps.contains(fb_spec.anchor_lp.as_str());
+                                        self.is_pack_prompt_eligible(
+                                            fb_spec.prompt_id.as_str(),
+                                            &known_lps,
+                                            check_prereqs,
+                                        )
+                                    });
+                                let Some(fb_idx) = fallback_idx else {
+                                    let mut out = self.build_corpus_wait_output(
+                                        session_id,
+                                        *mode,
+                                        edition_str,
+                                        next_session_rev,
+                                        existing.is_some(),
+                                        "no_approved_content",
+                                        CORE_CORPUS_WAIT_ACTION,
+                                        Some(miss_ticket_id),
+                                        Some(miss_ticket_created),
+                                        Some(miss_demand_count),
+                                    );
+                                    let pacing = self.build_pacing_json_with_budget(
+                                        snap,
+                                        *mode,
+                                        false,
+                                        None,
+                                        server_timestamp_ms,
+                                        Some(&shared_budget),
+                                    );
+                                    let level_progress =
+                                        self.compute_level_breakdown_for_snapshot(snap).progress;
+                                    if let Some(map) = out.view.as_object_mut() {
+                                        map.insert("score".to_owned(), json!(snap.total_score));
+                                        map.insert("pacing".to_owned(), pacing);
+                                        if !created_tickets.is_empty() {
+                                            let created_ids: Vec<String> = created_tickets
+                                                .iter()
+                                                .map(|(id, _)| id.clone())
+                                                .collect();
+                                            map.insert(
+                                                "corpus_created_ticket_ids".to_owned(),
+                                                json!(created_ids),
+                                            );
+                                        }
+                                    }
+                                    Self::attach_level_fields(&mut out.view, &level_progress);
+                                    return Ok(out);
+                                };
+                                chosen_idx = fb_idx;
+                                selection_reason = SelectionReason::Fallback;
+                                consolidation_reason = None;
+                                srs_update_eligible = true;
+                                stop_cue = false;
+                                if self.is_pack_backed() {
+                                    let pedagogy = &snap.pedagogy;
+                                    let fb_lp = self.catalog().prompts[fb_idx].anchor_lp.as_str();
+                                    deal_mode = if !pedagogy.introduced_lps.contains(fb_lp)
+                                        || pedagogy.is_pending_reteach(fb_lp)
+                                    {
+                                        DealMode::Teach
+                                    } else {
+                                        DealMode::Review
+                                    };
+                                }
+                                let created_ids: Vec<String> =
+                                    created_tickets.iter().map(|(id, _)| id.clone()).collect();
+                                live_corpus_meta = Some(LiveCorpusMeta {
+                                    fallback_active: true,
+                                    ticket_id: created_tickets
+                                        .first()
+                                        .map(|(id, _)| id.clone())
+                                        .or(Some(miss_ticket_id)),
+                                    ticket_created: !created_tickets.is_empty()
+                                        || miss_ticket_created,
+                                    ticket_demand: created_tickets
+                                        .first()
+                                        .map_or(miss_demand_count, |(_, d)| *d),
+                                    created_ticket_ids: created_ids,
+                                });
+                                break;
+                            }
+                            LiveCorpusOutcome::MisconfiguredZeroContent => {
                                 let mut out = self.build_corpus_wait_output(
                                     session_id,
                                     *mode,
                                     edition_str,
                                     next_session_rev,
                                     existing.is_some(),
-                                    "no_approved_content",
-                                    CORE_CORPUS_WAIT_ACTION,
-                                    Some(ticket_id),
-                                    Some(ticket_created),
-                                    Some(demand_count),
+                                    "misconfigured_zero_content",
+                                    CORE_CORPUS_MISCONFIG_ACTION,
+                                    None,
+                                    None,
+                                    None,
                                 );
                                 let pacing = self.build_pacing_json_with_budget(
                                     snap,
@@ -9543,59 +9819,7 @@ impl CoreSessionEngine {
                                 }
                                 Self::attach_level_fields(&mut out.view, &level_progress);
                                 return Ok(out);
-                            };
-                            chosen_idx = fb_idx;
-                            selection_reason = SelectionReason::Fallback;
-                            consolidation_reason = None;
-                            srs_update_eligible = true;
-                            stop_cue = false;
-                            if self.is_pack_backed() {
-                                let pedagogy = &snap.pedagogy;
-                                let fb_lp = self.catalog().prompts[fb_idx].anchor_lp.as_str();
-                                deal_mode = if !pedagogy.introduced_lps.contains(fb_lp)
-                                    || pedagogy.is_pending_reteach(fb_lp)
-                                {
-                                    DealMode::Teach
-                                } else {
-                                    DealMode::Review
-                                };
                             }
-                            live_corpus_meta = Some(LiveCorpusMeta {
-                                fallback_active: true,
-                                ticket_id: Some(ticket_id),
-                                ticket_created,
-                                ticket_demand: demand_count,
-                            });
-                        }
-                        LiveCorpusOutcome::MisconfiguredZeroContent => {
-                            let mut out = self.build_corpus_wait_output(
-                                session_id,
-                                *mode,
-                                edition_str,
-                                next_session_rev,
-                                existing.is_some(),
-                                "misconfigured_zero_content",
-                                CORE_CORPUS_MISCONFIG_ACTION,
-                                None,
-                                None,
-                                None,
-                            );
-                            let pacing = self.build_pacing_json_with_budget(
-                                snap,
-                                *mode,
-                                false,
-                                None,
-                                server_timestamp_ms,
-                                Some(&shared_budget),
-                            );
-                            let level_progress =
-                                self.compute_level_breakdown_for_snapshot(snap).progress;
-                            if let Some(map) = out.view.as_object_mut() {
-                                map.insert("score".to_owned(), json!(snap.total_score));
-                                map.insert("pacing".to_owned(), pacing);
-                            }
-                            Self::attach_level_fields(&mut out.view, &level_progress);
-                            return Ok(out);
                         }
                     }
                 }
@@ -9684,10 +9908,7 @@ impl CoreSessionEngine {
                     });
                 }
                 let teach_example_id = if pack_meta.is_some() && deal_mode == DealMode::Teach {
-                    let known_lps = Self::compute_known_lps(
-                        &snap.pedagogy,
-                        snap.replayed_dual.dual.production(),
-                    );
+                    let known_lps = Self::compute_known_lps(snap);
                     self.select_runtime_teach_example_id(&prompt_id, &known_lps)
                 } else {
                     None
@@ -9828,6 +10049,12 @@ impl CoreSessionEngine {
                             json!(meta.ticket_created),
                         );
                         map.insert("corpus_ticket_demand".to_owned(), json!(meta.ticket_demand));
+                    }
+                    if !meta.created_ticket_ids.is_empty() {
+                        map.insert(
+                            "corpus_created_ticket_ids".to_owned(),
+                            json!(meta.created_ticket_ids),
+                        );
                     }
                 }
                 Self::attach_level_fields(
@@ -12629,10 +12856,7 @@ impl CoreSessionEngine {
 
             let teach_example_id =
                 if self.pack_meta.contains_key(&prompt_id) && deal_mode == DealMode::Teach {
-                    let teach_known_lps = Self::compute_known_lps(
-                        &prov_snap.pedagogy,
-                        prov_snap.replayed_dual.dual.production(),
-                    );
+                    let teach_known_lps = Self::compute_known_lps(&prov_snap);
                     self.select_runtime_teach_example_id(&prompt_id, &teach_known_lps)
                 } else {
                     None
@@ -12738,8 +12962,7 @@ impl CoreSessionEngine {
         let target_count = count.clamp(1, 5) as usize;
         let batch_seq = snap.next_batch_seq.saturating_add(1);
         let batch_id = format!("batch_{batch_seq:04}");
-        let committed_known_lps =
-            Self::compute_known_lps(&snap.pedagogy, snap.replayed_dual.dual.production());
+        let committed_known_lps = Self::compute_known_lps(snap);
 
         let mut draft = self.run_prefetch_batch_pass(
             projection,

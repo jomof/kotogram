@@ -4,7 +4,8 @@
 use kg_contracts::JlptBand;
 use kg_rpc::{
     AuthContext, CoreSessionEngine, FixedClock, JSONRPC_VERSION, JsonRpcRequest, JsonRpcResponse,
-    METHOD_ADMIN_SRS_INSPECTOR, METHOD_ATTEMPT_SUBMIT, METHOD_PLACEMENT_START,
+    LiveCorpusOutcome, LiveCorpusRequest, LiveCorpusSelector, METHOD_ADMIN_SRS_INSPECTOR,
+    METHOD_ATTEMPT_SUBMIT, METHOD_FEEDBACK_SUBMIT, METHOD_PLACEMENT_START,
     METHOD_PROFILE_SUMMARY, METHOD_SESSION_GIVE_UP, METHOD_SESSION_NEXT, METHOD_SESSION_SET_MODE,
     PREVIEW_PACK_SCHEMA, RpcDispatcher, SessionEngine,
 };
@@ -1197,5 +1198,302 @@ fn b9_due_counters_include_teach_only_day2_and_introduced_vocab() {
     assert!(
         sum_day2["vocab_due_count"].as_u64().unwrap() >= 1,
         "already-introduced vocab LP eligible for first Track-L IntroduceNew must be counted in vocab_due_count: {sum_day2}"
+    );
+}
+
+#[test]
+fn vocab_introduced_lps_updates_known_mask_and_unlocks_track_p_with_self_prereq() {
+    let mut sentence = make_single_slot_item(
+        "st:ichido_sim/intro",
+        "lp:lex.ichido_sim",
+        "not even once",
+        "あ",
+        &[],
+        &[],
+        JlptBand::N4,
+    );
+    sentence["prereq_any_of"] = json!([["lp:gram.missing_forever", "lp:lex.absent_prereq"]]);
+
+    let pack = json!({
+        "schema": PREVIEW_PACK_SCHEMA,
+        "author": "symbolic_fixture",
+        "rubric_points": 0,
+        "labels": labels_json(),
+        "items": [sentence],
+        "vocab_items": [{
+            "vocab_item_id": "vocab:ichido_sim",
+            "lp_id": "lp:lex.ichido_sim",
+            "lp_kind": "lexeme_sense",
+            "fixture_kind": "production",
+            "rubric_points_eligible": false,
+            "band": JlptBand::N4,
+            "quiz_kind": "meaning_to_surface",
+            "prompt_token": "not even once",
+            "accepted_surfaces": ["あ"],
+            "canonical_display": "あ",
+            "canonical_reading": "あ",
+            "accepted_readings": ["あ"],
+            "hint_cues": [],
+            "confusables": [],
+            "is_holdout": false,
+            "is_root": true
+        }],
+        "lp_utilities": {
+            "lp:lex.ichido_sim": 1.0
+        }
+    });
+    let bytes = serde_json::to_vec(&pack).unwrap();
+    let tmp = TempDir::new().unwrap();
+    let auth = AuthContext::new("learner-vocab-known");
+    let t0 = 1_700_000_000_000i64;
+
+    // 1. Abstaining on vocab must NOT mark known_mask or unlock Track P.
+    let db_abstain = tmp.path().join("vocab_abstain.redb");
+    let d_abs = RpcDispatcher::new(
+        RedbEventStore::open(&db_abstain).unwrap(),
+        CoreSessionEngine::from_preview_pack_bytes(&bytes).unwrap(),
+        FixedClock::new(t0),
+    )
+    .with_admin_inspector(true);
+    call(
+        &d_abs,
+        &auth,
+        1,
+        METHOD_SESSION_SET_MODE,
+        json!({ "request_id": Uuid::new_v4(), "session_rev": 0, "session_id": "s1", "activity_mode": "vocab_standalone" }),
+    );
+    let abs_deal = call(
+        &d_abs,
+        &auth,
+        2,
+        METHOD_SESSION_NEXT,
+        json!({ "request_id": Uuid::new_v4(), "session_rev": 1, "session_id": "s1" }),
+    )
+    .result
+    .unwrap();
+    let fb = call(
+        &d_abs,
+        &auth,
+        3,
+        METHOD_FEEDBACK_SUBMIT,
+        json!({
+            "request_id": Uuid::new_v4(),
+            "session_rev": 2,
+            "session_id": "s1",
+            "turn_id": abs_deal["prompt"]["turn_id"],
+            "kind": "unseen_alt_challenge"
+        }),
+    )
+    .result
+    .unwrap();
+    assert_eq!(fb["abstained"], true);
+    let insp_abs = call(
+        &d_abs,
+        &auth,
+        4,
+        METHOD_ADMIN_SRS_INSPECTOR,
+        json!({ "session_id": "s1" }),
+    )
+    .result
+    .unwrap();
+    assert_eq!(insp_abs["counts"]["eligible_prompts"], 0);
+
+    // 2. Completing vocab standalone (!abstained) marks known_mask and unlocks Track P
+    //    both live and on cold disk replay.
+    let db_ok = tmp.path().join("vocab_known_ok.redb");
+    let d_ok = RpcDispatcher::new(
+        RedbEventStore::open(&db_ok).unwrap(),
+        CoreSessionEngine::from_preview_pack_bytes(&bytes).unwrap(),
+        FixedClock::new(t0),
+    )
+    .with_admin_inspector(true);
+    call(
+        &d_ok,
+        &auth,
+        10,
+        METHOD_SESSION_SET_MODE,
+        json!({ "request_id": Uuid::new_v4(), "session_rev": 0, "session_id": "s1", "activity_mode": "vocab_standalone" }),
+    );
+    let insp_before = call(
+        &d_ok,
+        &auth,
+        11,
+        METHOD_ADMIN_SRS_INSPECTOR,
+        json!({ "session_id": "s1" }),
+    )
+    .result
+    .unwrap();
+    assert_eq!(insp_before["counts"]["eligible_prompts"], 0);
+
+    let v_deal = call(
+        &d_ok,
+        &auth,
+        12,
+        METHOD_SESSION_NEXT,
+        json!({ "request_id": Uuid::new_v4(), "session_rev": 1, "session_id": "s1" }),
+    )
+    .result
+    .unwrap();
+    assert_eq!(v_deal["activity_channel"], "vocab_standalone");
+    let v_sub = call(
+        &d_ok,
+        &auth,
+        13,
+        METHOD_ATTEMPT_SUBMIT,
+        json!({ "request_id": Uuid::new_v4(), "session_rev": 2, "session_id": "s1", "input": "あ" }),
+    )
+    .result
+    .unwrap();
+    assert_eq!(v_sub["completed"], true);
+
+    let insp_live = call(
+        &d_ok,
+        &auth,
+        14,
+        METHOD_ADMIN_SRS_INSPECTOR,
+        json!({ "session_id": "s1" }),
+    )
+    .result
+    .unwrap();
+    assert_eq!(
+        insp_live["counts"]["eligible_prompts"], 1,
+        "Track P sentence must unlock immediately after Track L vocab completion"
+    );
+
+    call(
+        &d_ok,
+        &auth,
+        15,
+        METHOD_SESSION_SET_MODE,
+        json!({ "request_id": Uuid::new_v4(), "session_rev": 3, "session_id": "s1", "activity_mode": "sentence_production" }),
+    );
+    drop(d_ok);
+
+    let d_cold = RpcDispatcher::new(
+        RedbEventStore::open(&db_ok).unwrap(),
+        CoreSessionEngine::from_preview_pack_bytes(&bytes).unwrap(),
+        FixedClock::new(t0 + 1_000),
+    )
+    .with_admin_inspector(true);
+    let insp_cold = call(
+        &d_cold,
+        &auth,
+        16,
+        METHOD_ADMIN_SRS_INSPECTOR,
+        json!({ "session_id": "s1" }),
+    )
+    .result
+    .unwrap();
+    assert_eq!(
+        insp_cold["counts"]["eligible_prompts"], 1,
+        "cold replay must also reconstruct vocab_introduced_lps in known_mask"
+    );
+    let p_deal = call(
+        &d_cold,
+        &auth,
+        17,
+        METHOD_SESSION_NEXT,
+        json!({ "request_id": Uuid::new_v4(), "session_rev": 4, "session_id": "s1" }),
+    )
+    .result
+    .unwrap();
+    assert_eq!(p_deal["activity_channel"], "sentence_production");
+    assert_eq!(p_deal["deal_mode"], "teach");
+    assert_eq!(p_deal["prompt"]["prompt"], "not even once");
+}
+
+#[test]
+fn live_corpus_miss_excludes_pending_lp_and_serves_other_eligible_lp() {
+    use std::sync::{Arc, Mutex};
+
+    #[derive(Debug)]
+    struct MissFirstHitSecondSelector {
+        queried_anchors: Mutex<Vec<String>>,
+    }
+
+    impl LiveCorpusSelector for MissFirstHitSecondSelector {
+        fn select_or_request(&self, req: &LiveCorpusRequest) -> Result<LiveCorpusOutcome, String> {
+            self.queried_anchors
+                .lock()
+                .unwrap()
+                .push(req.anchor_lp.clone());
+            if req.anchor_lp == "lp:gram.miss_first" {
+                Ok(LiveCorpusOutcome::Miss {
+                    ticket_id: "tkt_miss_first".to_owned(),
+                    ticket_created: true,
+                    demand_count: 1,
+                    fallback_sentence_id: Some("st:hit_second/intro".to_owned()),
+                })
+            } else {
+                Ok(LiveCorpusOutcome::Hit {
+                    sentence_id: "st:hit_second/intro".to_owned(),
+                })
+            }
+        }
+    }
+
+    let pack = json!({
+        "schema": PREVIEW_PACK_SCHEMA,
+        "author": "symbolic_fixture",
+        "rubric_points": 0,
+        "labels": labels_json(),
+        "items": [
+            make_single_slot_item(
+                "st:miss_first/intro",
+                "lp:gram.miss_first",
+                "Missed first prompt",
+                "あ",
+                &[],
+                &[],
+                JlptBand::N5
+            ),
+            make_single_slot_item(
+                "st:hit_second/intro",
+                "lp:gram.hit_second",
+                "Hit second prompt",
+                "い",
+                &[],
+                &[],
+                JlptBand::N5
+            )
+        ],
+        "vocab_items": [],
+        "lp_utilities": {
+            "lp:gram.miss_first": 1.0,
+            "lp:gram.hit_second": 0.5
+        }
+    });
+    let bytes = serde_json::to_vec(&pack).unwrap();
+    let selector = Arc::new(MissFirstHitSecondSelector {
+        queried_anchors: Mutex::new(Vec::new()),
+    });
+    let engine = CoreSessionEngine::from_preview_pack_bytes(&bytes)
+        .unwrap()
+        .with_live_corpus(Arc::clone(&selector) as Arc<dyn LiveCorpusSelector>);
+    let d = RpcDispatcher::new(
+        RedbEventStore::in_memory().unwrap(),
+        engine,
+        FixedClock::new(1_700_000_000_000),
+    );
+    let auth = AuthContext::new("learner-miss-excl");
+
+    let res = call(
+        &d,
+        &auth,
+        1,
+        METHOD_SESSION_NEXT,
+        json!({ "request_id": Uuid::new_v4(), "session_rev": 0, "session_id": "s1" }),
+    )
+    .result
+    .unwrap();
+    assert_eq!(res["corpus_fallback_active"], false);
+    assert_eq!(res["corpus_ticket_id"], "tkt_miss_first");
+    assert_eq!(res["corpus_ticket_created"], true);
+    assert_eq!(res["prompt"]["prompt"], "Hit second prompt");
+
+    let queried = selector.queried_anchors.lock().unwrap();
+    assert_eq!(
+        queried.as_slice(),
+        ["lp:gram.miss_first", "lp:gram.hit_second"]
     );
 }

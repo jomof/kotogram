@@ -123,4 +123,12 @@ impl LiveCorpusSelector for CorpusServiceSelector {
             }
         }
     }
+
+    fn anchor_candidate_count(&self, anchor_lp: &str) -> Option<usize> {
+        let lp = LpId::new(anchor_lp);
+        self.service
+            .lock()
+            .ok()
+            .map(|guard| guard.snapshot().candidates_for_anchor(&lp).len())
+    }
 }

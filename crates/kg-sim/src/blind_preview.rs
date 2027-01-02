@@ -233,6 +233,11 @@ pub fn run_blind_preview_learner<B: SimBackend>(
                                 }
                             }
                             LearnerAction::Submit(candidate) => {
+                                let candidate = if candidate.is_ascii() {
+                                    candidate
+                                } else {
+                                    "unknown".to_string()
+                                };
                                 let sreq = ids.next_id();
                                 match backend.attempt_submit(&sreq, rev, &candidate) {
                                     Ok((nr2, fb)) => {
@@ -669,7 +674,7 @@ fn extract_naive_candidates(text: &str, pool: &mut BTreeSet<String>) {
         } else {
             if run.chars().count() >= 2 {
                 let rom = kana_to_romaji(&run);
-                if !rom.is_empty() {
+                if !rom.is_empty() && rom.is_ascii() {
                     pool.insert(rom);
                 }
             }
@@ -678,7 +683,7 @@ fn extract_naive_candidates(text: &str, pool: &mut BTreeSet<String>) {
     }
     if run.chars().count() >= 2 {
         let rom = kana_to_romaji(&run);
-        if !rom.is_empty() {
+        if !rom.is_empty() && rom.is_ascii() {
             pool.insert(rom);
         }
     }
@@ -768,7 +773,7 @@ pub(crate) fn surface_to_romaji_chunks(
     let mut chunks = Vec::new();
     for part in trimmed.split_whitespace() {
         let rom = kana_to_romaji(part);
-        if !rom.is_empty() {
+        if !rom.is_empty() && rom.is_ascii() {
             chunks.push(rom);
         }
     }
@@ -946,5 +951,30 @@ mod tests {
         let after_assist = memory.get(sig).unwrap().stability_secs;
         assert!(after_assist > before_assist);
         assert!(after_assist < before_assist * 1.65);
+    }
+
+    #[test]
+    fn unglossed_kanji_and_non_roundtrip_kana_never_emit_non_ascii_chunks() {
+        let mut glosses = BTreeMap::new();
+        extract_glosses("\u{4E00} (\u{3071}\u{3074})", &mut glosses);
+        let empty = BTreeMap::new();
+
+        // Pure unglossed CJK word is skipped rather than passed through verbatim.
+        assert!(surface_to_romaji_chunks("\u{4E8C}\u{4E09}\u{3002}", &glosses, &empty).is_empty());
+
+        // Mixed glossed + unglossed sentence retains only valid ASCII romaji chunks.
+        let mixed = surface_to_romaji_chunks(
+            "\u{4E00} \u{306E} \u{4E8C}\u{4E09}\u{3002}",
+            &glosses,
+            &empty,
+        );
+        assert_eq!(mixed, vec!["papi", "no"]);
+        assert!(mixed.iter().all(|c| c.is_ascii()));
+
+        // Naive pool skips kana runs that fail ASCII round-trip (e.g. leading prolonged mark).
+        let mut pool = BTreeSet::new();
+        extract_naive_candidates("\u{30FC}\u{3071}\u{3074} \u{306C}\u{306D}", &mut pool);
+        assert!(pool.iter().all(|c| c.is_ascii()));
+        assert!(pool.contains("nune"));
     }
 }
